@@ -260,6 +260,75 @@ um clique perdido no espaço vazio ao lado do switch trocava o valor. O label ag
 restringe a área ao switch e ao texto. Os layouts `inline` (`form-check-inline`) e `reverse` (`form-check-reverse`,
 alinhado à direita) ficam como estavam. Coberto em `test/forms/li_selection_controls_components_test.dart`.
 
+## Teclado do `li-select` em `1.0.0-dev.50`
+
+Com campos nativos dá para preencher um formulário só com o teclado: o Tab passa de campo em campo e, num `<select>`
+com foco, as setas trocam a opção sem abrir a lista. O `li-select` já entrava na ordem do Tab (o gatilho é um
+`<button>`), mas fechado só reagia a Enter e Espaço; as setas moviam um destaque que ninguém via. Agora ele segue o
+select nativo fechado do Windows/Linux:
+
+| Painel  | Tecla                                 | Efeito                                                                      |
+|---------|---------------------------------------|-----------------------------------------------------------------------------|
+| fechado | Seta para baixo / para cima           | seleciona a opção habilitada seguinte/anterior, para nas pontas, sem volta  |
+| fechado | Home / End                            | seleciona a primeira/última opção habilitada                                |
+| fechado | letras, dígitos                       | seleciona pelo início do rótulo (digitar para selecionar)                   |
+| fechado | Enter, Espaço, F4, Alt+Seta           | abre o painel                                                               |
+| aberto  | Seta para baixo / para cima           | move o destaque (a lista rola para mantê-lo visível)                        |
+| aberto  | Home / End                            | primeira/última opção (dentro do campo de busca movem o cursor)             |
+| aberto  | letras, dígitos                       | move o destaque pelo início do rótulo, só sem `searchable`                  |
+| aberto  | Enter, Alt+Seta                       | seleciona a opção destacada                                                 |
+| aberto  | Escape                                | fecha sem selecionar                                                        |
+| aberto  | Tab / Shift+Tab                       | fecha sem selecionar e segue para o campo seguinte/anterior                 |
+
+O "digitar para selecionar" ignora maiúsculas e acentos ("a" encontra "Ácido"), monta um prefixo enquanto as teclas
+vêm com menos de um segundo entre elas ("bo" vai para "Bota" passando por "Bairro") e, repetindo a mesma letra,
+percorre as opções que começam com ela. Opções desabilitadas são puladas em todos os casos.
+
+A seleção pelo teclado passa pelo mesmo caminho do clique, então `ngModel`, `currentValueChange`, `modelChange` e
+`userValueChange` são emitidos como sempre, e o `userValueChange` só quando o valor muda de fato (uma seta na ponta da
+lista não emite nada). Selects `readonly` ou desabilitados ignoram tudo isso. No macOS as setas abrem a lista; foi
+escolhido o comportamento do Windows por ser o que os usuários destes sistemas conhecem.
+
+A tecla que abre o painel (Enter, F4, Alt+Seta para baixo) chegava ao listener do documento que o painel acabara de
+registrar; esse listener agora ignora eventos já tratados (`defaultPrevented`). Coberto em
+`test/select/li_select_keyboard_test.dart`.
+
+## Foco na busca do `li-datatable-select` em `1.0.0-dev.50`
+
+Nova entrada opcional `[autofocusSearch]` (padrão `false`): com `true`, o campo de busca do datatable interno recebe o
+foco toda vez que o modal abre, e o usuário já pode digitar. Há também um método público, `setInputSearchFocus()`,
+igual ao que o `li-datatable` já tinha, para quando a decisão é da página:
+
+```html
+<li-datatable-select #eventoSelect [autofocusSearch]="true" ...></li-datatable-select>
+
+<!-- ou, sob demanda -->
+<li-datatable-select #eventoSelect (openChange)="onEventoOpenChange($event)" ...></li-datatable-select>
+```
+
+```dart
+@ViewChild('eventoSelect')
+LiDatatableSelectComponent? eventoSelect;
+
+void onEventoOpenChange(bool aberto) {
+  if (aberto && buscarPrimeiro) {
+    eventoSelect?.setInputSearchFocus();
+  }
+}
+```
+
+Por que não dava para fazer da página sem timer: o `li-datatable` interno é projetado num `li-modal` com
+`lazyContent`. No AngularDart o conteúdo projetado é criado pelo dono junto com ele, mesmo com o `<ng-content>` dentro
+de um `*ngIf`; o `lazyContent` só decide quando os nós entram no documento. Então, quando o `(openChange)` dispara, o
+campo ainda está fora do documento e o `focus()` não faz nada. O `li-datatable-select` agora guarda o pedido e o
+atende no `ngAfterViewChecked`, o primeiro momento em que o modal está aberto e o campo está no documento. Um pedido
+feito com o modal fechado espera a próxima abertura; um pedido ainda pendente é descartado quando o modal fecha. Com
+conteúdo de modal customizado (`liDatatableSelectModalContent`) ou sem `searchInFields` não há campo e nada acontece.
+
+O `li-modal` também parou de roubar o foco: ao abrir, ele agenda um microtask que foca a raiz do diálogo, e esse
+microtask podia rodar depois de o conteúdo ter focado um campo. Agora ele só foca a raiz quando o foco ainda não está
+dentro do diálogo. Coberto em `test/datatable_select/li_datatable_select_focus_test.dart`.
+
 ## Chaves do `li-select` e `dataSource` constante em `1.0.0-dev.49`
 
 As chaves de rótulo e de valor são configuração do componente, não dado, e o normal é passá-las como atributo fixo:

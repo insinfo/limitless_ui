@@ -253,6 +253,12 @@ class LiSelectComponent
   int currentIndex = -1;
   CustomSelectItem? currentValue;
   bool dropdownOpen = false;
+
+  /// Typed characters of the current type-to-select run (see
+  /// [_typeaheadIndex]), reset after [_typeaheadResetMs] without typing.
+  String _typeaheadBuffer = '';
+  int _typeaheadLastKeyAt = 0;
+  static const int _typeaheadResetMs = 1000;
   late final LiSelectTriggerContext triggerContext =
       LiSelectTriggerContext._(this);
 
@@ -779,16 +785,31 @@ class LiSelectComponent
       options[i].hover = i == currentIndex;
     }
 
-    for (final element in dropdownContainerEle!.querySelectorAll('li')) {
+    final items = dropdownContainerEle!.querySelectorAll('li');
+    for (final element in items) {
       element.classes.remove('dropdown-item-hover');
     }
 
-    dropdownContainerEle!
-        .querySelectorAll('li')[currentIndex]
-        .classes
-        .add('dropdown-item-hover');
+    final item = items[currentIndex]..classes.add('dropdown-item-hover');
+    _scrollOptionIntoView(item);
   }
 
+  /// Scrolls the list just enough to show [item], like the native select does
+  /// while the highlight moves with the keyboard.
+  void _scrollOptionIntoView(html.Element item) {
+    final list = listElement;
+    final listRect = list.getBoundingClientRect();
+    final itemRect = item.getBoundingClientRect();
+
+    if (itemRect.top < listRect.top) {
+      list.scrollTop -= (listRect.top - itemRect.top).ceil();
+    } else if (itemRect.bottom > listRect.bottom) {
+      list.scrollTop += (itemRect.bottom - listRect.bottom).ceil();
+    }
+  }
+
+  /// Keys on the focused trigger while the panel is closed. The open panel is
+  /// handled by the document listener (see [_bindDocumentListeners]).
   @HostListener('keydown')
   void handleKeydownEvents(html.Event event) {
     if (event is! html.KeyboardEvent) {
@@ -799,68 +820,222 @@ class LiSelectComponent
       return;
     }
 
-    _handleKeydownEvent(event);
+    _handleClosedKeydown(event);
   }
 
-  void _handleKeydownEvent(html.KeyboardEvent event) {
-    if (event.code == 'Enter' || event.code == 'NumpadEnter') {
+  /// Mirrors a closed native `<select>` (Windows/Linux behavior):
+  /// - ArrowDown/ArrowUp select the next/previous enabled option without
+  ///   opening the panel, stopping at the ends;
+  /// - Home/End select the first/last enabled option;
+  /// - printable characters select by the start of the label (type-to-select);
+  /// - Enter, F4 and Alt+ArrowDown/ArrowUp open the panel;
+  /// - Space keeps opening the panel (the button's own click).
+  ///
+  /// Every selection goes through [select], so `ngModel`, `currentValueChange`,
+  /// `modelChange` and `userValueChange` are emitted exactly as with a click.
+  /// Nothing happens while disabled or [readonly].
+  void _handleClosedKeydown(html.KeyboardEvent event) {
+    final key = event.key;
+
+    if (key == 'Escape') {
       event.preventDefault();
-      if (dropdownOpen) {
-        if (currentIndex >= 0 && currentIndex < options.length) {
-          select(options[currentIndex]);
-        } else {
-          closeDropdown();
-        }
-      } else {
+      closeDropdown();
+      return;
+    }
+
+    if (!isInteractive || event.ctrlKey || event.metaKey) {
+      return;
+    }
+
+    if (event.altKey) {
+      if (key == 'ArrowDown' || key == 'ArrowUp') {
+        event.preventDefault();
         openDropdown();
       }
       return;
     }
 
-    if (event.code == 'ArrowUp') {
-      event.preventDefault();
-      _moveCurrentIndex(-1);
-      return;
+    switch (key) {
+      case 'Enter':
+      case 'F4':
+        event.preventDefault();
+        openDropdown();
+        return;
+      case 'ArrowDown':
+        event.preventDefault();
+        _selectFromKeyboard(_nextEnabledIndex(_selectedIndex, 1));
+        return;
+      case 'ArrowUp':
+        event.preventDefault();
+        _selectFromKeyboard(_nextEnabledIndex(_selectedIndex, -1));
+        return;
+      case 'Home':
+        event.preventDefault();
+        _selectFromKeyboard(_nextEnabledIndex(-1, 1));
+        return;
+      case 'End':
+        event.preventDefault();
+        _selectFromKeyboard(_nextEnabledIndex(-1, -1));
+        return;
     }
 
-    if (event.code == 'ArrowDown') {
+    if (_isTypeaheadKey(event)) {
       event.preventDefault();
-      _moveCurrentIndex(1);
-      return;
-    }
-
-    if (event.code == 'Escape') {
-      event.preventDefault();
-      closeDropdown();
+      _selectFromKeyboard(_typeaheadIndex(key!, _selectedIndex));
     }
   }
 
-  void _moveCurrentIndex(int direction) {
-    if (options.isEmpty) {
+  /// Keys while the panel is open:
+  /// - ArrowDown/ArrowUp move the highlight, Home/End go to the ends (except
+  ///   inside the search field, where they move the caret);
+  /// - Enter and Alt+ArrowDown/ArrowUp select the highlighted option (or just
+  ///   close when nothing is highlighted), Escape closes;
+  /// - printable characters move the highlight by the start of the label when
+  ///   the select is not [searchable] (with search they go to the field).
+  ///
+  /// Tab is handled in [_bindDocumentListeners].
+  void _handleOpenKeydown(html.KeyboardEvent event) {
+    final key = event.key;
+
+    if (key == 'Escape') {
+      event.preventDefault();
+      closeDropdown();
       return;
     }
 
-    var nextIndex = currentIndex;
-    if (nextIndex < 0) {
-      nextIndex = direction > 0 ? 0 : options.length - 1;
-    } else {
-      nextIndex += direction;
+    if (event.ctrlKey || event.metaKey) {
+      return;
     }
 
-    while (nextIndex >= 0 && nextIndex < options.length) {
-      final option = options[nextIndex];
-      if (!option.disabled && option.visible) {
-        break;
+    if (key == 'Enter' ||
+        (event.altKey && (key == 'ArrowDown' || key == 'ArrowUp'))) {
+      event.preventDefault();
+      if (currentIndex >= 0 && currentIndex < options.length) {
+        select(options[currentIndex]);
+      } else {
+        closeDropdown();
       }
-      nextIndex += direction;
-    }
-
-    if (nextIndex < 0 || nextIndex >= options.length) {
       return;
     }
 
-    currentIndex = nextIndex;
+    if (event.altKey) {
+      return;
+    }
+
+    switch (key) {
+      case 'ArrowUp':
+        event.preventDefault();
+        _highlightIndex(_nextEnabledIndex(currentIndex, -1));
+        return;
+      case 'ArrowDown':
+        event.preventDefault();
+        _highlightIndex(_nextEnabledIndex(currentIndex, 1));
+        return;
+      case 'Home':
+      case 'End':
+        if (event.target is html.InputElement) {
+          return;
+        }
+        event.preventDefault();
+        _highlightIndex(_nextEnabledIndex(-1, key == 'Home' ? 1 : -1));
+        return;
+    }
+
+    if (!searchable && _isTypeaheadKey(event)) {
+      event.preventDefault();
+      _highlightIndex(_typeaheadIndex(key!, currentIndex));
+    }
+  }
+
+  int get _selectedIndex {
+    final selected = currentValue;
+    return selected == null ? -1 : options.indexOf(selected);
+  }
+
+  bool _isSelectable(CustomSelectItem option) =>
+      !option.disabled && option.visible;
+
+  /// The next selectable option after [fromIndex] in [direction], or `-1` at
+  /// the end of the list (no wrap, like the native select). With
+  /// [fromIndex] `-1` the search starts at the first option going down, or at
+  /// the last one going up.
+  int _nextEnabledIndex(int fromIndex, int direction) {
+    var index = fromIndex < 0
+        ? (direction > 0 ? 0 : options.length - 1)
+        : fromIndex + direction;
+
+    while (index >= 0 && index < options.length) {
+      if (_isSelectable(options[index])) {
+        return index;
+      }
+      index += direction;
+    }
+    return -1;
+  }
+
+  bool _isTypeaheadKey(html.KeyboardEvent event) {
+    final key = event.key;
+    return key != null && key.length == 1 && key.trim().isNotEmpty;
+  }
+
+  /// Type-to-select, like the native select: the typed characters build a
+  /// prefix, reset after [_typeaheadResetMs] without typing, and the first
+  /// selectable option whose label starts with it wins, ignoring case and
+  /// accents. Repeating the same character cycles through the options that
+  /// start with it. The search starts at [fromIndex] (the current option may
+  /// still match the longer prefix) and wraps around. Returns `-1` when
+  /// nothing matches.
+  int _typeaheadIndex(String char, int fromIndex) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (now - _typeaheadLastKeyAt > _typeaheadResetMs) {
+      _typeaheadBuffer = '';
+    }
+    _typeaheadLastKeyAt = now;
+
+    final typed = char.withoutAccents.toLowerCase();
+    _typeaheadBuffer += typed;
+
+    final cycling = _typeaheadBuffer.split('').every((c) => c == typed);
+    final prefix = cycling ? typed : _typeaheadBuffer;
+    final start = cycling ? fromIndex + 1 : fromIndex;
+
+    if (options.isEmpty) {
+      return -1;
+    }
+
+    for (var offset = 0; offset < options.length; offset++) {
+      final index = (start + offset) % options.length;
+      final normalizedIndex = index < 0 ? index + options.length : index;
+      final option = options[normalizedIndex];
+      if (_isSelectable(option) &&
+          option.text.withoutAccents.toLowerCase().startsWith(prefix)) {
+        return normalizedIndex;
+      }
+    }
+    return -1;
+  }
+
+  void _selectFromKeyboard(int index) {
+    if (index < 0 || index >= options.length) {
+      return;
+    }
+
+    final option = options[index];
+    if (identical(option, currentValue)) {
+      return;
+    }
+
+    select(option);
+  }
+
+  void _highlightIndex(int index) {
+    if (index < 0) {
+      return;
+    }
+
+    currentIndex = index;
     _highlightOptionFromIndex();
+    _markForCheck();
   }
 
   void searchHandle(String? searchString) {
@@ -951,7 +1126,10 @@ class LiSelectComponent
     });
 
     _documentKeySubscription ??= html.document.onKeyDown.listen((event) {
-      if (!dropdownOpen) {
+      // The key that opened the panel (Enter, F4, Alt+ArrowDown) still
+      // bubbles up to the document after this listener was added; it was
+      // already handled (and default-prevented) by the trigger.
+      if (!dropdownOpen || event.defaultPrevented) {
         return;
       }
 
@@ -960,15 +1138,24 @@ class LiSelectComponent
           ((dropdownButtonElement?.contains(target) ?? false) ||
               (dropdownContainerEle?.contains(target) ?? false));
 
-      final isNavigationKey = event.key == 'ArrowUp' ||
-          event.key == 'ArrowDown' ||
-          event.key == 'Enter';
-
       if (event.key == 'Escape') {
-        _handleKeydownEvent(event);
-      } else if (isInsideOverlay && isNavigationKey) {
-        _handleKeydownEvent(event);
+        _handleOpenKeydown(event);
+        return;
       }
+
+      if (!isInsideOverlay) {
+        return;
+      }
+
+      // Tab leaves the field like a native select: the panel closes, the
+      // focus goes back to the trigger and the default Tab action moves on to
+      // the next (or previous) control from there.
+      if (event.key == 'Tab') {
+        closeDropdown();
+        return;
+      }
+
+      _handleOpenKeydown(event);
     });
   }
 

@@ -340,12 +340,21 @@ class LiModalComponent implements OnInit, OnDestroy {
     _previouslyFocusedElement = null;
   }
 
+  /// Moves the focus into the dialog, unless its content already took it
+  /// (`li-datatable-select`'s `autofocusSearch`, a field focused by the
+  /// application on open): the microtask may run after the content was
+  /// rendered and focused, and must not steal the focus back to the dialog
+  /// root.
   void _focusModal() {
     Future<void>.microtask(() {
       final modalElement = modalRootElement;
-      if (_isOpen && modalElement != null) {
-        modalElement.focus();
+      if (!_isOpen || modalElement == null) {
+        return;
       }
+      if (modalElement.contains(document.activeElement)) {
+        return;
+      }
+      modalElement.focus();
     });
   }
 

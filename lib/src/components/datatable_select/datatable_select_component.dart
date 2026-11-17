@@ -255,7 +255,11 @@ class LiDatatableSelectModalContentDirective {
 )
 class LiDatatableSelectComponent
     with LiValidatedField
-    implements ControlValueAccessor<dynamic>, AfterChanges, OnDestroy {
+    implements
+        ControlValueAccessor<dynamic>,
+        AfterChanges,
+        AfterViewChecked,
+        OnDestroy {
   final ChangeDetectorRef _changeDetectorRef;
   final LiFormDirective? _formDirective;
 
@@ -482,6 +486,22 @@ class LiDatatableSelectComponent
   /// [openChange] instead to reload on every open.
   @Input()
   bool requestDataOnOpen = false;
+
+  /// When `true`, the search field of the inner datatable gets the focus every
+  /// time the modal opens, so the user can type right away. Default `false`.
+  ///
+  /// The datatable is projected into the modal, whose `lazyContent` only
+  /// attaches it to the document after the change detection that follows the
+  /// open; the focus is given right after that pass (`ngAfterViewChecked`),
+  /// with no timer. Has no effect with a custom modal content
+  /// (`liDatatableSelectModalContent`) or without [searchInFields]. To focus
+  /// the field on demand instead, call [setInputSearchFocus].
+  @Input()
+  bool autofocusSearch = false;
+
+  /// A search focus waiting for the field to be in the document (see
+  /// [setInputSearchFocus]).
+  bool _searchFocusPending = false;
 
   // ---------------------------------------------------------------------------
   // Outputs
@@ -760,7 +780,11 @@ class LiDatatableSelectComponent
     if (multiple) {
       _syncPendingSelectionFromCommitted();
     }
+    final wasOpen = isModalOpen;
     modal?.open();
+    if (autofocusSearch && !wasOpen && isModalOpen) {
+      _searchFocusPending = true;
+    }
     _markTouched();
     _changeDetectorRef.markForCheck();
     if (multiple) {
@@ -797,6 +821,47 @@ class LiDatatableSelectComponent
     _changeDetectorRef.markForCheck();
   }
 
+  /// Moves the focus to the search field of the inner datatable, like
+  /// [LiDataTableComponent.setInputSearchFocus].
+  ///
+  /// With the modal open and the field in the document, it is focused right
+  /// away. Otherwise — modal closed, or called from `(openChange)`, which may
+  /// fire before the modal content is attached — the request is kept and
+  /// fulfilled after the next change detection that finds the field in the
+  /// document with the modal open; a request still pending is dropped when
+  /// the modal closes. Does nothing with a custom modal content
+  /// (`liDatatableSelectModalContent`).
+  void setInputSearchFocus() {
+    if (_focusSearchField()) {
+      return;
+    }
+
+    _searchFocusPending = true;
+    _changeDetectorRef.markForCheck();
+  }
+
+  bool _focusSearchField() {
+    if (!isModalOpen) {
+      return false;
+    }
+
+    final input = datatable?.inputSearchElement;
+    if (input == null || html.document.body?.contains(input) != true) {
+      return false;
+    }
+
+    _searchFocusPending = false;
+    input.focus();
+    return true;
+  }
+
+  @override
+  void ngAfterViewChecked() {
+    if (_searchFocusPending) {
+      _focusSearchField();
+    }
+  }
+
   /// Called from the inner modal's `open` output, which only fires on a real
   /// transition, so this covers every path that opens the modal.
   void onModalOpened() {
@@ -809,6 +874,7 @@ class LiDatatableSelectComponent
   }
 
   void onModalClosed() {
+    _searchFocusPending = false;
     if (multiple && _hasPendingSelectionChanged()) {
       _commitPendingSelection(emitUserValueChange: true);
     }
