@@ -232,6 +232,24 @@ void main() {
     expect(host.amount, 9.5);
   });
 
+  test('accessor numerico escreve vazio, e nao o texto null, com model nulo',
+      () {
+    // Num input type="number" o navegador recusa "null" (avisando no console)
+    // e o valor lido volta vazio de qualquer jeito; num input de texto o
+    // "null" escrito pelo accessor fica visível.
+    final input = html.InputElement()..type = 'text';
+    final accessor = LiNumberValueAccessor(input);
+
+    accessor.writeValue(null);
+    expect(input.value, '');
+
+    accessor.writeValue(9.5);
+    expect(input.value, '9.5');
+
+    accessor.writeValue(null);
+    expect(input.value, '');
+  });
+
   test('integra o accessor datetime-local via limitlessFormDirectives',
       () async {
     final fixture = await testBed.create();

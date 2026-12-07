@@ -49,7 +49,12 @@ class LiNumberValueAccessor extends Object
 
   /// Writes the current model value into the native input element.
   void writeValue(value) {
-    if (value is double) {
+    // A null model leaves the field empty: writing '$value' would set the text
+    // "null", which the browser rejects with "The specified value "null" cannot
+    // be parsed, or is out of range".
+    if (value == null) {
+      _element.value = '';
+    } else if (value is double) {
       final val = value;
 
       if (liPrecision != null) {

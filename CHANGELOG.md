@@ -1,3 +1,7 @@
+## 1.0.0-dev.51
+
+- `LiNumberValueAccessor` (in `limitlessFormDirectives`): a `null` model now leaves the `<input type="number">` empty. It wrote the text `null`, which the browser rejects with "The specified value "null" cannot be parsed, or is out of range", one console warning per empty field. Covered by `test/directives/form_directives_integration_test.dart`.
+
 ## 1.0.0-dev.50
 
 - `li-select` keyboard, like a closed native select on Windows/Linux: with the panel closed, ArrowDown/ArrowUp select the next/previous enabled option (no wrap), Home/End the first/last, and typing selects by the start of the label (case and accent insensitive, prefix built while keys come less than 1s apart, repeating a letter cycles); Enter, Space, F4 and Alt+ArrowDown/ArrowUp open the panel. With the panel open, Home/End go to the ends (except inside the search field), typing moves the highlight when not `searchable`, Alt+ArrowDown/ArrowUp select like Enter, Tab closes without selecting and moves on, and the list scrolls to keep the highlight visible. Selections go through `select()`, so `ngModel` and the outputs are emitted as with a click; `readonly`/disabled ignore the keys. Fixed the key that opens the panel being handled again by the document listener just registered. Covered by `test/select/li_select_keyboard_test.dart`. See "`li-select` keyboard in `1.0.0-dev.50`" in `doc.md`/`doc-pt_BR.md`.
