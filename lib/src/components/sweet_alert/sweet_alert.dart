@@ -113,6 +113,23 @@ class SweetAlert {
   static final Set<html.Element> _activeRoots = <html.Element>{};
   static int _sequence = 0;
 
+  /// Accessible name of the close button (`showCloseButton`), read by screen
+  /// readers in place of its `×`, when a call passes no
+  /// `closeButtonAriaLabel`.
+  ///
+  /// Mutable so an application in another language can set it once, from
+  /// `main()`:
+  ///
+  /// ```dart
+  /// SweetAlert.defaultCloseButtonAriaLabel = 'Close';
+  /// ```
+  static String defaultCloseButtonAriaLabel = 'Fechar';
+
+  static String _resolveCloseButtonAriaLabel(String? closeButtonAriaLabel) {
+    final own = closeButtonAriaLabel?.trim() ?? '';
+    return own.isNotEmpty ? own : defaultCloseButtonAriaLabel;
+  }
+
   static Future<SweetAlertResult<void>> show({
     String? title,
     String? message,
@@ -124,6 +141,7 @@ class SweetAlert {
     bool allowOutsideClick = true,
     bool allowEscapeKey = true,
     bool showCloseButton = false,
+    String? closeButtonAriaLabel,
     bool backdrop = true,
     bool animation = true,
     bool reverseButtons = false,
@@ -157,6 +175,7 @@ class SweetAlert {
       allowOutsideClick: allowOutsideClick,
       allowEscapeKey: allowEscapeKey,
       showCloseButton: showCloseButton,
+      closeButtonAriaLabel: closeButtonAriaLabel,
       backdrop: backdrop,
       animation: animation,
       reverseButtons: reverseButtons,
@@ -194,6 +213,7 @@ class SweetAlert {
     bool allowOutsideClick = true,
     bool allowEscapeKey = true,
     bool showCloseButton = false,
+    String? closeButtonAriaLabel,
     bool backdrop = true,
     bool animation = true,
     bool reverseButtons = false,
@@ -229,6 +249,7 @@ class SweetAlert {
       allowOutsideClick: allowOutsideClick,
       allowEscapeKey: allowEscapeKey,
       showCloseButton: showCloseButton,
+      closeButtonAriaLabel: closeButtonAriaLabel,
       backdrop: backdrop,
       animation: animation,
       reverseButtons: reverseButtons,
@@ -277,6 +298,7 @@ class SweetAlert {
     bool allowOutsideClick = true,
     bool allowEscapeKey = true,
     bool showCloseButton = true,
+    String? closeButtonAriaLabel,
     bool backdrop = true,
     bool animation = true,
     bool reverseButtons = false,
@@ -312,6 +334,7 @@ class SweetAlert {
       allowOutsideClick: allowOutsideClick,
       allowEscapeKey: allowEscapeKey,
       showCloseButton: showCloseButton,
+      closeButtonAriaLabel: closeButtonAriaLabel,
       backdrop: backdrop,
       animation: animation,
       reverseButtons: reverseButtons,
@@ -402,6 +425,7 @@ class SweetAlert {
     bool allowOutsideClick = true,
     bool allowEscapeKey = true,
     bool showCloseButton = false,
+    String? closeButtonAriaLabel,
     bool backdrop = true,
     bool animation = true,
     bool reverseButtons = false,
@@ -507,7 +531,8 @@ class SweetAlert {
       final closeButton = html.ButtonElement()
         ..type = 'button'
         ..classes.add('swal2-close')
-        ..attributes['aria-label'] = 'Close'
+        ..attributes['aria-label'] =
+            _resolveCloseButtonAriaLabel(closeButtonAriaLabel)
         ..setAttribute('data-label', 'li_sa_close')
         ..setAttribute('data-value', alertId.toString())
         ..text = '×';

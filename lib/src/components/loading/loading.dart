@@ -10,6 +10,42 @@ String _resolveLoadingOverlayColor() {
 }
 
 class LiSimpleLoading {
+  /// Creates a loading curtain. Create one per load, in the scope of its
+  /// `show`/`hide` pair.
+  ///
+  /// [label] is the text screen readers announce while the curtain is up;
+  /// `null` or blank uses [defaultLabel].
+  LiSimpleLoading({this.label});
+
+  /// Text announced by screen readers while a curtain is up, when the
+  /// instance has no [label] of its own.
+  ///
+  /// Mutable so an application in another language can set it once, from
+  /// `main()`:
+  ///
+  /// ```dart
+  /// LiSimpleLoading.defaultLabel = 'Loading';
+  /// ```
+  static String defaultLabel = 'Carregando';
+
+  /// Delay between mounting the curtain and writing [resolvedLabel] into it.
+  ///
+  /// Screen readers announce changes inside a live region that already
+  /// exists; a region inserted with its text already in place is often not
+  /// read at all. The curtain therefore goes in with an empty label and the
+  /// text follows after this delay. A load shorter than it is not announced,
+  /// which also spares the user a word for every quick request.
+  static Duration labelDelay = const Duration(milliseconds: 100);
+
+  /// Text screen readers announce for this instance; see [resolvedLabel].
+  final String? label;
+
+  /// [label] when it is not blank, otherwise [defaultLabel].
+  String get resolvedLabel {
+    final own = label?.trim() ?? '';
+    return own.isNotEmpty ? own : defaultLabel;
+  }
+
   /// Stacking order of a full-screen overlay (`show` with no target).
   ///
   /// Mutable so an application can align the library with a stacking scale it
@@ -80,6 +116,7 @@ class LiSimpleLoading {
   Element _root = DivElement();
   Element? _spinner;
   Element? _target;
+  Timer? _labelTimer;
 
   StreamSubscription<Event>? _winScrollSub;
   StreamSubscription<Event>? _containerScrollSub;
@@ -124,12 +161,47 @@ class LiSimpleLoading {
   }
 
   void _mountOverlay(Element? target) {
+    _applyStatusSemantics();
+
     if (target != null) {
       target.append(_root);
-      return;
+    } else {
+      document.body?.append(_root);
     }
 
-    document.body?.append(_root);
+    _scheduleLabel();
+  }
+
+  /// Turns the current root into a polite, busy status region with a
+  /// visually hidden label, and hides the spinner and bars from screen
+  /// readers: the label is what they announce.
+  void _applyStatusSemantics() {
+    for (final child in _root.children) {
+      if (child is! StyleElement) {
+        child.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    _root
+      ..setAttribute('role', 'status')
+      ..setAttribute('aria-live', 'polite')
+      ..setAttribute('aria-busy', 'true')
+      ..append(SpanElement()
+        ..classes.add('visually-hidden')
+        ..setAttribute('data-li-simple-loading-label', 'true'));
+  }
+
+  void _scheduleLabel() {
+    _labelTimer?.cancel();
+    final labelElement =
+        _root.querySelector('[data-li-simple-loading-label]');
+    if (labelElement == null) {
+      return;
+    }
+    _labelTimer = Timer(labelDelay, () {
+      _labelTimer = null;
+      labelElement.text = resolvedLabel;
+    });
   }
 
   void showOnBody({
@@ -233,6 +305,8 @@ class LiSimpleLoading {
   void hide() {
     _visible = false;
     _mounted.remove(this);
+    _labelTimer?.cancel();
+    _labelTimer = null;
     _winScrollSub?.cancel();
     _containerScrollSub?.cancel();
     _resizeSub?.cancel();
@@ -495,10 +569,8 @@ class LiSimpleLoading {
       </style>
       <div class="loadContainer">
         <div class="loadingC">
-          <div class="progress-container _ngcontent-xao-51 indeterminate fallback" role="progressbar"
-            aria-label="loading" aria-valuemin="0" aria-valuemax="100">
-            <div class="secondary-progress _ngcontent-xao-51" aria-label="active progress 0 secondary progress 0"
-              style="transform: scaleX(0);"></div>
+          <div class="progress-container _ngcontent-xao-51 indeterminate fallback">
+            <div class="secondary-progress _ngcontent-xao-51" style="transform: scaleX(0);"></div>
             <div class="active-progress _ngcontent-xao-51" style="transform: scaleX(0);"></div>
           </div>
         </div>

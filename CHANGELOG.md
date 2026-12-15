@@ -1,3 +1,14 @@
+## 1.0.0-dev.52
+
+Accessibility (WCAG 2.2 AA, e-MAG 3.1). See "Accessibility fixes in `1.0.0-dev.52`" in `doc.md`/`doc-pt_BR.md`.
+
+- `li-input` and `li-password-input`: the error message, the valid message and `helperText` get stable ids (`<id>-invalid-feedback`, `<id>-valid-feedback`, `<id>-helper`), and the native field (input or textarea, every layout and mask) gets `aria-describedby` pointing at the ones on screen and `aria-invalid="true"` while invalid. New optional `describedBy` appends other ids. Covered by `test/input/li_input_component_test.dart`.
+- `SweetAlertPopover.showPopover`: the popover is a live region (`role="alert"`, `aria-live="assertive"`, `aria-atomic`; new optional `role: 'status'` makes it polite) and the target gets the popover id in `aria-describedby` while it is open, removed on click, outside click, Escape, timeout or a new popover. A new popover now closes the previous one, stopping its timer and listeners. Covered by `test/sweet_alert/sweet_alert_popover_test.dart`.
+- `LiSimpleLoading`: every presentation is a `role="status"`, `aria-live="polite"`, `aria-busy="true"` region with a `visually-hidden` label written 100 ms after mounting (`labelDelay`); the spinner and bars are `aria-hidden`. The label comes from the new optional constructor `LiSimpleLoading(label: ...)` or `LiSimpleLoading.defaultLabel` (`Carregando`). Removed the English `aria-label`s of the `showHorizontal2` bar. `show`/`hide` are unchanged. Covered by `test/helpers/li_simple_loading_accessibility_test.dart`.
+- `SweetAlert`: the close button was named `Close`; it now takes the new optional `closeButtonAriaLabel` (also in `SweetAlertService` and `liSweetAlertCloseButtonAriaLabel`), falling back to `SweetAlert.defaultCloseButtonAriaLabel` (`Fechar`). Covered by `test/sweet_alert/sweet_alert_test.dart`.
+- `li-modal`: Tab and Shift+Tab no longer leave the open dialog; they wrap between its first and last tabbable elements. Focus in another overlay (a portaled panel, a SweetAlert) is left alone. New optional `[trapFocus]` (default `true`). Covered by `test/modal/li_modal_focus_trap_test.dart`.
+- `liDropdown` and `li-dropdown-menu`: closing by activating an item (Enter, Space, click) gives the focus back to the toggle instead of leaving it on the hidden item; with `liDropdown` and the keyboard this happens after the key is released, so the item still gets its click. Tab and outside clicks keep the focus where it goes. Covered by `test/dropdown/li_dropdown_directive_test.dart` and `test/dropdown_menu/li_dropdown_menu_component_test.dart`.
+
 ## 1.0.0-dev.51
 
 - `LiNumberValueAccessor` (in `limitlessFormDirectives`): a `null` model now leaves the `<input type="number">` empty. It wrote the text `null`, which the browser rejects with "The specified value "null" cannot be parsed, or is out of range", one console warning per empty field. Covered by `test/directives/form_directives_integration_test.dart`.

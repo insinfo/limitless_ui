@@ -4,6 +4,7 @@ import 'dart:html' as html;
 import 'package:ngdart/angular.dart';
 import 'package:ngforms/ngforms.dart';
 
+import '../../core/aria.dart';
 import '../../directives/li_form_directive.dart';
 import '../../validation/li_built_in_input_types.dart';
 import '../../validation/li_input_type.dart';
@@ -87,6 +88,14 @@ class LiInputComponent
 
   @Input()
   String ariaLabel = '';
+
+  /// Ids of other elements that describe the field, separated by spaces.
+  ///
+  /// They are appended to the `aria-describedby` of the native field after
+  /// the ids of the error message, the valid message and [helperText], which
+  /// the component links on its own while they are visible.
+  @Input()
+  String describedBy = '';
 
   @Input()
   String autocomplete = '';
@@ -294,6 +303,25 @@ class LiInputComponent
 
   String? get resolvedAriaLabel =>
       ariaLabel.trim().isEmpty ? null : ariaLabel.trim();
+
+  /// Id of the error message under the field, derived from [resolvedId].
+  String get invalidFeedbackId => '$resolvedId-invalid-feedback';
+
+  /// Id of the valid message under the field, derived from [resolvedId].
+  String get validFeedbackId => '$resolvedId-valid-feedback';
+
+  /// Id of the [helperText] under the field, derived from [resolvedId].
+  String get helperTextId => '$resolvedId-helper';
+
+  /// The `aria-describedby` of the native field: the messages that are on
+  /// screen right now, then [describedBy]. `null` when there is none, so the
+  /// attribute is left out instead of pointing at missing elements.
+  String? get resolvedDescribedBy => liJoinDescribedBy(<String>[
+        if (showInvalidFeedback) invalidFeedbackId,
+        if (showValidFeedback) validFeedbackId,
+        if (showHelperText) helperTextId,
+        describedBy,
+      ]);
 
   String? get resolvedAutocomplete => _resolvedString(autocomplete,
       fallback: resolvedLiInputType?.autocomplete);

@@ -80,6 +80,11 @@ class LiSweetAlertDirective implements OnDestroy {
   @Input('liSweetAlertShowCloseButton')
   bool showCloseButton = false;
 
+  /// Accessible name of the close button; blank uses
+  /// `SweetAlert.defaultCloseButtonAriaLabel` (`Fechar`).
+  @Input('liSweetAlertCloseButtonAriaLabel')
+  String closeButtonAriaLabel = '';
+
   @Input('liSweetAlertBackdrop')
   bool backdrop = true;
 
@@ -141,6 +146,7 @@ class LiSweetAlertDirective implements OnDestroy {
             allowOutsideClick: allowOutsideClick,
             allowEscapeKey: allowEscapeKey,
             showCloseButton: showCloseButton,
+            closeButtonAriaLabel: closeButtonAriaLabel,
             backdrop: backdrop,
             animation: animation,
             reverseButtons: reverseButtons,
@@ -172,6 +178,7 @@ class LiSweetAlertDirective implements OnDestroy {
             allowOutsideClick: allowOutsideClick,
             allowEscapeKey: allowEscapeKey,
             showCloseButton: showCloseButton,
+            closeButtonAriaLabel: closeButtonAriaLabel,
             backdrop: backdrop,
             animation: animation,
             reverseButtons: reverseButtons,
@@ -216,6 +223,7 @@ class LiSweetAlertDirective implements OnDestroy {
             allowOutsideClick: allowOutsideClick,
             allowEscapeKey: allowEscapeKey,
             showCloseButton: showCloseButton,
+            closeButtonAriaLabel: closeButtonAriaLabel,
             backdrop: backdrop,
             animation: animation,
             reverseButtons: reverseButtons,

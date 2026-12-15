@@ -639,6 +639,68 @@ void main() {
       isNotNull,
     );
   });
+
+  test('choosing an option that holds the focus gives it to the trigger',
+      () async {
+    final fixture = await testBed.create();
+    await _settle(fixture);
+
+    final trigger = fixture.rootElement
+        .querySelector('[aria-label="body-actions"]') as html.ButtonElement;
+    expect(trigger.getAttribute('aria-expanded'), 'false');
+
+    await fixture.update((_) {
+      trigger.dispatchEvent(html.MouseEvent('click', canBubble: true));
+    });
+    await _settle(fixture);
+    expect(trigger.getAttribute('aria-expanded'), 'true');
+
+    final option = html.document
+        .querySelectorAll(
+            '.LiDropdownMenuComponent .li-dropdown-menu__menu.show .dropdown-item')
+        .cast<html.ButtonElement>()
+        .firstWhere((element) => (element.text ?? '').contains('Colar'));
+
+    await fixture.update((_) {
+      option.focus();
+      option.dispatchEvent(html.MouseEvent('click', canBubble: true));
+    });
+    await _settle(fixture);
+
+    expect(trigger.getAttribute('aria-expanded'), 'false');
+    expect(html.document.activeElement, same(trigger));
+  });
+
+  test('choosing an option without the focus in the menu leaves the focus',
+      () async {
+    final fixture = await testBed.create();
+    await _settle(fixture);
+
+    final trigger = fixture.rootElement
+        .querySelector('[aria-label="body-actions"]') as html.ButtonElement;
+    final elsewhere = html.ButtonElement()..text = 'elsewhere';
+    html.document.body!.append(elsewhere);
+    addTearDown(elsewhere.remove);
+
+    await fixture.update((_) {
+      trigger.dispatchEvent(html.MouseEvent('click', canBubble: true));
+    });
+    await _settle(fixture);
+
+    final option = html.document
+        .querySelectorAll(
+            '.LiDropdownMenuComponent .li-dropdown-menu__menu.show .dropdown-item')
+        .cast<html.ButtonElement>()
+        .firstWhere((element) => (element.text ?? '').contains('Copiar'));
+
+    await fixture.update((_) {
+      elsewhere.focus();
+      option.dispatchEvent(html.MouseEvent('click', canBubble: true));
+    });
+    await _settle(fixture);
+
+    expect(html.document.activeElement, same(elsewhere));
+  });
 }
 
 Future<void> _settle(

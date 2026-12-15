@@ -133,6 +133,39 @@ import 'li_input_component_test.template.dart' as ng;
       [liMessages]="cpfValidationMessages"
       [(ngModel)]="defaultValidatedCpf">
     </li-input>
+
+    <li-input
+      label="Notes"
+      [multiline]="true"
+      helperText="Up to 200 characters"
+      describedBy="notes-extra"
+      [(ngModel)]="notes">
+    </li-input>
+
+    <li-input
+      id="floating-notes"
+      label="Floating notes"
+      [floatingLabel]="true"
+      [multiline]="true"
+      helperText="Floating helper"
+      [(ngModel)]="floatingNotes">
+    </li-input>
+
+    <li-input
+      id="addon-masked"
+      label="Phone"
+      mask="(xx) xxxxx-xxxx"
+      prefixText="+55"
+      helperText="Mobile number"
+      invalidFeedbackText="Phone is required"
+      [required]="true"
+      [(ngModel)]="phone">
+    </li-input>
+
+    <li-input
+      label="Plain without helper"
+      [(ngModel)]="plain">
+    </li-input>
   ''',
   directives: [
     coreDirectives,
@@ -153,6 +186,10 @@ class InputTestHostComponent {
   String protocol = '';
   String validatedCpf = '';
   String defaultValidatedCpf = '';
+  String notes = '';
+  String floatingNotes = '';
+  String phone = '';
+  String plain = '';
   int blurCount = 0;
   int focusCount = 0;
   int clickCount = 0;
@@ -583,6 +620,150 @@ void main() {
     expect(host.keydownCount, 2);
     expect(host.enterCount, 1);
     expect(host.blurCount, 1);
+  });
+  test('links helper, error and valid messages to the field through aria',
+      () async {
+    final fixture = await testBed.create();
+    await _settle(fixture);
+    final input = fixture.rootElement.querySelector('input#name-input')
+        as html.InputElement;
+
+    final helper = fixture.rootElement.querySelector('#name-input-helper');
+    expect(helper, isNotNull, reason: 'helper text needs a stable id');
+    expect(helper!.text, contains('Required field'));
+    expect(input.getAttribute('aria-describedby'), 'name-input-helper');
+    expect(input.getAttribute('aria-invalid'), isNull);
+
+    await fixture.update((_) {
+      input.dispatchEvent(html.Event('blur', canBubble: true));
+    });
+    await _settle(fixture);
+
+    final error =
+        fixture.rootElement.querySelector('#name-input-invalid-feedback');
+    expect(error, isNotNull);
+    expect(error!.text, contains('Name is required'));
+    expect(input.getAttribute('aria-invalid'), 'true');
+    expect(input.getAttribute('aria-describedby'),
+        'name-input-invalid-feedback name-input-helper');
+
+    await fixture.update((_) {
+      input.value = 'Joao';
+      input.dispatchEvent(html.Event('input', canBubble: true));
+      input.dispatchEvent(html.Event('blur', canBubble: true));
+    });
+    await _settle(fixture);
+
+    expect(input.getAttribute('aria-invalid'), isNull);
+    expect(
+        fixture.rootElement.querySelector('#name-input-invalid-feedback'),
+        isNull);
+    expect(
+        fixture.rootElement.querySelector('#name-input-valid-feedback')?.text,
+        contains('Looks good'));
+    expect(input.getAttribute('aria-describedby'),
+        'name-input-valid-feedback name-input-helper');
+  });
+
+  test('leaves aria-describedby out when no message is visible', () async {
+    final fixture = await testBed.create();
+    await _settle(fixture);
+    final inputs = fixture.rootElement
+        .querySelectorAll('li-input')
+        .where((host) => host.text!.contains('Plain without helper'))
+        .map((host) => host.querySelector('input'))
+        .toList();
+    expect(inputs, hasLength(1));
+    expect(inputs.single!.getAttribute('aria-describedby'), isNull);
+    expect(inputs.single!.getAttribute('aria-invalid'), isNull);
+  });
+
+  test('links messages in textarea, floating and masked addon variants',
+      () async {
+    final fixture = await testBed.create();
+    await _settle(fixture);
+
+    // Textarea with a generated id and an extra describedBy.
+    final notes = fixture.rootElement
+        .querySelectorAll('textarea')
+        .firstWhere((element) =>
+            (element.getAttribute('aria-describedby') ?? '')
+                .contains('notes-extra'));
+    final notesId = notes.id;
+    expect(notesId, startsWith('li-input-'));
+    expect(notes.getAttribute('aria-describedby'),
+        '$notesId-helper notes-extra');
+    expect(fixture.rootElement.querySelector('#$notesId-helper')?.text,
+        contains('Up to 200 characters'));
+
+    // Floating-label textarea.
+    final floating = fixture.rootElement
+        .querySelector('textarea#floating-notes') as html.TextAreaElement;
+    expect(floating.getAttribute('aria-describedby'), 'floating-notes-helper');
+    expect(fixture.rootElement.querySelector('#floating-notes-helper'),
+        isNotNull);
+
+    // Masked input inside an input group.
+    final phone = fixture.rootElement.querySelector('input#addon-masked')
+        as html.InputElement;
+    expect(phone.getAttribute('aria-describedby'), 'addon-masked-helper');
+
+    await fixture.update((_) {
+      phone.dispatchEvent(html.Event('blur', canBubble: true));
+    });
+    await _settle(fixture);
+
+    expect(phone.getAttribute('aria-invalid'), 'true');
+    expect(phone.getAttribute('aria-describedby'),
+        'addon-masked-invalid-feedback addon-masked-helper');
+    expect(
+        fixture.rootElement.querySelector('#addon-masked-invalid-feedback')
+            ?.text,
+        contains('Phone is required'));
+
+    await fixture.update((_) {
+      phone.value = '21987654321';
+      phone.dispatchEvent(html.Event('input', canBubble: true));
+      phone.dispatchEvent(html.Event('blur', canBubble: true));
+    });
+    await _settle(fixture);
+
+    expect(phone.value, '(21) 98765-4321');
+    expect(phone.getAttribute('aria-invalid'), isNull);
+    expect(phone.getAttribute('aria-describedby'), 'addon-masked-helper');
+  });
+
+  test('li-password-input links its messages to the field through aria',
+      () async {
+    final fixture = await testBed.create();
+    await _settle(fixture);
+    final signature = fixture.rootElement
+        .querySelector('input#signature-password-input') as html.InputElement;
+    expect(signature.getAttribute('aria-describedby'),
+        'signature-password-input-helper');
+    expect(
+        fixture.rootElement
+            .querySelector('#signature-password-input-helper')
+            ?.text,
+        contains('Chrome-safe password input'));
+
+    final input = fixture.rootElement
+        .querySelector('input#validated-password-input') as html.InputElement;
+    expect(input.getAttribute('aria-describedby'), isNull);
+
+    await fixture.update((_) {
+      input.dispatchEvent(html.Event('blur', canBubble: true));
+    });
+    await _settle(fixture);
+
+    expect(input.getAttribute('aria-invalid'), 'true');
+    expect(input.getAttribute('aria-describedby'),
+        'validated-password-input-invalid-feedback');
+    expect(
+        fixture.rootElement
+            .querySelector('#validated-password-input-invalid-feedback')
+            ?.text,
+        contains('Informe a senha.'));
   });
 }
 

@@ -2,18 +2,41 @@ import 'dart:async';
 import 'dart:html';
 
 import 'package:popper/popper.dart';
+import '../../core/aria.dart';
 import '../../core/overlay_positioning.dart';
 import '../../core/overlay_layers.dart';
 import '../../core/outside_click.dart';
 
 class SweetAlertPopover {
+  /// Closes the popover that is open, if any. Only one popover is shown at a
+  /// time, so a new one closes the previous through it: that way the previous
+  /// target loses its `aria-describedby` and its timer and listeners stop.
+  static void Function()? _closeCurrent;
+  static Object? _currentToken;
+
+  /// Shows a popover anchored to [target].
+  ///
+  /// Accessibility: the popover is a live region with [role] (`alert` by
+  /// default, announced as soon as it appears, or `status`, announced when
+  /// the screen reader is idle) and [target] gets the popover id in its
+  /// `aria-describedby` while it is open. Any other id already there is kept,
+  /// and the popover id is removed when it closes — by a click on it, a click
+  /// outside, Escape, [timeout] or a new popover.
+  ///
+  /// `alert` is the default because the usual call is the refusal of a
+  /// command: the user pressed a button and nothing happened, and the reason
+  /// has to be spoken now, before the popover goes away. `status` fits a
+  /// neutral note that can wait. Any other value is treated as `alert`.
   static void showPopover(
     Element target,
     String message, {
     String title = 'Atenção',
     String? popoverClass,
     Duration? timeout = const Duration(seconds: 3),
+    String role = 'alert',
   }) async {
+    _closeCurrent?.call();
+
 //     var template = '''
 //    <div class="popover-arrow" style="position: absolute; left: 0px; transform: translate(129px, 0px);"></div>
 //    <h3 class="popover-header">${title}</h3>
@@ -35,6 +58,10 @@ class SweetAlertPopover {
     rootPopover.attributes['data-label'] = 'li_sa_popover';
     rootPopover.attributes['data-value'] = id;
     rootPopover.attributes['data-open'] = 'true';
+    final isStatus = role.trim().toLowerCase() == 'status';
+    rootPopover.attributes['role'] = isStatus ? 'status' : 'alert';
+    rootPopover.attributes['aria-live'] = isStatus ? 'polite' : 'assertive';
+    rootPopover.attributes['aria-atomic'] = 'true';
     final popoverClassNames = _classNames(popoverClass);
     if (popoverClassNames.isNotEmpty) {
       rootPopover.classes.addAll(popoverClassNames);
@@ -47,6 +74,7 @@ class SweetAlertPopover {
     final popoverArrow = DivElement();
     popoverArrow.classes.add('popover-arrow');
     popoverArrow.attributes['data-label'] = 'li_sa_popover_arrow';
+    popoverArrow.attributes['aria-hidden'] = 'true';
     popoverArrow.classes.addAll(
       popoverClassNames.where((className) => className.startsWith('border-')),
     );
@@ -122,8 +150,19 @@ class SweetAlertPopover {
 
     StreamSubscription? ssoc, ssokd;
     Timer? closeTimer;
+    final token = Object();
+    var closed = false;
 
     void close() {
+      if (closed) {
+        return;
+      }
+      closed = true;
+      if (identical(_currentToken, token)) {
+        _currentToken = null;
+        _closeCurrent = null;
+      }
+      liRemoveDescribedBy(target, id);
       target.attributes.remove('data-popover');
       document.body!.classes.removeAll(['swal2-toast-shown', 'swal2-shown']);
       overlay.dispose();
@@ -140,7 +179,14 @@ class SweetAlertPopover {
       closeTimer = Timer(timeout, close);
     }
 
+    liAddDescribedBy(target, id);
+    _currentToken = token;
+    _closeCurrent = close;
+
     Future.delayed(const Duration(milliseconds: 250), () {
+      if (closed) {
+        return;
+      }
       ssoc = listenOutsideClick((event) {
         final te = event.target;
         if (te is Element &&

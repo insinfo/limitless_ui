@@ -156,6 +156,140 @@ Esse fluxo é o ponto de equilíbrio recomendado no projeto:
 - regras contextuais continuam na página ou no serviço;
 - erros de backend ainda podem sobrescrever a mensagem final do campo.
 
+## Correções de acessibilidade na `1.0.0-dev.52`
+
+Seis correções para quem usa leitor de tela e teclado, mirando a WCAG 2.2 AA e o e-MAG 3.1. Vieram da auditoria de um
+portal público construído sobre a biblioteca. Nenhuma entrada mudou de sentido; as entradas e os parâmetros novos são
+opcionais, e os padrões mantêm a aparência atual.
+
+### `li-input` e `li-password-input`: mensagens ligadas ao campo
+
+A mensagem de erro, a de válido e o `helperText` eram `div`s soltas sob o campo, sem `id`, e o campo nativo não tinha
+`aria-invalid` nem `aria-describedby`. O leitor de tela, ao focar o campo, lia o rótulo e mais nada: o erro só existia
+para quem enxerga (WCAG 1.3.1, 3.3.1).
+
+Cada mensagem agora tem `id` derivado do `id` do campo, e o campo nativo — input ou textarea, rótulo no topo ou
+flutuante, dentro de input group, com ou sem máscara — aponta para as que estão na tela:
+
+| Elemento           | Id                        | Entra no `aria-describedby`            |
+|--------------------|---------------------------|----------------------------------------|
+| mensagem de erro   | `<id>-invalid-feedback`   | enquanto aparece                       |
+| mensagem de válido | `<id>-valid-feedback`     | enquanto aparece                       |
+| `helperText`       | `<id>-helper`             | quando não está vazio                  |
+| `describedBy`      | ids passados pela página  | sempre, depois dos três acima          |
+
+`<id>` é a entrada `id` ou, sem ela, o `li-input-N`/`li-password-input-N` gerado, então os ids são únicos por
+instância. Sem nada a descrever, o atributo fica de fora em vez de apontar para elemento inexistente.
+`aria-invalid="true"` acompanha o mesmo estado que desenha o `is-invalid` e sai quando o campo fica válido. O
+`li-select`, o `li-multi-select` e o `li-checkbox` já tinham `aria-invalid`; as mensagens deles continuam ligadas só
+pela página, pelo `describedBy` de cada um.
+
+```html
+<li-input id="cpf" label="CPF" liType="cpf" helperText="Só números" describedBy="cpf-onde-encontrar"></li-input>
+<p id="cpf-onde-encontrar">Está impresso na sua identidade.</p>
+```
+
+### `SweetAlertPopover.showPopover`: a recusa é falada
+
+O popover é como a página diz por que o botão "não fez nada" — nenhuma linha marcada, campo obrigatório vazio. Ele não
+tinha `role`, nem região viva, nem ligação com o botão: quem usa leitor de tela apertava o botão e ouvia silêncio
+(WCAG 4.1.3).
+
+O balão agora é `role="alert"` com `aria-live="assertive"` e `aria-atomic="true"`, e o alvo recebe o `id` do balão no
+`aria-describedby` enquanto ele está aberto; os ids que já estavam lá são mantidos. O `id` sai em toda forma de
+fechar: clique no balão, clique fora, Esc, `timeout` ou um popover novo.
+
+`alert` é o padrão porque a chamada típica é uma recusa: o motivo tem de ser falado na hora, e com o `timeout` padrão
+de 3 s um anúncio educado (`polite`) pode ficar na fila atrás de outra fala e se perder quando o balão some. Uma região
+inserida já com o texto dentro também só é anunciada com segurança como `alert`. Para um aviso neutro, que pode
+esperar, passe `role: 'status'` (educado):
+
+```dart
+SweetAlertPopover.showPopover(botao, 'Marque ao menos uma linha.', timeout: null);
+SweetAlertPopover.showPopover(botao, 'Salvo como rascunho.', role: 'status');
+```
+
+Só existe um popover por vez (eles dividem o mesmo `id`). O novo removia o elemento anterior e deixava o timer e os
+ouvintes dele vivos — o timer depois tirava do `body` as classes do popover que estava na tela. Agora o novo fecha o
+anterior de verdade, e é isso que tira o `aria-describedby` do alvo anterior. `timeout: null` e o posicionamento não
+mudaram.
+
+### `LiSimpleLoading`: a cortina é anunciada
+
+A cortina era uma `div` muda: quem usa leitor de tela não sabia que a página estava ocupada, nem por que os cliques não
+faziam nada (WCAG 4.1.3). Toda apresentação (`show`, `showOnBody`, `showSimple`, `showHorizontal`, `showHorizontal2`)
+agora é uma região `role="status"`, `aria-live="polite"`, `aria-busy="true"` com um rótulo `visually-hidden`
+(Bootstrap 5), e o spinner e as barras ficam `aria-hidden`. O `LiNarratedFullScreenLoading` já fazia assim.
+
+O rótulo é escrito `LiSimpleLoading.labelDelay` (100 ms) depois de a cortina ser montada. Leitores de tela anunciam
+mudanças dentro de uma região viva que já existe; uma região inserida com o texto pronto muitas vezes não é lida. De
+quebra, uma carga mais curta que o atraso não é anunciada, o que poupa o usuário de uma palavra a cada requisição
+rápida.
+
+```dart
+final loading = LiSimpleLoading(label: 'Enviando o arquivo'); // ou LiSimpleLoading() → "Carregando"
+loading.show();
+try { await enviar(); } finally { loading.hide(); }
+
+// no main(), para uma aplicação em outro idioma
+LiSimpleLoading.defaultLabel = 'Loading';
+```
+
+`show`/`hide` mantêm a semântica: uma instância por carga, e o `hide` remove só o `_root` atual (e cancela o rótulo
+ainda pendente). Saíram os `aria-label` em inglês da barra do `showHorizontal2` (`"loading"` e `"active progress 0
+secondary progress 0"`); o rótulo do status fala por ela.
+
+Observação: o `aria-busy="true"` segue a referência do `LiNarratedFullScreenLoading`. O NVDA ignora `aria-busy`; o JAWS
+pode segurar os anúncios de uma região ocupada, então com o JAWS o rótulo pode não ser lido.
+
+### `SweetAlert`: botão de fechar com nome em português
+
+O botão de fechar (`showCloseButton`) tinha `aria-label="Close"` fixo. Agora recebe `closeButtonAriaLabel` em
+`SweetAlert.show`, `confirm` e `prompt`, no `SweetAlertService` e como `liSweetAlertCloseButtonAriaLabel` na diretiva;
+sem ele vale `SweetAlert.defaultCloseButtonAriaLabel` (`Fechar`). A biblioteca não tem mecanismo global de
+localização — os componentes usam uma entrada `locale` ou uma classe de rótulos — e o `SweetAlert` é uma API
+estática, então o padrão é um campo estático, como o `LiSimpleLoading.defaultBodyZIndex`. Os textos visíveis dos
+botões (`OK`, `Cancel`, `Confirm`) não foram mexidos.
+
+### `li-modal`: o Tab fica dentro do diálogo
+
+O `li-modal` já tinha `role="dialog"`, `aria-modal`, foco levado para dentro ao abrir e devolvido ao fechar, e Esc. Mas
+o `aria-modal` só manda o leitor de tela ignorar a página; o navegador continua tabulando nela. O modal se move para o
+fim do `body`, então o Tab no último elemento saía da página e o Shift+Tab no primeiro caía nos campos cobertos pelo
+backdrop (WCAG 2.4.3).
+
+Enquanto o modal é o do topo, um ouvinte de `keydown` faz o foco circular: Tab no último elemento tabulável vai para o
+primeiro, Shift+Tab no primeiro (ou no próprio diálogo, que tem o foco logo depois de abrir) vai para o último.
+Tabulável é o que não está desabilitado, não tem `tabindex="-1"`, está renderizado e fora de `inert`. Entre os
+elementos internos o navegador move o foco como sempre. Foco perdido no `body` volta para dentro; foco fora do diálogo
+mas num lugar real — painel de dropdown portalado no `body`, SweetAlert por cima — fica onde está.
+`[trapFocus]="false"` desliga.
+
+### `liDropdown` e `li-dropdown-menu`: foco de volta ao gatilho
+
+Os dois já tinham `aria-expanded` no gatilho e devolviam o foco no Esc. Fechar ativando um item não devolvia: o item
+sumia com o foco nele, e o Tab seguinte partia do nada. Agora:
+
+- `liDropdown`: clique num item que está com o foco devolve o foco ao gatilho. Com Enter ou Espaço o menu continua
+  fechando no `keydown`, mas o foco só muda depois que a tecla é solta: o clique do item vem depois do `keydown` (no
+  `keypress` para Enter, no `keyup` para Espaço) e vai para o elemento focado, então mover o foco no `keydown`
+  clicaria o gatilho e reabriria o menu. O foco só muda se ainda estiver no item escondido ou perdido no `body`; um
+  item que levou o usuário para outro lugar (uma rota que foca o próprio título) é respeitado. O `close()` chamado
+  pela página faz o mesmo.
+- `li-dropdown-menu`: escolher uma opção que está com o foco devolve o foco ao gatilho.
+- Tab e clique fora deixam o foco onde ele foi.
+
+O `aria-haspopup` não foi acrescentado de propósito: o menu não tem `role="menu"` nem os itens `role="menuitem"` — é o
+padrão de divulgação (*disclosure*) que a WAI recomenda para menus de navegação —, e `aria-haspopup="menu"` anunciaria
+um menu que a marcação não entrega.
+
+### Testes
+
+`test/input/li_input_component_test.dart`, `test/sweet_alert/sweet_alert_popover_test.dart`,
+`test/sweet_alert/sweet_alert_test.dart`, `test/helpers/li_simple_loading_accessibility_test.dart`,
+`test/modal/li_modal_focus_trap_test.dart`, `test/dropdown/li_dropdown_directive_test.dart` e
+`test/dropdown_menu/li_dropdown_menu_component_test.dart`.
+
 ## Painéis ancorados perto da borda da janela em `1.0.0-dev.50`
 
 ### O defeito

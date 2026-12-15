@@ -20,6 +20,137 @@ This is not a toy setup. The goal is a structure that can support real CRUD modu
 
 Important terminology note: in Dart servers, "multithreaded" usually means **multi-isolate**. Dart isolates do not share memory the way native OS threads do. That is the correct mental model for scalable Dart backend processes.
 
+## Accessibility fixes in `1.0.0-dev.52`
+
+Six fixes for screen reader and keyboard users, aimed at WCAG 2.2 AA and e-MAG 3.1. They came from an audit of a
+public portal built on the library. No input changed meaning; the new inputs and parameters are optional and their
+defaults keep the current look.
+
+### `li-input` and `li-password-input`: messages linked to the field
+
+The error message, the valid message and `helperText` were plain `div`s under the field, with no id, and the native
+field had neither `aria-invalid` nor `aria-describedby`. A screen reader focusing the field read the label and
+nothing else, so the error was only visible (WCAG 1.3.1, 3.3.1).
+
+Each message now has an id derived from the field id, and the native field — input or textarea, top or floating
+label, inside an input group, with or without a mask — points at the ones on screen:
+
+| Element         | Id                        | In `aria-describedby`                  |
+|-----------------|---------------------------|----------------------------------------|
+| error message   | `<id>-invalid-feedback`   | while it is shown                      |
+| valid message   | `<id>-valid-feedback`     | while it is shown                      |
+| `helperText`    | `<id>-helper`             | when it is not empty                   |
+| `describedBy`   | ids given by the page     | always, after the three above          |
+
+`<id>` is the `id` input or, without it, the generated `li-input-N`/`li-password-input-N`, so the ids are unique per
+instance. With nothing to describe, the attribute is left out instead of pointing at missing elements.
+`aria-invalid="true"` follows the same state that draws `is-invalid`, and is removed when the field becomes valid.
+`li-select`, `li-multi-select` and `li-checkbox` already had `aria-invalid`; their messages are still linked only by
+the page, through their `describedBy`.
+
+```html
+<li-input id="cpf" label="CPF" liType="cpf" helperText="Numbers only" describedBy="cpf-where-to-find"></li-input>
+<p id="cpf-where-to-find">It is printed on your ID card.</p>
+```
+
+### `SweetAlertPopover.showPopover`: the refusal is spoken
+
+The popover is how a page says why a button "did nothing" — nothing selected, a required field empty. It had no role,
+no live region and no link to the button, so a screen reader user pressed the button and heard silence (WCAG 4.1.3).
+
+The popover is now `role="alert"` with `aria-live="assertive"` and `aria-atomic="true"`, and the target gets the
+popover id in its `aria-describedby` while it is open; ids already there are kept. The id is removed on every way of
+closing: click on the popover, click outside, Escape, `timeout`, or a new popover.
+
+`alert` is the default because the usual call is a refusal: the reason has to be spoken right away, and with the
+default timeout of 3 s a polite announcement can be queued behind other speech and lost when the popover goes away.
+A region inserted with its text already inside is also only reliably announced with `alert`. For a neutral note that
+can wait, pass `role: 'status'` (polite):
+
+```dart
+SweetAlertPopover.showPopover(button, 'Select at least one row.', timeout: null);
+SweetAlertPopover.showPopover(button, 'Saved as draft.', role: 'status');
+```
+
+Only one popover exists at a time (they share an id). A new one used to remove the previous element and leave its
+timer and listeners running — the timer later removed the body classes of the popover on screen. A new popover now
+closes the previous one properly, which is also what takes the `aria-describedby` away from the previous target.
+`timeout: null` and the positioning are unchanged.
+
+### `LiSimpleLoading`: the curtain is announced
+
+The curtain was a mute `div`: a screen reader user had no way to know the page was busy, nor why clicks did nothing
+(WCAG 4.1.3). Every presentation (`show`, `showOnBody`, `showSimple`, `showHorizontal`, `showHorizontal2`) is now a
+`role="status"`, `aria-live="polite"`, `aria-busy="true"` region holding a `visually-hidden` (Bootstrap 5) label, and
+the spinner and bars are `aria-hidden`. `LiNarratedFullScreenLoading` already worked this way.
+
+The label is written `LiSimpleLoading.labelDelay` (100 ms) after the curtain is mounted. Screen readers announce
+changes inside a live region that already exists; a region inserted with its text in place is often not read. As a
+side effect a load shorter than the delay is not announced, which spares the user a word for every quick request.
+
+```dart
+final loading = LiSimpleLoading(label: 'Sending the file'); // or LiSimpleLoading() → "Carregando"
+loading.show();
+try { await upload(); } finally { loading.hide(); }
+
+// in main(), for an application in another language
+LiSimpleLoading.defaultLabel = 'Loading';
+```
+
+`show`/`hide` keep their semantics: one instance per load, and `hide` removes only the current root (it also cancels
+a label still pending). The English `aria-label="loading"` and `"active progress 0 secondary progress 0"` of the
+`showHorizontal2` bar were removed; the status label speaks for it.
+
+Note: `aria-busy="true"` follows the reference set by `LiNarratedFullScreenLoading`. NVDA ignores `aria-busy`; JAWS
+may hold back announcements of a busy region, so with JAWS the label may not be read.
+
+### `SweetAlert`: the close button is named in Portuguese
+
+The close button (`showCloseButton`) had `aria-label="Close"` hard-coded. It now takes `closeButtonAriaLabel` in
+`SweetAlert.show`, `confirm` and `prompt`, in `SweetAlertService` and as `liSweetAlertCloseButtonAriaLabel` in the
+directive; without it, `SweetAlert.defaultCloseButtonAriaLabel` (`Fechar`) is used. The library has no global
+localization mechanism — components use a `locale` input or a labels class — and `SweetAlert` is a static API, so the
+default is a static field, like `LiSimpleLoading.defaultBodyZIndex`. The visible button texts (`OK`, `Cancel`,
+`Confirm`) were not touched.
+
+### `li-modal`: Tab stays in the dialog
+
+`li-modal` already had `role="dialog"`, `aria-modal`, the focus moved in on open and back on close, and Escape. But
+`aria-modal` only tells screen readers to ignore the page; the browser still tabs into it. The modal moves itself to
+the end of the body, so Tab from its last element left the page and Shift+Tab from the first one landed on fields
+covered by the backdrop (WCAG 2.4.3).
+
+While the modal is the topmost one open, a keydown listener now wraps the focus: Tab on the last tabbable element goes
+to the first, Shift+Tab on the first (or on the dialog itself, which has the focus right after opening) goes to the
+last. Tabbable means not disabled, not `tabindex="-1"`, rendered and not inside `inert`. Between inner elements the
+browser moves the focus as usual. Focus lost to the body comes back in; focus outside the dialog but somewhere real —
+a dropdown panel portaled to the body, a SweetAlert on top — is left alone. `[trapFocus]="false"` turns it off.
+
+### `liDropdown` and `li-dropdown-menu`: focus back to the toggle
+
+Both had `aria-expanded` on the toggle and gave the focus back on Escape. Closing by activating an item did not: the
+item was hidden with the focus on it, and the next Tab started from nowhere. Now:
+
+- `liDropdown`: a click on an item that holds the focus gives it to the toggle. With Enter or Space the menu still
+  closes at keydown, but the focus only moves after the key is released: the click of the item comes after the
+  keydown (on keypress for Enter, on keyup for Space) and goes to the focused element, so moving the focus at keydown
+  would click the toggle and reopen the menu. It only moves if the focus is still on the hidden item or lost to the
+  body, so an item that took the user elsewhere (a route that focuses its heading) is respected. `close()` called by
+  the page does the same.
+- `li-dropdown-menu`: choosing an option that holds the focus gives it to the trigger.
+- Tab and outside clicks keep the focus where it goes.
+
+`aria-haspopup` was not added on purpose: the menu has no `role="menu"` and its items no `role="menuitem"` — it is the
+disclosure pattern WAI recommends for navigation menus — and `aria-haspopup="menu"` would announce a menu the markup
+does not deliver.
+
+### Tests
+
+`test/input/li_input_component_test.dart`, `test/sweet_alert/sweet_alert_popover_test.dart`,
+`test/sweet_alert/sweet_alert_test.dart`, `test/helpers/li_simple_loading_accessibility_test.dart`,
+`test/modal/li_modal_focus_trap_test.dart`, `test/dropdown/li_dropdown_directive_test.dart` and
+`test/dropdown_menu/li_dropdown_menu_component_test.dart`.
+
 ## Anchored overlays near the edge of the window in `1.0.0-dev.50`
 
 ### The defect

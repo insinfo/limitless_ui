@@ -469,6 +469,53 @@ void main() {
     final rangeResult = await rangeFuture;
     expect(rangeResult.value, '70');
   });
+
+  test('close button is named in Portuguese by default and configurable',
+      () async {
+    final defaultFuture = SweetAlert.show(
+      title: 'Aviso',
+      message: 'Mensagem',
+      showCloseButton: true,
+    );
+    await _settle();
+
+    final defaultClose =
+        html.document.querySelector('[data-label="li_sa_close"]');
+    expect(defaultClose!.getAttribute('aria-label'), 'Fechar');
+    _click('[data-label="li_sa_close"]');
+    await defaultFuture;
+    await _settle();
+
+    final ownFuture = SweetAlert.confirm(
+      title: 'Confirm',
+      message: 'Message',
+      showCloseButton: true,
+      closeButtonAriaLabel: 'Close dialog',
+    );
+    await _settle();
+    expect(
+      html.document
+          .querySelector('[data-label="li_sa_close"]')!
+          .getAttribute('aria-label'),
+      'Close dialog',
+    );
+    _click('[data-label="li_sa_close"]');
+    await ownFuture;
+    await _settle();
+
+    SweetAlert.defaultCloseButtonAriaLabel = 'Close';
+    addTearDown(() => SweetAlert.defaultCloseButtonAriaLabel = 'Fechar');
+    final promptFuture = SweetAlert.prompt(title: 'Prompt');
+    await _settle();
+    expect(
+      html.document
+          .querySelector('[data-label="li_sa_close"]')!
+          .getAttribute('aria-label'),
+      'Close',
+    );
+    _click('[data-label="li_sa_close"]');
+    await promptFuture;
+  });
 }
 
 void _click(String selector) {

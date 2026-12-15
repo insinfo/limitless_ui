@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:html';
+import 'dart:js_util' as js_util;
 
 import 'package:ngdart/angular.dart';
+import '../../core/aria.dart';
 import '../../core/overlay_layers.dart';
 
 /// Generic modal component for AngularDart applications.
@@ -32,6 +34,7 @@ class LiModalComponent implements OnInit, OnDestroy {
   bool _isOpen = false;
   int _stackZIndex = _baseZIndex;
   StreamSubscription<KeyboardEvent>? _escSubscription;
+  StreamSubscription<Event>? _focusTrapSubscription;
   Element? _previouslyFocusedElement;
 
   @Input()
@@ -69,6 +72,18 @@ class LiModalComponent implements OnInit, OnDestroy {
 
   @Input()
   bool closeOnEscape = true;
+
+  /// Keeps Tab and Shift+Tab inside the dialog while it is the topmost open
+  /// modal: from the last tabbable element Tab goes back to the first, and
+  /// from the first (or from the dialog itself) Shift+Tab goes to the last.
+  ///
+  /// `aria-modal="true"` tells screen readers to ignore the page behind, but
+  /// the browser still tabs into it, so without this the keyboard user ends up
+  /// on fields covered by the backdrop (WCAG 2.4.3). Focus that is outside the
+  /// dialog but not lost — in a dropdown panel portaled to the body, or in a
+  /// SweetAlert opened on top — is left alone.
+  @Input()
+  bool trapFocus = true;
 
   @Input()
   bool compactHeader = false;
@@ -327,6 +342,83 @@ class LiModalComponent implements OnInit, OnDestroy {
     _escSubscription = null;
   }
 
+  void _bindFocusTrap() {
+    _focusTrapSubscription?.cancel();
+    // `document.on['keydown']` instead of `document.onKeyDown`: the typed
+    // stream casts every event to `KeyboardEvent` on delivery, and a
+    // synthetic `Event('keydown')` (autofill, extensions) would throw there.
+    _focusTrapSubscription = document.on['keydown'].listen(_handleFocusTrapKey);
+  }
+
+  void _unbindFocusTrap() {
+    _focusTrapSubscription?.cancel();
+    _focusTrapSubscription = null;
+  }
+
+  void _handleFocusTrapKey(Event event) {
+    if (event is! KeyboardEvent ||
+        (event.key != 'Tab' && event.keyCode != KeyCode.TAB) ||
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        !trapFocus ||
+        !_isOpen ||
+        !_isTopmostModal) {
+      return;
+    }
+
+    final modalElement = modalRootElement;
+    if (modalElement == null) {
+      return;
+    }
+
+    final active = document.activeElement;
+    final focusLost = active == null ||
+        identical(active, document.body) ||
+        identical(active, document.documentElement);
+    final focusInside = active != null && modalElement.contains(active);
+    if (!focusInside && !focusLost) {
+      return;
+    }
+
+    final tabbables = liTabbableElements(modalElement);
+    if (tabbables.isEmpty) {
+      event.preventDefault();
+      modalElement.focus();
+      return;
+    }
+
+    if (!focusInside) {
+      event.preventDefault();
+      (event.shiftKey ? tabbables.last : tabbables.first).focus();
+      return;
+    }
+
+    if (event.shiftKey) {
+      if (!tabbables.any((element) => _precedes(element, active))) {
+        event.preventDefault();
+        tabbables.last.focus();
+      }
+      return;
+    }
+
+    if (!tabbables.any((element) => _precedes(active, element))) {
+      event.preventDefault();
+      tabbables.first.focus();
+    }
+  }
+
+  /// Whether [a] comes before [b] in document order (an ancestor comes before
+  /// its descendants).
+  /// `dart:html` has no `compareDocumentPosition`, so it is called through
+  /// JS interop; `4` is `Node.DOCUMENT_POSITION_FOLLOWING`.
+  static bool _precedes(Node a, Node b) =>
+      !identical(a, b) &&
+      (js_util.callMethod<int>(a, 'compareDocumentPosition', <Object>[b]) &
+              4) !=
+          0;
+
   void _rememberFocus() {
     _previouslyFocusedElement = document.activeElement;
   }
@@ -429,6 +521,7 @@ class LiModalComponent implements OnInit, OnDestroy {
     modalRootElement?.attributes['data-open'] = 'true';
     _syncBodyScrollLock();
     _bindEscapeListener();
+    _bindFocusTrap();
     _focusModal();
     _onOpenCtrl.add(null);
   }
@@ -457,6 +550,7 @@ class LiModalComponent implements OnInit, OnDestroy {
 
     _isOpen = false;
     _unbindEscapeListener();
+    _unbindFocusTrap();
     _removeFromModalStack();
     backdropDiv.remove();
     modalRootElement?.style.display = 'none';
@@ -471,6 +565,7 @@ class LiModalComponent implements OnInit, OnDestroy {
   @override
   void ngOnDestroy() {
     _unbindEscapeListener();
+    _unbindFocusTrap();
     _removeFromModalStack();
     rootElement.remove();
     backdropDiv.remove();

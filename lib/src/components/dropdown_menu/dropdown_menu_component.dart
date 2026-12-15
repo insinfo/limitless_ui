@@ -507,7 +507,12 @@ class LiDropdownMenuComponent implements OnDestroy {
     _valueChange.add(option.value);
 
     if (closeOnSelect) {
-      closeDropdown();
+      // An option chosen from the keyboard (or clicked, which focuses it)
+      // would leave the focus on a hidden button; give it to the trigger.
+      final active = html.document.activeElement;
+      final focusInMenu = active != null &&
+          (menuElement?.contains(active) ?? false);
+      closeDropdown(restoreFocus: focusInMenu);
     }
   }
 

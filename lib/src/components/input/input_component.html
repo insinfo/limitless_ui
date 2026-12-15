@@ -12,7 +12,8 @@
     <div *ngIf="!multiline && usesOverlayPasswordToggle" class="li-input__field-shell li-input__field-shell--group">
       <input #inputElement [attr.data-li-form-focus-target]="'true'" [id]="resolvedId" [type]="resolvedType" [class]="resolvedInputClass"
         [value]="currentValue" [disabled]="disabled" [readOnly]="readonly" [required]="effectiveRequired"
-        [attr.name]="resolvedName" [attr.aria-label]="resolvedAriaLabel" [attr.autocomplete]="resolvedAutocomplete"
+        [attr.name]="resolvedName" [attr.aria-label]="resolvedAriaLabel" [attr.aria-invalid]="resolvedAriaInvalid"
+      [attr.aria-describedby]="resolvedDescribedBy" [attr.autocomplete]="resolvedAutocomplete"
         [attr.inputmode]="resolvedInputMode" [attr.enterkeyhint]="resolvedEnterKeyHint"
         [attr.autocorrect]="resolvedAutocorrect" [attr.autocapitalize]="resolvedAutocapitalize"
         [attr.spellcheck]="resolvedSpellcheck" [attr.data-lpignore]="resolvedDataLpignore"
@@ -32,7 +33,8 @@
 
     <input *ngIf="!multiline && !usesOverlayPasswordToggle" #inputElement [attr.data-li-form-focus-target]="'true'" [id]="resolvedId" [type]="resolvedType" [class]="resolvedInputClass"
       [value]="currentValue" [disabled]="disabled" [readOnly]="readonly" [required]="effectiveRequired"
-      [attr.name]="resolvedName" [attr.aria-label]="resolvedAriaLabel" [attr.autocomplete]="resolvedAutocomplete"
+      [attr.name]="resolvedName" [attr.aria-label]="resolvedAriaLabel" [attr.aria-invalid]="resolvedAriaInvalid"
+      [attr.aria-describedby]="resolvedDescribedBy" [attr.autocomplete]="resolvedAutocomplete"
       [attr.inputmode]="resolvedInputMode" [attr.enterkeyhint]="resolvedEnterKeyHint"
       [attr.autocorrect]="resolvedAutocorrect" [attr.autocapitalize]="resolvedAutocapitalize"
       [attr.spellcheck]="resolvedSpellcheck" [attr.data-lpignore]="resolvedDataLpignore"
@@ -45,7 +47,8 @@
 
     <textarea *ngIf="multiline" #inputElement [attr.data-li-form-focus-target]="'true'" [id]="resolvedId" [class]="resolvedInputClass" [rows]="resolvedRows"
       [value]="currentValue" [disabled]="disabled" [readOnly]="readonly" [required]="effectiveRequired"
-      [attr.name]="resolvedName" [attr.aria-label]="resolvedAriaLabel" [attr.autocomplete]="resolvedAutocomplete"
+      [attr.name]="resolvedName" [attr.aria-label]="resolvedAriaLabel" [attr.aria-invalid]="resolvedAriaInvalid"
+      [attr.aria-describedby]="resolvedDescribedBy" [attr.autocomplete]="resolvedAutocomplete"
       [attr.enterkeyhint]="resolvedEnterKeyHint" [attr.autocorrect]="resolvedAutocorrect"
       [attr.autocapitalize]="resolvedAutocapitalize" [attr.spellcheck]="resolvedSpellcheck"
       [attr.data-lpignore]="resolvedDataLpignore" [attr.data-1p-ignore]="resolvedData1pIgnore"
@@ -69,7 +72,8 @@
     [class.li-input__floating-shell--toggle]="usesOverlayPasswordToggle">
     <input *ngIf="!multiline" #inputElement [attr.data-li-form-focus-target]="'true'" [id]="resolvedId" [type]="resolvedType" [class]="resolvedInputClass"
       [value]="currentValue" [disabled]="disabled" [readOnly]="readonly" [required]="effectiveRequired"
-      [attr.name]="resolvedName" [attr.aria-label]="resolvedAriaLabel" [attr.autocomplete]="resolvedAutocomplete"
+      [attr.name]="resolvedName" [attr.aria-label]="resolvedAriaLabel" [attr.aria-invalid]="resolvedAriaInvalid"
+      [attr.aria-describedby]="resolvedDescribedBy" [attr.autocomplete]="resolvedAutocomplete"
       [attr.inputmode]="resolvedInputMode" [attr.enterkeyhint]="resolvedEnterKeyHint"
       [attr.autocorrect]="resolvedAutocorrect" [attr.autocapitalize]="resolvedAutocapitalize"
       [attr.spellcheck]="resolvedSpellcheck" [attr.data-lpignore]="resolvedDataLpignore"
@@ -90,7 +94,8 @@
     <textarea *ngIf="multiline" #inputElement [attr.data-li-form-focus-target]="'true'" [id]="resolvedId" [class]="resolvedInputClass"
       [class.li-input__textarea-floating]="true"
       [rows]="resolvedRows" [value]="currentValue" [disabled]="disabled" [readOnly]="readonly" [required]="effectiveRequired"
-      [attr.name]="resolvedName" [attr.aria-label]="resolvedAriaLabel" [attr.autocomplete]="resolvedAutocomplete"
+      [attr.name]="resolvedName" [attr.aria-label]="resolvedAriaLabel" [attr.aria-invalid]="resolvedAriaInvalid"
+      [attr.aria-describedby]="resolvedDescribedBy" [attr.autocomplete]="resolvedAutocomplete"
       [attr.enterkeyhint]="resolvedEnterKeyHint" [attr.autocorrect]="resolvedAutocorrect"
       [attr.autocapitalize]="resolvedAutocapitalize" [attr.spellcheck]="resolvedSpellcheck"
       [attr.data-lpignore]="resolvedDataLpignore" [attr.data-1p-ignore]="resolvedData1pIgnore"
@@ -106,7 +111,8 @@
     [class.li-input__field-shell]="usesOverlayPasswordToggle">
     <input #inputElement [attr.data-li-form-focus-target]="'true'" [id]="resolvedId" [type]="resolvedType"
       [class]="resolvedInputClass" [value]="currentValue" [disabled]="disabled" [readOnly]="readonly"
-      [required]="effectiveRequired" [attr.name]="resolvedName" [attr.aria-label]="resolvedAriaLabel"
+      [required]="effectiveRequired" [attr.name]="resolvedName" [attr.aria-label]="resolvedAriaLabel" [attr.aria-invalid]="resolvedAriaInvalid"
+      [attr.aria-describedby]="resolvedDescribedBy"
       [attr.autocomplete]="resolvedAutocomplete" [attr.enterkeyhint]="resolvedEnterKeyHint"
       [attr.autocorrect]="resolvedAutocorrect" [attr.autocapitalize]="resolvedAutocapitalize"
       [attr.spellcheck]="resolvedSpellcheck" [attr.data-lpignore]="resolvedDataLpignore"
@@ -129,7 +135,8 @@
   <textarea *ngIf="!hasAddons && !usesFloatingLabel && multiline" #inputElement [attr.data-li-form-focus-target]="'true'" [id]="resolvedId"
     [class]="resolvedInputClass" [rows]="resolvedRows" [value]="currentValue" [disabled]="disabled"
     [readOnly]="readonly" [required]="effectiveRequired" [attr.name]="resolvedName"
-    [attr.aria-label]="resolvedAriaLabel" [attr.autocomplete]="resolvedAutocomplete"
+    [attr.aria-label]="resolvedAriaLabel" [attr.aria-invalid]="resolvedAriaInvalid"
+      [attr.aria-describedby]="resolvedDescribedBy" [attr.autocomplete]="resolvedAutocomplete"
     [attr.enterkeyhint]="resolvedEnterKeyHint" [attr.autocorrect]="resolvedAutocorrect"
     [attr.autocapitalize]="resolvedAutocapitalize" [attr.spellcheck]="resolvedSpellcheck"
     [attr.data-lpignore]="resolvedDataLpignore" [attr.data-1p-ignore]="resolvedData1pIgnore"
@@ -138,15 +145,15 @@
     (input)="handleInput(inputElement.value ?? '')" (blur)="handleBlur($event)"
     (focus)="handleFocus($event)" (click)="handleClick($event)" (keydown)="handleKeydown($event)"></textarea>
 
-  <div *ngIf="showInvalidFeedback" [class]="resolvedInvalidFeedbackClass">
+  <div *ngIf="showInvalidFeedback" [attr.id]="invalidFeedbackId" [class]="resolvedInvalidFeedbackClass">
     {{ resolvedInvalidFeedbackText }}
   </div>
 
-  <div *ngIf="showValidFeedback" [class]="resolvedValidFeedbackClass">
+  <div *ngIf="showValidFeedback" [attr.id]="validFeedbackId" [class]="resolvedValidFeedbackClass">
     {{ validFeedbackText }}
   </div>
 
-  <div *ngIf="showHelperText" [class]="resolvedHelperClass">
+  <div *ngIf="showHelperText" [attr.id]="helperTextId" [class]="resolvedHelperClass">
     {{ helperText }}
   </div>
 </div>

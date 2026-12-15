@@ -782,6 +782,145 @@ void main() {
 
     expect(host.submenuOpenEvents, <bool>[true, false]);
   });
+
+  test('toggle reflects the open state in aria-expanded', () async {
+    final fixture = await testBed.create();
+    await _settle(fixture);
+    final toggle = fixture.rootElement.querySelector('#basic-toggle')!;
+
+    expect(toggle.getAttribute('aria-expanded'), 'false');
+
+    await fixture.update((_) {
+      toggle.dispatchEvent(html.MouseEvent('click', canBubble: true));
+    });
+    await _settle(fixture);
+    expect(toggle.getAttribute('aria-expanded'), 'true');
+
+    await fixture.update((_) {
+      toggle.dispatchEvent(html.MouseEvent('click', canBubble: true));
+    });
+    await _settle(fixture);
+    expect(toggle.getAttribute('aria-expanded'), 'false');
+  });
+
+  test('Escape closes the menu and gives the focus back to the toggle',
+      () async {
+    final fixture = await testBed.create();
+    await _settle(fixture);
+    final toggle = fixture.rootElement.querySelector('#basic-toggle')!;
+    final firstItem = fixture.rootElement.querySelector('#basic-item-1')!;
+
+    await fixture.update((_) {
+      toggle.focus();
+      _dispatchKey(toggle, 'ArrowDown');
+    });
+    await _settle(fixture);
+    expect(html.document.activeElement, same(firstItem));
+
+    await fixture.update((_) => _dispatchKey(firstItem, 'Escape'));
+    await _settle(fixture);
+
+    expect(toggle.getAttribute('aria-expanded'), 'false');
+    expect(html.document.activeElement, same(toggle));
+  });
+
+  test('an item activated with Enter gives the focus back after keyup',
+      () async {
+    final fixture = await testBed.create();
+    await _settle(fixture);
+    final toggle = fixture.rootElement.querySelector('#basic-toggle')!;
+    final menu = fixture.rootElement.querySelector('#basic-menu')!;
+    final secondItem = fixture.rootElement.querySelector('#basic-item-2')!;
+
+    await fixture.update((_) {
+      toggle.focus();
+      _dispatchKey(toggle, 'ArrowDown');
+      _dispatchKey(html.document.activeElement!, 'ArrowDown');
+    });
+    await _settle(fixture);
+    expect(html.document.activeElement, same(secondItem));
+
+    await fixture.update((_) => _dispatchKey(secondItem, 'Enter'));
+    await _settle(fixture);
+
+    expect(menu.classes.contains('show'), isFalse);
+    expect(html.document.activeElement, same(secondItem),
+        reason: 'the click of the item still has to reach it');
+
+    await fixture.update((_) => _dispatchKey(secondItem, 'Enter',
+        type: 'keyup'));
+    await _settle(fixture);
+
+    expect(html.document.activeElement, same(toggle));
+  });
+
+  test('clicking an item that holds the focus gives it back to the toggle',
+      () async {
+    final fixture = await testBed.create();
+    await _settle(fixture);
+    final toggle = fixture.rootElement.querySelector('#basic-toggle')!;
+    final menu = fixture.rootElement.querySelector('#basic-menu')!;
+    final item = fixture.rootElement.querySelector('#basic-item-3')!;
+
+    await fixture.update((_) {
+      toggle.dispatchEvent(html.MouseEvent('click', canBubble: true));
+    });
+    await _settle(fixture);
+
+    await fixture.update((_) {
+      item.focus();
+      item.dispatchEvent(html.MouseEvent('click', canBubble: true));
+    });
+    await _settle(fixture);
+
+    expect(menu.classes.contains('show'), isFalse);
+    expect(html.document.activeElement, same(toggle));
+  });
+
+  test('Tab closes the menu without pulling the focus to the toggle',
+      () async {
+    final fixture = await testBed.create();
+    await _settle(fixture);
+    final toggle = fixture.rootElement.querySelector('#basic-toggle')!;
+    final menu = fixture.rootElement.querySelector('#basic-menu')!;
+    final firstItem = fixture.rootElement.querySelector('#basic-item-1')!;
+
+    await fixture.update((_) {
+      toggle.focus();
+      _dispatchKey(toggle, 'ArrowDown');
+    });
+    await _settle(fixture);
+
+    await fixture.update((_) => _dispatchKey(firstItem, 'Tab'));
+    await _settle(fixture);
+
+    expect(menu.classes.contains('show'), isFalse);
+    expect(html.document.activeElement, same(firstItem),
+        reason: 'the browser moves the focus on Tab, not the directive');
+  });
+
+  test('an outside click does not take the focus from where it went',
+      () async {
+    final fixture = await testBed.create();
+    await _settle(fixture);
+    final toggle = fixture.rootElement.querySelector('#basic-toggle')!;
+    final menu = fixture.rootElement.querySelector('#basic-menu')!;
+    final outside = fixture.rootElement.querySelector('#outside-target')!;
+
+    await fixture.update((_) {
+      toggle.dispatchEvent(html.MouseEvent('click', canBubble: true));
+    });
+    await _settle(fixture);
+
+    await fixture.update((_) {
+      outside.focus();
+      outside.dispatchEvent(html.MouseEvent('click', canBubble: true));
+    });
+    await _settle(fixture);
+
+    expect(menu.classes.contains('show'), isFalse);
+    expect(html.document.activeElement, same(outside));
+  });
 }
 
 Future<void> _settle(NgTestFixture<DropdownTestHostComponent> fixture) async {
@@ -791,13 +930,14 @@ Future<void> _settle(NgTestFixture<DropdownTestHostComponent> fixture) async {
   await fixture.update((_) {});
 }
 
-void _dispatchKey(html.Element element, String key) {
+void _dispatchKey(html.Element element, String key,
+    {String type = 'keydown'}) {
   final keyboardEventConstructor =
       js_util.getProperty(html.window, 'KeyboardEvent');
   final event = js_util.callConstructor(
     keyboardEventConstructor,
     <Object>[
-      'keydown',
+      type,
       js_util.jsify(<String, Object>{
         'key': key,
         'bubbles': true,

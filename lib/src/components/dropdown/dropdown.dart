@@ -111,6 +111,7 @@ class LiDropdownDirective implements OnInit, OnDestroy {
       LiOverlayResizeWatch(() => _popperController?.update());
   StreamSubscription<html.MouseEvent>? _documentClickSubscription;
   StreamSubscription<html.KeyboardEvent>? _documentKeySubscription;
+  StreamSubscription<html.Event>? _focusRestoreKeyUpSubscription;
 
   bool _open = false;
   bool _positioningRefreshPending = false;
@@ -291,6 +292,7 @@ class LiDropdownDirective implements OnInit, OnDestroy {
       return;
     }
 
+    _cancelFocusRestoreAfterKeyUp();
     _open = true;
     _applyContainer();
     _setCloseHandlers();
@@ -301,11 +303,19 @@ class LiDropdownDirective implements OnInit, OnDestroy {
     _schedulePostOpenPositioningRefresh();
   }
 
-  void close() {
+  /// Closes the menu. When the focus is inside the menu — an item activated
+  /// with Enter, Space or a click — it goes back to the toggle, instead of
+  /// being lost with the hidden item (WCAG 2.4.3).
+  void close() => _close(restoreFocus: true);
+
+  void _close({required bool restoreFocus}) {
     if (!_open) {
       return;
     }
 
+    // Read before the menu is moved back from a body container, which blurs
+    // the focused item.
+    final focusWasInMenu = restoreFocus && _focusIsInsideMenu;
     _open = false;
     _destroyDocumentHandlers();
     _destroyPopper();
@@ -320,6 +330,51 @@ class LiDropdownDirective implements OnInit, OnDestroy {
     _viewportHeightClamped = false;
     _openChangeController.add(false);
     _changeDetectorRef.markForCheck();
+    if (focusWasInMenu) {
+      _anchor?.nativeElement.focus();
+    }
+  }
+
+  /// Gives the focus back to the toggle once the key that activated an item
+  /// is released.
+  ///
+  /// Not at keydown: the click of the item comes after it — on keypress for
+  /// Enter, on keyup for Space — and goes to the focused element, so moving
+  /// the focus to the toggle there would click the toggle and reopen the
+  /// menu instead of activating the item. The timer lets the keyup finish,
+  /// default action included. The focus only moves if it is still on the
+  /// hidden item or was lost to the body; an item that took the user
+  /// somewhere else (a route that focuses its heading) is respected.
+  void _restoreFocusAfterKeyUp() {
+    _cancelFocusRestoreAfterKeyUp();
+    // `on['keyup']` instead of the typed `onKeyUp`, which casts every event
+    // and throws on a synthetic `Event('keyup')`.
+    _focusRestoreKeyUpSubscription = html.document.on['keyup'].listen((_) {
+      _cancelFocusRestoreAfterKeyUp();
+      Timer.run(() {
+        if (_open) {
+          return;
+        }
+        final active = html.document.activeElement;
+        final focusLost = active == null ||
+            identical(active, html.document.body) ||
+            identical(active, html.document.documentElement);
+        if (focusLost || _focusIsInsideMenu) {
+          _anchor?.nativeElement.focus();
+        }
+      });
+    });
+  }
+
+  void _cancelFocusRestoreAfterKeyUp() {
+    _focusRestoreKeyUpSubscription?.cancel();
+    _focusRestoreKeyUpSubscription = null;
+  }
+
+  bool get _focusIsInsideMenu {
+    final active = html.document.activeElement;
+    final menu = _menu?.nativeElement;
+    return active != null && menu != null && menu.contains(active);
   }
 
   void toggle() {
@@ -353,14 +408,17 @@ class LiDropdownDirective implements OnInit, OnDestroy {
     if (key == ' ' || key == 'Enter') {
       if (currentItem != null &&
           (_autoCloseMode == 'true' || _autoCloseMode == 'inside')) {
-        Future<void>.microtask(close);
+        Future<void>.microtask(() => _close(restoreFocus: false));
+        _restoreFocusAfterKeyUp();
       }
       return;
     }
 
     if (key == 'Tab') {
       if (_open && _autoCloseMode != 'false') {
-        Future<void>.microtask(close);
+        // Tab moves the focus on by itself; sending it to the toggle here
+        // would change where it lands.
+        Future<void>.microtask(() => _close(restoreFocus: false));
       }
       return;
     }
@@ -1044,7 +1102,8 @@ class LiDropdownDirective implements OnInit, OnDestroy {
 
   @override
   void ngOnDestroy() {
-    close();
+    _cancelFocusRestoreAfterKeyUp();
+    _close(restoreFocus: false);
     _openChangeController.close();
   }
 }
