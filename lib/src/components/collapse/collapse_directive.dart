@@ -347,6 +347,11 @@ class LiCollapseDirective implements OnInit, OnDestroy {
 /// `<a href="#filters" data-bs-toggle="collapse">`.
 /// Use `[liCollapseToggle]="'#filters'"` or omit the value when the host
 /// already has an `href="#filters"` attribute.
+///
+/// On a host that is not a `<button>` the directive adds `role="button"`
+/// (unless the host already has a role), a tab stop when the element is not
+/// focusable by itself, and Enter/Space activation, so a link or a `div`
+/// behaves like the disclosure button it stands for.
 @Directive(
   selector: '[liCollapseToggle]',
   exportAs: 'liCollapseToggle',
@@ -359,6 +364,7 @@ class LiCollapseToggleDirective implements OnInit, OnDestroy {
       StreamController<bool>.broadcast();
 
   StreamSubscription<html.MouseEvent>? _clickSubscription;
+  StreamSubscription<html.Event>? _keydownSubscription;
   LiCollapseController? _controller;
   html.HtmlElement? _targetElement;
   bool _collapsed = true;
@@ -403,6 +409,7 @@ class LiCollapseToggleDirective implements OnInit, OnDestroy {
   @override
   void ngOnInit() {
     _clickSubscription = _host.onClick.listen(_handleClick);
+    _applyButtonSemantics();
     Timer.run(_connectToTarget);
     _syncHostState();
   }
@@ -413,6 +420,39 @@ class LiCollapseToggleDirective implements OnInit, OnDestroy {
   }
 
   void _handleClick(html.MouseEvent event) {
+    event.preventDefault();
+    toggle();
+  }
+
+  bool get _isNativeButton => _host is html.ButtonElement;
+
+  void _applyButtonSemantics() {
+    if (_isNativeButton) {
+      return;
+    }
+    if (!_host.hasAttribute('role')) {
+      _host.setAttribute('role', 'button');
+    }
+    final focusableLink =
+        _host is html.AnchorElement && _host.hasAttribute('href');
+    if (!focusableLink && !_host.hasAttribute('tabindex')) {
+      _host.setAttribute('tabindex', '0');
+    }
+    // Untyped `on['keydown']` stream: a synthetic `Event('keydown')`
+    // would throw in the typed `onKeyDown` stream.
+    _keydownSubscription = _host.on['keydown'].listen(_handleKeydown);
+  }
+
+  void _handleKeydown(html.Event event) {
+    if (event is! html.KeyboardEvent) {
+      return;
+    }
+    final key = event.key;
+    if (key != 'Enter' && key != ' ' && key != 'Spacebar') {
+      return;
+    }
+    // Also for Enter on a link: the native click it would generate is
+    // replaced by this toggle, so it does not run twice.
     event.preventDefault();
     toggle();
   }
@@ -504,6 +544,7 @@ class LiCollapseToggleDirective implements OnInit, OnDestroy {
   @override
   void ngOnDestroy() {
     _clickSubscription?.cancel();
+    _keydownSubscription?.cancel();
     _controller?.ngOnDestroy();
     _collapseChangeController.close();
   }

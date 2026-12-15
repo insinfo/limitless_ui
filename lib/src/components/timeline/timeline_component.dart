@@ -111,6 +111,10 @@ class LiTimelineDateComponent {
   @Input()
   String dateClass = '';
 
+  /// A date separates the items of the timeline list, so it is one of them.
+  @HostBinding('attr.role')
+  String get hostRole => 'listitem';
+
   @HostBinding('class')
   String get hostClass => _joinClasses(<String>[
         'timeline-date',
@@ -215,6 +219,9 @@ class LiTimelineItemComponent {
   @Input()
   String iconText = '';
 
+  @HostBinding('attr.role')
+  String get hostRole => 'listitem';
+
   @HostBinding('class')
   String get hostClass => _joinClasses(<String>[
         'timeline-row',
@@ -285,19 +292,10 @@ class LiTimelineItemComponent {
     ]);
   }
 
-  String get resolvedIconImageAlt {
-    final customAlt = iconImageAlt.trim();
-    if (customAlt.isNotEmpty) {
-      return customAlt;
-    }
-
-    final label = title.trim();
-    if (label.isNotEmpty) {
-      return label;
-    }
-
-    return 'Timeline item icon';
-  }
+  /// [iconImageAlt] when set; otherwise an empty `alt`, because the icon is
+  /// decorative — the title next to it is already read, and repeating it (or
+  /// reading a generic "icon" text) is noise for screen readers.
+  String get resolvedIconImageAlt => iconImageAlt.trim();
 
   bool get _shouldApplyCenteredAlignment => timeline?.isCentered ?? false;
 }

@@ -61,6 +61,7 @@
                     (click)="close()"
                     type="button"
                     class="btn-close btn-close-white"
+                    [attr.aria-label]="resolvedCloseButtonAriaLabel"
                     [attr.data-label]="'li_mdl_close'"
                     [attr.data-value]="modalAutomationValue">
                 </button>

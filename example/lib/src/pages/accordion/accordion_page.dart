@@ -23,6 +23,8 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     LiAccordionItemComponent,
     LiAccordionItemDirective,
     LiAccordionToggleDirective,
+    DemoA11yCardComponent,
+    LiCollapseToggleDirective,
   ],
   pipes: [
     commonPipes,
@@ -71,6 +73,34 @@ class AccordionPageComponent {
 </div>''';
 
   final DemoI18nService i18n;
+
+  /// Estado do item do exemplo de acessibilidade do li-accordion.
+  bool a11yItemExpanded = false;
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('button[aria-expanded]', 'o cabeçalho é um botão com aria-expanded e aria-controls apontando para o painel.',
+        'the header is a button with aria-expanded and aria-controls pointing to the panel.'),
+    DemoA11yItem('role="region"', 'o painel do li-accordion-item é uma região nomeada pelo botão (aria-labelledby).',
+        'the li-accordion-item panel is a region named by its button (aria-labelledby).'),
+    DemoA11yItem('[liAccordionToggle]', 'fora de um <button> ganha role="button", tabindex="0" e aria-disabled quando desabilitado.',
+        'outside a <button> it gets role="button", tabindex="0" and aria-disabled when disabled.'),
+    DemoA11yItem('role="heading" + aria-level', '[liAccordionHeader] fora de h1–h6 anuncia o nível (2 por padrão).',
+        '[liAccordionHeader] outside h1–h6 announces the level (2 by default).'),
+    DemoA11yItem('[liCollapseToggle]', 'link ou div vira botão: role="button", tabindex quando preciso, aria-expanded e aria-controls.',
+        'a link or div becomes a button: role="button", tabindex when needed, aria-expanded and aria-controls.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[
+    DemoA11yKey('Tab', 'Vai de um cabeçalho ao próximo (e ao conteúdo aberto).',
+        'Moves from one header to the next (and into the open content).'),
+    DemoA11yKey('Enter / Espaço', 'Abre ou fecha a seção — também em [liAccordionToggle] e [liCollapseToggle] fora de <button>.',
+        'Opens or closes the section — also on [liAccordionToggle] and [liCollapseToggle] outside a <button>.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('ariaLevel', 'no [liAccordionHeader]: nível do título quando o elemento não é h1–h6.',
+        'on [liAccordionHeader]: heading level when the element is not h1–h6.'),
+  ];
   Messages get t => i18n.t;
 
   String get initialAccordionEventLog => t.pages.accordion.idle;

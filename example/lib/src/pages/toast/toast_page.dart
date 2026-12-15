@@ -5,6 +5,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   templateUrl: 'toast_page.html',
   styleUrls: ['toast_page.css'],
   directives: [
+    DemoA11yCardComponent,
     coreDirectives,
     DemoPageBreadcrumbComponent,
     LiHighlightComponent,
@@ -15,6 +16,43 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   ],
 )
 class ToastPageComponent {
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="status" / role="alert"', 'ariaLive polite vira status; assertive vira alert; off não anuncia.', 'ariaLive polite becomes status; assertive becomes alert; off does not announce.'),
+    DemoA11yItem('aria-label', 'Botão de fechar com nome em pt/en.', 'Close button with a pt/en name.'),
+    DemoA11yItem('pauseOnHover', 'A contagem para com o ponteiro em cima ou com o foco dentro (WCAG 2.2.1).', 'The countdown stops with the pointer over it or focus inside (WCAG 2.2.1).'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey('Tab', 'Entra no toast e para a contagem enquanto o foco estiver nele.', 'Enters the toast and stops the countdown while focus is inside.'),
+    DemoA11yKey('Enter / Espaço', 'No botão de fechar: fecha.', 'On the close button: closes.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'Idioma dos textos lidos pelo leitor de tela (pt_BR padrão, en).', 'Language of the texts read by screen readers (pt_BR default, en).'),
+    DemoA11yItem('ariaLive', 'polite (padrão), assertive ou off.', 'polite (default), assertive or off.'),
+    DemoA11yItem('pauseOnHover', 'Padrão true; false mantém a contagem correndo.', 'Default true; false keeps the countdown running.'),
+  ];
+
+  /// Idioma do exemplo do card de acessibilidade.
+  String a11yLocale = 'pt_BR';
+
+  bool get a11yIsPt => i18n.isPortuguese;
+
+  int a11yShown = 0;
+
+  void showA11yToast() {
+    a11yShown++;
+    toastService.show(
+      header: a11yIsPt ? 'Cadastro salvo' : 'Record saved',
+      body: a11yIsPt
+          ? 'Passe o mouse ou entre com Tab para pausar a contagem.'
+          : 'Hover or Tab into it to pause the countdown.',
+      iconClass: 'ph-check-circle',
+      delay: 6000,
+    );
+  }
+
+
   ToastPageComponent(this.i18n);
 
   static const String apiSnippet = '''

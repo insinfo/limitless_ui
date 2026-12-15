@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:html' as html;
+import '../../core/aria.dart';
+import '../../core/li_locale.dart';
 import '../../core/overlay_layers.dart';
 
 import 'package:essential_core/essential_core.dart';
@@ -52,6 +54,7 @@ class LiTagFilterComponent
   LiTagFilterComponent(this.nativeElement, this._changeDetectorRef) {
     final sequence = _nextSequence++;
     listboxId = 'li-tag-filter-listbox-$sequence';
+    hintId = 'li-tag-filter-hint-$sequence';
     _optionIdPrefix = 'li-tag-filter-option-$sequence';
   }
 
@@ -78,7 +81,8 @@ class LiTagFilterComponent
   late final LiOverlayResizeWatch _resizeWatch =
       LiOverlayResizeWatch(() => _overlay?.update());
   StreamSubscription<html.Event>? _documentClickSubscription;
-  StreamSubscription<html.KeyboardEvent>? _documentKeySubscription;
+  StreamSubscription<html.Event>? _documentFocusInSubscription;
+  void Function()? _removeEscapeListener;
   ChangeFunction<List<dynamic>>? _onChange;
   TouchFunction _onTouched = () {};
   bool _touched = false;
@@ -86,6 +90,13 @@ class LiTagFilterComponent
   List<dynamic> _boundValues = <dynamic>[];
   String _searchQuery = '';
   late final String listboxId;
+
+  /// Id of the hidden keyboard hint that describes the combobox.
+  late final String hintId;
+
+  /// Index in [options] of the option highlighted by the arrow keys, exposed
+  /// through `aria-activedescendant`; `-1` for none.
+  int activeIndex = -1;
   late final String _optionIdPrefix;
 
   @Input('disabled')
@@ -228,6 +239,42 @@ class LiTagFilterComponent
   String get resolvedReloadButtonLabel =>
       _isEnglishLocale ? 'Reload tags' : 'Recarregar etiquetas';
 
+  /// Accessible name of the search field (its placeholder is not a label).
+  String get resolvedSearchAriaLabel =>
+      _isEnglishLocale ? 'Search tags' : 'Buscar etiquetas';
+
+  /// The tooltip of the inline remove icon of [option].
+  String removeLabel(LiTagFilterOptionView option) =>
+      LiA11yTexts.of(locale).removeItem(option.label);
+
+  /// Read with the combobox while there is a selection: the remove icons
+  /// inside the button cannot take the focus, so the keyboard path is told.
+  String get resolvedKeyboardHint => _isEnglishLocale
+      ? 'Backspace removes the last tag; Delete clears the selection.'
+      : 'Backspace remove a última etiqueta; Delete limpa a seleção.';
+
+  /// The polite live region of the panel: "no tags found" when nothing is
+  /// listed, the number of results while searching, otherwise empty.
+  String get statusMessage {
+    if (!dropdownOpen) {
+      return '';
+    }
+    if (visibleOptionCount == 0) {
+      return resolvedEmptyText;
+    }
+    if (_searchQuery.isNotEmpty) {
+      return LiA11yTexts.of(locale).resultsCount(visibleOptionCount);
+    }
+    return '';
+  }
+
+  /// `aria-activedescendant` of the search field (or of the listbox when
+  /// there is no search).
+  String? get activeDescendantId =>
+      dropdownOpen && activeIndex >= 0 && activeIndex < options.length
+          ? optionId(activeIndex)
+          : null;
+
   String get resolvedButtonClass => _joinClasses(<String>[
         'form-select',
         _formSelectSizeClass,
@@ -294,10 +341,18 @@ class LiTagFilterComponent
     _overlay?.startAutoUpdate();
     _resizeWatch.observe(
         <html.Element?>[dropdownButtonElement, dropdownContainerElement]);
+    activeIndex = -1;
     Future<void>.delayed(const Duration(milliseconds: 20), () {
       _overlay?.update();
+      if (!dropdownOpen) {
+        return;
+      }
       if (searchable) {
         searchInputElement?.focus();
+      } else {
+        dropdownContainerElement
+            ?.querySelector('.li-tag-filter__list')
+            ?.focus();
       }
     });
     _openChangeController.add(true);
@@ -310,6 +365,7 @@ class LiTagFilterComponent
     }
 
     dropdownOpen = false;
+    activeIndex = -1;
     _overlayRelayoutPending = false;
     _overlay?.stopAutoUpdate();
     _resizeWatch.disconnect();
@@ -330,7 +386,163 @@ class LiTagFilterComponent
 
   void onSearchInput(String? value) {
     _searchQuery = value?.trim() ?? '';
+    activeIndex = -1;
     _applySearchQuery(_searchQuery, markForCheck: true);
+  }
+
+  /// Keyboard of the closed or open combobox button: ArrowDown/ArrowUp open
+  /// the list; Backspace removes the last selected tag and Delete clears the
+  /// selection — the remove icons inside the button cannot take the focus.
+  void onTriggerKeydown(html.KeyboardEvent event) {
+    if (isDisabled || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    switch (event.key) {
+      case 'Backspace':
+        if (selectedOptions.isEmpty) {
+          return;
+        }
+        event.preventDefault();
+        final last = selectedOptions.lastWhere(
+          (option) => !option.disabled,
+          orElse: () => selectedOptions.last,
+        );
+        if (last.disabled) {
+          return;
+        }
+        last.selected = false;
+        _rebuildSelectionState(emit: true);
+        return;
+      case 'Delete':
+        if (selectedOptions.isEmpty) {
+          return;
+        }
+        event.preventDefault();
+        reset();
+        return;
+      case 'ArrowDown':
+      case 'ArrowUp':
+        event.preventDefault();
+        openDropdown();
+        return;
+    }
+  }
+
+  /// Keyboard of the open panel (WAI-ARIA listbox): ArrowDown/ArrowUp move
+  /// the highlighted option, Home/End go to the first/last one, Enter (and
+  /// Space outside the search field) toggles it. In the panel, which is
+  /// portaled to the body, Shift+Tab on the first control goes back to the
+  /// trigger and Tab on the last one closes and goes on past the trigger.
+  void onPanelKeydown(html.KeyboardEvent event) {
+    if (!dropdownOpen) {
+      return;
+    }
+    final inSearch = identical(event.target, searchInputElement);
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        _moveActive(_nextNavigableIndex(activeIndex, 1));
+        return;
+      case 'ArrowUp':
+        event.preventDefault();
+        _moveActive(_nextNavigableIndex(
+            activeIndex < 0 ? options.length : activeIndex, -1));
+        return;
+      case 'Home':
+        if (inSearch) {
+          // Home/End keep moving the caret while the user is typing.
+          if ((searchInputElement?.value ?? '').isNotEmpty) return;
+        }
+        event.preventDefault();
+        _moveActive(_nextNavigableIndex(-1, 1));
+        return;
+      case 'End':
+        if (inSearch && (searchInputElement?.value ?? '').isNotEmpty) return;
+        event.preventDefault();
+        _moveActive(_nextNavigableIndex(options.length, -1));
+        return;
+      case 'Enter':
+      case ' ':
+        if (event.key == ' ' && inSearch) {
+          return;
+        }
+        final target = event.target;
+        final onActiveList = inSearch ||
+            (target is html.Element &&
+                target.classes.contains('li-tag-filter__list'));
+        if (!onActiveList || activeIndex < 0) {
+          return;
+        }
+        event.preventDefault();
+        _toggleOption(options[activeIndex]);
+        return;
+      case 'Tab':
+        _handlePanelTab(event);
+        return;
+    }
+  }
+
+  void _handlePanelTab(html.KeyboardEvent event) {
+    final panel = dropdownContainerElement;
+    final trigger = dropdownButtonElement;
+    final active = html.document.activeElement;
+    if (panel == null || trigger == null || active == null) {
+      return;
+    }
+    final tabbables = liTabbableElements(panel);
+    if (tabbables.isEmpty) {
+      return;
+    }
+    if (event.shiftKey && identical(active, tabbables.first)) {
+      event.preventDefault();
+      closeDropdown(restoreFocus: true);
+    } else if (!event.shiftKey && identical(active, tabbables.last)) {
+      event.preventDefault();
+      final next = liTabbableAfter(trigger, skip: panel);
+      closeDropdown();
+      (next ?? trigger).focus();
+    }
+  }
+
+  int _nextNavigableIndex(int from, int step) {
+    var index = from + step;
+    while (index >= 0 && index < options.length) {
+      final option = options[index];
+      if (option.visible && !option.disabled) {
+        return index;
+      }
+      index += step;
+    }
+    return activeIndex;
+  }
+
+  void _moveActive(int index) {
+    if (index < 0 || index >= options.length) {
+      return;
+    }
+    activeIndex = index;
+    _markForCheck();
+    final element = dropdownContainerElement
+        ?.querySelector('#${optionId(index)}');
+    element?.scrollIntoView(html.ScrollAlignment.CENTER);
+    // An option focused by a click keeps the focus moving with the arrows.
+    final focused = html.document.activeElement;
+    if (focused != null &&
+        focused.classes.contains('li-tag-filter__option') &&
+        element is html.HtmlElement) {
+      element.focus();
+    }
+  }
+
+  void _toggleOption(LiTagFilterOptionView option) {
+    if (isDisabled || option.disabled) {
+      return;
+    }
+    option.selected = !option.selected;
+    _rebuildSelectionState(emit: true);
+    if (closeOnSelect) {
+      closeDropdown(restoreFocus: true);
+    }
   }
 
   void toggleOptionFromUi(LiTagFilterOptionView option, html.Event event) {
@@ -340,6 +552,7 @@ class LiTagFilterComponent
       return;
     }
 
+    activeIndex = options.indexOf(option);
     option.selected = !option.selected;
     _rebuildSelectionState(emit: true);
     if (closeOnSelect) {
@@ -704,23 +917,43 @@ class LiTagFilterComponent
       }
     });
 
-    _documentKeySubscription ??= html.document.onKeyDown.listen((event) {
-      if (!dropdownOpen) {
+    // Closes the panel when the focus goes elsewhere, without pulling it.
+    _documentFocusInSubscription ??=
+        html.document.on['focusin'].listen((event) {
+      final target = event.target;
+      if (!dropdownOpen || target is! html.Node) {
         return;
       }
-
-      if (event.key == 'Escape') {
-        event.preventDefault();
-        closeDropdown(restoreFocus: true);
+      final inTrigger = dropdownButtonElement?.contains(target) ?? false;
+      final inPanel = dropdownContainerElement?.contains(target) ?? false;
+      if (!inTrigger && !inPanel) {
+        closeDropdown();
       }
+    });
+
+    // On the window, in the capture phase: the Escape that closes the panel
+    // must not also close an enclosing modal or offcanvas.
+    _removeEscapeListener ??= liListenKeydownFirst((event) {
+      if (!dropdownOpen || event.key != 'Escape') {
+        return false;
+      }
+      final active = html.document.activeElement;
+      final focusWasHere = active == null ||
+          identical(active, html.document.body) ||
+          (dropdownButtonElement?.contains(active) ?? false) ||
+          (dropdownContainerElement?.contains(active) ?? false);
+      closeDropdown(restoreFocus: focusWasHere);
+      return true;
     });
   }
 
   void _unbindDocumentListeners() {
     _documentClickSubscription?.cancel();
     _documentClickSubscription = null;
-    _documentKeySubscription?.cancel();
-    _documentKeySubscription = null;
+    _documentFocusInSubscription?.cancel();
+    _documentFocusInSubscription = null;
+    _removeEscapeListener?.call();
+    _removeEscapeListener = null;
   }
 
   void _scheduleOverlayUpdate() {

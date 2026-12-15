@@ -1,0 +1,164 @@
+<div class="demo-page">
+  <div class="page-header page-header-light shadow-sm rounded-0 border">
+    <div class="page-header-content d-lg-flex">
+      <div class="d-flex">
+        <h4 class="page-title mb-0">
+          {{ isPt ? 'Acessibilidade' : 'Accessibility' }}
+          <span class="fw-normal">{{ isPt ? 'normas, padrões e idioma' : 'standards, patterns and language' }}</span>
+        </h4>
+      </div>
+    </div>
+    <div class="page-header-content d-lg-flex border-top">
+      <demo-page-breadcrumb [currentLabel]="isPt ? 'Acessibilidade' : 'Accessibility'"></demo-page-breadcrumb>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0">{{ isPt ? 'Normas seguidas' : 'Standards followed' }}</h5>
+      </div>
+      <div class="card-body">
+        <p>
+          {{ isPt
+            ? 'Os componentes e diretivas da biblioteca são auditados contra três referências. Cada página de componente tem uma aba ou card "Acessibilidade" com o papel ARIA, os estados, a tabela de teclado, as opções e um exemplo vivo para testar com Tab e leitor de tela.'
+            : 'The components and directives of the library are audited against three references. Every component page has an "Accessibility" tab or card with the ARIA role, the states, the keyboard table, the options and a live example to try with Tab and a screen reader.' }}
+        </p>
+        <ul class="mb-0">
+          <li>
+            <a href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener">WCAG 2.2</a>
+            — {{ isPt ? 'nível AA (W3C).' : 'level AA (W3C).' }}
+          </li>
+          <li>
+            <a href="https://emag.governoeletronico.gov.br/" target="_blank" rel="noopener">e-MAG 3.1</a>
+            — {{ isPt ? 'Modelo de Acessibilidade em Governo Eletrônico (Governo Federal).' : 'Brazilian Government Electronic Accessibility Model.' }}
+          </li>
+          <li>
+            <a href="https://www.w3.org/WAI/ARIA/apg/" target="_blank" rel="noopener">WAI-ARIA Authoring Practices (APG)</a>
+            — {{ isPt ? 'o padrão de papéis, estados e teclado de cada widget.' : 'the roles, states and keyboard pattern of each widget.' }}
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0">{{ isPt ? 'Padrões comuns da biblioteca' : 'Common patterns of the library' }}</h5>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div *ngFor="let padrao of padroes" class="col-lg-6">
+            <h6>{{ isPt ? padrao.tituloPt : padrao.tituloEn }}</h6>
+            <p class="mb-0">{{ isPt ? padrao.textoPt : padrao.textoEn }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="idioma">
+      <div class="card-header">
+        <h5 class="mb-0">{{ isPt ? 'Idioma dos textos de leitor de tela' : 'Language of the screen reader texts' }}</h5>
+      </div>
+      <div class="card-body">
+        <p>
+          {{ isPt
+            ? 'Todo texto que a biblioteca escreve para leitor de tela (nome de botão só de ícone, "Fechar", "Carregando", "Página 2 de 10", "Selecionar todas as linhas", anúncios de região viva) existe em português e em inglês.'
+            : 'Every text the library writes for screen readers (names of icon-only buttons, "Close", "Loading", "Page 2 of 10", "Select all rows", live region announcements) exists in Portuguese and in English.' }}
+        </p>
+        <ul>
+          <li>
+            <strong>{{ isPt ? 'Componentes' : 'Components' }}:</strong>
+            {{ isPt
+              ? 'cada um tem a entrada locale (padrão pt_BR). Valor começando com en escolhe inglês; qualquer outro, português. Um texto passado pela aplicação (closeButtonAriaLabel, ariaLabel...) sempre vence.'
+              : 'each one has the locale input (pt_BR by default). A value starting with en selects English; anything else, Portuguese. A text passed by the application (closeButtonAriaLabel, ariaLabel...) always wins.' }}
+          </li>
+          <li>
+            <strong>{{ isPt ? 'APIs sem componente' : 'APIs without a component' }}:</strong>
+            {{ isPt
+              ? 'SweetAlert, SweetAlertPopover, LiSimpleLoading, LiSimpleDialog, LiSimplePopover e os toasts por serviço leem LiLocale.defaultLocale. A ordem é: parâmetro da chamada, depois o campo estático (SweetAlert.defaultCloseButtonAriaLabel, LiSimpleLoading.defaultLabel), depois o texto do idioma de LiLocale.defaultLocale.'
+              : 'SweetAlert, SweetAlertPopover, LiSimpleLoading, LiSimpleDialog, LiSimplePopover and the toast services read LiLocale.defaultLocale. The order is: the call\'s parameter, then the static field (SweetAlert.defaultCloseButtonAriaLabel, LiSimpleLoading.defaultLabel), then the text of LiLocale.defaultLocale.' }}
+          </li>
+        </ul>
+        <pre class="bg-light border rounded p-2 mb-3"><code>void main() {{ '{' }}
+  LiLocale.defaultLocale = 'en_US';
+  runApp(ng.AppComponentNgFactory);
+{{ '}' }}
+
+&lt;li-pagination locale="en" ...&gt;&lt;/li-pagination&gt;</code></pre>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <span>LiLocale.defaultLocale:</span>
+          <div class="btn-group btn-group-sm" [attr.role]="'group'"
+              [attr.aria-label]="isPt ? 'Idioma global da biblioteca' : 'Library-wide language'">
+            <button type="button" class="btn" [class.btn-primary]="!globalEmIngles"
+                [class.btn-outline-primary]="globalEmIngles"
+                [attr.aria-pressed]="globalEmIngles ? 'false' : 'true'" (click)="usarLocaleGlobal('pt_BR')">pt_BR</button>
+            <button type="button" class="btn" [class.btn-primary]="globalEmIngles"
+                [class.btn-outline-primary]="!globalEmIngles"
+                [attr.aria-pressed]="globalEmIngles ? 'true' : 'false'" (click)="usarLocaleGlobal('en')">en</button>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="abrirAlertaDemo()">
+            {{ isPt ? 'Abrir SweetAlert com botão ×' : 'Open SweetAlert with × button' }}
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="mostrarCortinaDemo()">
+            {{ isPt ? 'Mostrar cortina por 2 s' : 'Show the curtain for 2 s' }}
+          </button>
+        </div>
+        <table class="table table-sm table-bordered w-auto mb-3">
+          <caption class="caption-top">{{ isPt ? 'Textos resolvidos agora por LiA11yTexts.of()' : 'Texts resolved now by LiA11yTexts.of()' }}</caption>
+          <tbody>
+            <tr><th scope="row">close</th><td>{{ textos.close }}</td></tr>
+            <tr><th scope="row">loading</th><td>{{ textos.loading }}</td></tr>
+            <tr><th scope="row">pageOf(2, 10)</th><td>{{ textos.pageOf(2, 10) }}</td></tr>
+            <tr><th scope="row">selectAllRows</th><td>{{ textos.selectAllRows }}</td></tr>
+            <tr><th scope="row">resultsCount(3)</th><td>{{ textos.resultsCount(3) }}</td></tr>
+          </tbody>
+        </table>
+
+        <p class="mb-2">
+          {{ isPt
+            ? 'Componente com a entrada locale — a mesma paginação, em cada idioma (inspecione os aria-label dos botões):'
+            : 'A component with the locale input — the same pagination, in each language (inspect the aria-labels of the buttons):' }}
+        </p>
+        <div class="d-flex flex-wrap gap-4">
+          <div>
+            <div class="fs-sm text-muted">locale="pt_BR"</div>
+            <li-pagination locale="pt_BR" [collectionSize]="100" [pageSize]="10" [page]="paginaDemo"
+                [boundaryLinks]="true" [maxSize]="3" (pageChange)="paginaDemo = $event"></li-pagination>
+          </div>
+          <div>
+            <div class="fs-sm text-muted">locale="en"</div>
+            <li-pagination locale="en" [collectionSize]="100" [pageSize]="10" [page]="paginaDemo"
+                [boundaryLinks]="true" [maxSize]="3" (pageChange)="paginaDemo = $event"></li-pagination>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0">{{ isPt ? 'Resumo por componente' : 'Summary by component' }}</h5>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-striped mb-0">
+          <thead>
+            <tr>
+              <th scope="col">{{ isPt ? 'Componente' : 'Component' }}</th>
+              <th scope="col">{{ isPt ? 'Padrão APG' : 'APG pattern' }}</th>
+              <th scope="col">{{ isPt ? 'Teclado' : 'Keyboard' }}</th>
+              <th scope="col">{{ isPt ? 'Página' : 'Page' }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let linha of resumo">
+              <td><code>{{ linha.componente }}</code></td>
+              <td>{{ isPt ? linha.padraoPt : linha.padraoEn }}</td>
+              <td>{{ isPt ? linha.tecladoPt : linha.tecladoEn }}</td>
+              <td><a [routerLink]="linha.url">{{ isPt ? 'Abrir' : 'Open' }}<span class="visually-hidden"> {{ linha.componente }}</span></a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

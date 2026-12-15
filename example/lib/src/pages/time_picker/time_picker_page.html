@@ -188,6 +188,21 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="a11yIsPt ? 'Acessibilidade' : 'Accessibility'">
+          <div class="pt-3">
+      <demo-a11y-card patternPt="Diálogo com botões giratórios (spinbutton)" patternEn="Dialog with spin buttons"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/"
+          [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions"
+          [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+        <label class="form-label" [attr.for]="'a11y-time-picker'">{{ a11yIsPt ? 'Horário de início' : 'Start time' }}</label>
+        <li-time-picker #a11yPicker inputId="a11y-time-picker" [locale]="a11yLocale" [use24Hour]="true"
+            [value]="a11yTime" (valueChange)="a11yTime = $event"
+            [helperText]="a11yIsPt ? 'Use as setas nas horas e nos minutos.' : 'Use the arrows on hours and minutes.'">
+        </li-time-picker>
+        <p a11y-state>aria-expanded: <code>{{ a11yExpanded }}</code></p>
+      </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

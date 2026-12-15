@@ -106,6 +106,8 @@ import 'package:limitless_ui_example/src/pages/treeview/treeview_page.template.d
     as treeview_page;
 import 'package:limitless_ui_example/src/pages/work_queue/work_queue_page.template.dart'
     as work_queue_page;
+import 'package:limitless_ui_example/src/pages/accessibility/accessibility_page.template.dart'
+    as accessibility_page;
 import 'route_paths.dart';
 
 class DemoRoutes {
@@ -113,6 +115,11 @@ class DemoRoutes {
     routePath: DemoRoutePaths.overview,
     component: overview_page.OverviewPageComponentNgFactory,
     useAsDefault: true,
+  );
+
+  static final accessibility = RouteDefinition(
+    routePath: DemoRoutePaths.accessibility,
+    component: accessibility_page.AccessibilityPageComponentNgFactory,
   );
 
   static final alerts = RouteDefinition(
@@ -375,6 +382,7 @@ class DemoRoutes {
 
   static final all = <RouteDefinition>[
     overview,
+    accessibility,
     alerts,
     progress,
     accordion,

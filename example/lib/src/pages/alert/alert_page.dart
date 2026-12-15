@@ -5,6 +5,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   templateUrl: 'alert_page.html',
   styleUrls: ['alert_page.css'],
   directives: [
+    DemoA11yCardComponent,
     coreDirectives,
     DemoPageBreadcrumbComponent,
     LiHighlightComponent,
@@ -14,6 +15,31 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   ],
 )
 class AlertPageComponent {
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="alert"', 'Variantes danger e warning interrompem a leitura.', 'Danger and warning variants interrupt reading.'),
+    DemoA11yItem('role="status"', 'As demais variantes são anunciadas sem interromper.', 'The other variants are announced without interrupting.'),
+    DemoA11yItem('aria-label', 'O botão de fechar tem nome em pt/en (Fechar/Close).', 'The close button has a pt/en name (Fechar/Close).'),
+    DemoA11yItem('aria-hidden="true"', 'Ícones decorativos ficam fora da leitura.', 'Decorative icons stay out of the reading.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey('Tab', 'Chega ao botão de fechar.', 'Reaches the close button.'),
+    DemoA11yKey('Enter / Espaço', 'Fecha o alerta.', 'Closes the alert.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'Idioma dos textos lidos pelo leitor de tela (pt_BR padrão, en).', 'Language of the texts read by screen readers (pt_BR default, en).'),
+    DemoA11yItem('role', 'Papel definido pela aplicação vence o padrão da variante.', 'A role set by the app overrides the variant default.'),
+    DemoA11yItem('closeButtonAriaLabel', 'Nome do botão de fechar, quando a aplicação quer outro texto.', 'Close button name, when the app wants another text.'),
+  ];
+
+  /// Idioma do exemplo do card de acessibilidade.
+  String a11yLocale = 'pt_BR';
+
+  bool get a11yIsPt => i18n.isPortuguese;
+  bool a11yVisible = true;
+
+
   AlertPageComponent(this.i18n) {
     alertEventLog = i18n.t.pages.alerts.waiting;
   }

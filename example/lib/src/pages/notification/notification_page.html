@@ -1,5 +1,5 @@
 <div class="demo-page">
-  <li-notification-outlet [service]="notificationService"></li-notification-outlet>
+  <li-notification-outlet [service]="notificationService" [locale]="a11yLocale"></li-notification-outlet>
 
   <div class="page-header page-header-light shadow-sm rounded-0 border">
     <div class="page-header-content d-lg-flex">
@@ -102,6 +102,24 @@
             </div>
 
             <li-highlight [code]="apiSnippet" language="dart"></li-highlight>
+          </div>
+        </li-tabx>
+        <li-tabx [header]="a11yIsPt ? 'Acessibilidade' : 'Accessibility'">
+          <div class="pt-3">
+      <demo-a11y-card patternPt="Alerta (região viva)" patternEn="Alert (live region)"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/alert/"
+          [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions"
+          [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+        <div class="d-flex gap-2">
+          <button class="btn btn-success" type="button" (click)="showA11yNotification(false)">
+            {{ a11yIsPt ? 'Sucesso (status)' : 'Success (status)' }}
+          </button>
+          <button class="btn btn-danger" type="button" (click)="showA11yNotification(true)">
+            {{ a11yIsPt ? 'Erro (alert)' : 'Error (alert)' }}
+          </button>
+        </div>
+        <p a11y-state>{{ a11yIsPt ? 'Notificações emitidas' : 'Notifications shown' }}: <code>{{ a11yShown }}</code></p>
+      </demo-a11y-card>
           </div>
         </li-tabx>
       </li-tabsx>

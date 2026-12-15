@@ -90,6 +90,27 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Trilha de navegação (Breadcrumb)"
+                patternEn="Breadcrumb"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/"
+                [aria]="a11yAria"
+                [keyboard]="a11yKeyboard"
+                [options]="a11yOptions"
+                [locale]="a11yLocale"
+                (localeChange)="a11yLocale = $event">
+
+              <li-pg-header #a11yHeader title="Incluir Processo" titlePrefix="Protocolo"
+                  [locale]="a11yLocale" [breadcrumbItems]="a11yItems"></li-pg-header>
+              <p a11y-state>
+                nav aria-label: <code>{{ a11yHeader.resolvedBreadcrumbAriaLabel }}</code> ·
+                home aria-label: <code>{{ a11yHeader.resolvedHomeAriaLabel }}</code>
+              </p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

@@ -9,10 +9,12 @@
       [attr.data-label]="'li_dm_btn_toggle'"
       [attr.data-open]="isOpen ? 'true' : 'false'"
       [attr.data-value]="value"
-      [attr.aria-label]="ariaLabel.isNotEmpty ? ariaLabel : null"
+      [attr.aria-label]="resolvedTriggerAriaLabel"
       [attr.aria-expanded]="isOpen ? 'true' : 'false'"
+      [attr.aria-controls]="menuId"
+      (keydown)="onTriggerKeydown($event)"
       (click)="toggleDropdown($event)">
-    <i *ngIf="triggerIconClass.trim().isNotEmpty" [class]="resolvedTriggerIconClasses"></i>
+    <i *ngIf="triggerIconClass.trim().isNotEmpty" [class]="resolvedTriggerIconClasses" [attr.aria-hidden]="'true'"></i>
     <span *ngIf="triggerLabel.isNotEmpty">{{ triggerLabel }}</span>
   </button>
 
@@ -24,22 +26,26 @@
 
   <div
       #menuElement
+      [attr.id]="menuId"
       [class]="resolvedMenuClasses"
       [attr.data-label]="'li_dm_panel'"
       [attr.data-open]="isOpen ? 'true' : 'false'"
       [attr.data-value]="value"
       [style.max-height]="resolvedMenuMaxHeight"
       [attr.role]="usesMobilePresentation ? 'dialog' : null"
-      [attr.aria-modal]="usesMobilePresentation ? 'true' : null">
+      [attr.aria-modal]="usesMobilePresentation ? 'true' : null"
+      [attr.aria-labelledby]="resolvedMenuLabelledBy"
+      [attr.aria-label]="resolvedMenuAriaLabel"
+      (keydown)="onMenuKeydown($event)">
     <div *ngIf="showsMobileModalHeader" class="li-dropdown-menu__mobile-header">
-      <span class="li-dropdown-menu__mobile-title">{{ mobileMenuTitle }}</span>
+      <span class="li-dropdown-menu__mobile-title" [attr.id]="mobileTitleId">{{ mobileMenuTitle }}</span>
       <button
           type="button"
           class="li-dropdown-menu__mobile-close"
           [attr.data-label]="'li_dm_mobile_close'"
-          [attr.aria-label]="mobileCloseButtonAriaLabel"
+          [attr.aria-label]="resolvedMobileCloseButtonAriaLabel"
           (click)="closeFromMobilePresentation()">
-        <i class="ph ph-x"></i>
+        <i class="ph ph-x" [attr.aria-hidden]="'true'"></i>
       </button>
     </div>
 
@@ -48,7 +54,7 @@
         [style.max-height]="resolvedItemsMaxHeight"
         [style.overflow-y]="resolvedItemsOverflowY">
       <template ngFor let-option [ngForOf]="options">
-        <div *ngIf="option.divider" class="dropdown-divider"></div>
+        <div *ngIf="option.divider" class="dropdown-divider" [attr.role]="'separator'"></div>
 
         <button
             *ngIf="!option.divider"
@@ -57,8 +63,9 @@
           [attr.data-label]="'li_dm_item'"
           [attr.data-value]="option.value"
           [disabled]="option.disabled"
+          [attr.aria-current]="isSelected(option) ? 'true' : null"
             (click)="selectOption(option, $event)">
-          <i *ngIf="option.iconClass.trim().isNotEmpty" [class]="resolvedItemIconClasses(option)"></i>
+          <i *ngIf="option.iconClass.trim().isNotEmpty" [class]="resolvedItemIconClasses(option)" [attr.aria-hidden]="'true'"></i>
 
           <span class="flex-fill">
             <span class="d-block">{{ option.label }}</span>

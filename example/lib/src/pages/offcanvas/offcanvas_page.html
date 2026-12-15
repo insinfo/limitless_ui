@@ -157,6 +157,37 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Diálogo modal (Dialog)"
+                patternEn="Dialog (Modal)"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+                [aria]="a11yAria"
+                [keyboard]="a11yKeyboard"
+                [options]="a11yOptions"
+                [locale]="a11yLocale"
+                (localeChange)="a11yLocale = $event">
+              <button type="button" class="btn btn-primary" (click)="a11yOffcanvas.open()">
+                {{ i18n.isPortuguese ? 'Abrir painel' : 'Open panel' }}
+              </button>
+              <li-offcanvas #a11yOffcanvas
+                  [locale]="a11yLocale"
+                  [title-text]="i18n.isPortuguese ? 'Filtros' : 'Filters'">
+                <label class="form-label" for="a11y-offcanvas-name">{{ i18n.isPortuguese ? 'Nome' : 'Name' }}</label>
+                <input id="a11y-offcanvas-name" type="text" class="form-control mb-3">
+                <button type="button" class="btn btn-light" (click)="a11yOffcanvas.close()">
+                  {{ i18n.isPortuguese ? 'Aplicar' : 'Apply' }}
+                </button>
+              </li-offcanvas>
+              <p a11y-state>
+                open: <code>{{ a11yOffcanvas.isOpen }}</code> ·
+                aria-labelledby: <code>{{ a11yOffcanvas.resolvedAriaLabelledBy }}</code> ·
+                aria-label (fechar/close): <code>{{ a11yOffcanvas.resolvedCloseButtonAriaLabel }}</code>
+              </p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

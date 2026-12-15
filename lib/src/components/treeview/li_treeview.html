@@ -4,10 +4,11 @@
             <div class="navbar-search flex-fill position-relative mt-2 mt-lg-0 mx-lg-3">
                 <div class="form-control-feedback form-control-feedback-start flex-grow-1">
                     <input #inputsearch (input)="searchKeydownEnter(inputsearch)" type="text"
-                        class="form-control" placeholder="{{searchPlaceholder}}" aria-expanded="false"
+                        class="form-control" placeholder="{{searchPlaceholder}}"
+                        [attr.aria-label]="searchPlaceholder"
                         [attr.data-label]="'li_treeview_input_search'">
                     <div class="form-control-feedback-icon">
-                        <i class="ph-magnifying-glass"></i>
+                        <i class="ph-magnifying-glass" [attr.aria-hidden]="'true'"></i>
                     </div>
                 </div>
             </div>
@@ -28,30 +29,42 @@
     style="position: relative;"
     [attr.data-label]="'li_treeview'">
     <div style="position: absolute;z-index: 10;top: 10px;right: 10px;">
-        <a (click)="selectAllToogleAction()" class="btn btn-flat-primary border-transparent btn-icon"
+        <button type="button" (click)="selectAllToogleAction()" class="btn btn-flat-primary border-transparent btn-icon"
             [attr.title]="selectAllTitle"
+            [attr.aria-label]="selectAllTitle"
+            [attr.aria-pressed]="isSelectAll ? 'true' : 'false'"
             [attr.data-label]="'li_treeview_btn_select_all'"
             [attr.data-value]="isSelectAll ? 'true' : 'false'">
-            <i class="ph" [class.ph-check-circle]="!isSelectAll"></i>
-            <i class="ph" [class.ph-check-square-offset]="isSelectAll"></i>
-        </a>
-        <a (click)="expandAllToogleAction()" class="btn btn-flat-primary border-transparent btn-icon"
+            <i class="ph" [class.ph-check-circle]="!isSelectAll" [attr.aria-hidden]="'true'"></i>
+            <i class="ph" [class.ph-check-square-offset]="isSelectAll" [attr.aria-hidden]="'true'"></i>
+        </button>
+        <button type="button" (click)="expandAllToogleAction()" class="btn btn-flat-primary border-transparent btn-icon"
             [attr.title]="expandCollapseAllTitle"
+            [attr.aria-label]="expandCollapseAllTitle"
+            [attr.aria-pressed]="isExpandAll ? 'true' : 'false'"
             [attr.data-label]="'li_treeview_btn_expand_all'"
             [attr.data-value]="isExpandAll ? 'true' : 'false'">
-            <i class="ph" [class.ph-arrows-out]="!isExpandAll"></i>
-            <i class="ph" [class.ph-arrows-in]="isExpandAll"></i>
-        </a>
+            <i class="ph" [class.ph-arrows-out]="!isExpandAll" [attr.aria-hidden]="'true'"></i>
+            <i class="ph" [class.ph-arrows-in]="isExpandAll" [attr.aria-hidden]="'true'"></i>
+        </button>
     </div>
 
-    <ul id="ft-id-8" class="ui-fancytree fancytree-container fancytree-plain" tabindex="0" role="tree"
+    <ul id="ft-id-8" class="ui-fancytree fancytree-container fancytree-plain" role="tree"
         aria-multiselectable="true"
+        [attr.aria-label]="ariaLabel"
         [attr.data-label]="'li_treeview_tree'">
         <template #recursiveList let-list>
             <li *ngFor="let item of list; let i = index"
                 role="treeitem"
-                aria-expanded="true"
-                aria-selected="false"
+                [attr.id]="nodeDomId(item)"
+                [attr.aria-labelledby]="nodeLabelId(item)"
+                [attr.aria-level]="nodeAriaLevel(item)"
+                [attr.aria-expanded]="nodeAriaExpanded(item)"
+                [attr.aria-selected]="nodeAriaSelected(item)"
+                [attr.aria-disabled]="nodeAriaDisabled(item)"
+                [attr.tabindex]="nodeTabIndex(item)"
+                (focus)="onNodeFocus(item)"
+                (keydown)="onNodeKeydown($event, item)"
                 [attr.data-label]="'li_treeview_node_item'"
                 [attr.data-value]="nodeDataValue(item)"
                 [attr.data-level]="item.treeViewNodeLevel.toString()">
@@ -76,17 +89,19 @@
                     [attr.data-expanded]="item.treeViewNodeIsCollapse ? 'false' : 'true'"
                     [attr.data-disabled]="!isSelectable(item) ? 'true' : 'false'">
 
-                    <span (click)="item.treeViewNodeIsCollapse=!item.treeViewNodeIsCollapse" role="button"
+                    <span (click)="item.treeViewNodeIsCollapse=!item.treeViewNodeIsCollapse"
+                        [attr.aria-hidden]="'true'"
                         class="fancytree-expander"
                         [attr.data-label]="'li_treeview_node_expander'"
                         [attr.data-value]="nodeDataValue(item)"> </span>
 
-                    <span (click)="selectItem(item)" role="checkbox" class="fancytree-checkbox"
+                    <span (click)="selectItem(item)" [attr.aria-hidden]="'true'" class="fancytree-checkbox"
                         [attr.data-label]="'li_treeview_node_checkbox'"
                         [attr.data-value]="nodeDataValue(item)"
                         [attr.data-selected]="item.treeViewNodeIsSelected ? 'true' : 'false'"></span>
 
                     <span class="fancytree-title"
+                        [attr.id]="nodeLabelId(item)"
                         [class.li-treeview__title--disabled]="!isSelectable(item)"
                         [attr.data-label]="'li_treeview_node_label'"
                         [attr.data-value]="nodeDataValue(item)">

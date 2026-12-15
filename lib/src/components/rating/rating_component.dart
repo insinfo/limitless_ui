@@ -54,8 +54,40 @@ class LiRatingComponent
   @Input()
   bool resettable = false;
 
+  /// Accessible name of the rating. Empty uses the [locale] text
+  /// ("Avaliação" / "Rating"); see [resolvedAriaLabel].
   @Input()
-  String ariaLabel = 'Rating';
+  String ariaLabel = '';
+
+  /// Language of the accessibility texts (`pt_BR` by default; any value that
+  /// starts with `en` uses English).
+  @Input()
+  String locale = 'pt_BR';
+
+  bool get _isEnglishLocale => locale.toLowerCase().startsWith('en');
+
+  /// [ariaLabel] or the [locale] text.
+  String get resolvedAriaLabel {
+    final own = ariaLabel.trim();
+    if (own.isNotEmpty) {
+      return own;
+    }
+    return _isEnglishLocale ? 'Rating' : 'Avaliação';
+  }
+
+  /// `aria-valuetext`: "3 de 5 estrelas" / "3 of 5 stars", so the value is
+  /// read with its scale instead of a bare number.
+  String get ariaValueText {
+    final value = _rate == _rate.roundToDouble()
+        ? _rate.toInt().toString()
+        : (_isEnglishLocale
+            ? _rate.toString()
+            : _rate.toString().replaceAll('.', ','));
+    if (_isEnglishLocale) {
+      return '$value of $max ${max == 1 ? 'star' : 'stars'}';
+    }
+    return '$value de $max ${max == 1 ? 'estrela' : 'estrelas'}';
+  }
 
   @Input()
   String? name;

@@ -6,6 +6,8 @@ import 'package:essential_core/essential_core.dart';
 import 'package:ngdart/angular.dart';
 import 'package:ngforms/ngforms.dart';
 import 'package:popper/popper.dart';
+import '../../core/aria.dart';
+import '../../core/li_locale.dart';
 import '../../core/overlay_positioning.dart';
 import '../../core/overlay_layers.dart';
 
@@ -75,6 +77,7 @@ class LiTypeaheadComponent
     final seq = _nextSequence++;
     popupId = 'li-typeahead-popup-$seq';
     _idPrefix = 'li-typeahead-opt-$seq';
+    errorTextId = 'li-typeahead-$seq-invalid-feedback';
 
     autocomplete = _config.autocomplete;
     placeholder = _config.placeholder;
@@ -254,6 +257,51 @@ class LiTypeaheadComponent
 
   late final String popupId;
   late final String _idPrefix;
+
+  /// Id of the validation message under the field, unique per instance.
+  late final String errorTextId;
+
+  /// Accessible name of the field, for pages without a visible `<label>`.
+  @Input()
+  String ariaLabel = '';
+
+  /// Ids of other elements that describe the field, separated by spaces.
+  ///
+  /// They are appended to the `aria-describedby` of the input after the id of
+  /// the validation message, which the component links on its own while it
+  /// is visible.
+  @Input()
+  String describedBy = '';
+
+  /// [ariaLabel], or `null` when it is blank.
+  String? get resolvedAriaLabel =>
+      ariaLabel.trim().isEmpty ? null : ariaLabel.trim();
+
+  /// The `aria-describedby` of the input: the validation message while it is
+  /// on screen, then [describedBy].
+  String? get resolvedDescribedBy => liJoinDescribedBy(<String?>[
+        if (showValidationFeedback) errorTextId,
+        describedBy,
+      ]);
+
+  /// Whether the last search found nothing, so the live region can say so.
+  bool _noResultsForTerm = false;
+
+  /// Text of the visually hidden live region (`role="status"`): the loading
+  /// text, the search error, the number of suggestions shown or "no results".
+  String get liveStatusText {
+    if (loading) {
+      return loadingText;
+    }
+    if (_asyncErrorMessage != null) {
+      return _asyncErrorMessage!;
+    }
+    final texts = LiA11yTexts.of(locale);
+    if (popupOpen) {
+      return texts.resultsCount(visibleItems.length);
+    }
+    return _noResultsForTerm ? texts.noResults : '';
+  }
 
   bool popupOpen = false;
   bool loading = false;
@@ -607,6 +655,7 @@ class LiTypeaheadComponent
 
     if (!canSearch) {
       visibleItems = const <LiTypeaheadItem>[];
+      _noResultsForTerm = false;
       dismissPopup();
       if (markForCheck) {
         _markForCheck();
@@ -685,6 +734,7 @@ class LiTypeaheadComponent
     }
 
     visibleItems = nextItems.take(math.max(1, maxResults)).toList();
+    _noResultsForTerm = visibleItems.isEmpty;
     if (visibleItems.isEmpty) {
       dismissPopup();
       if (markForCheck) {
@@ -793,6 +843,7 @@ class LiTypeaheadComponent
   }
 
   void _selectResult(LiTypeaheadItem item) {
+    _noResultsForTerm = false;
     final event = LiTypeaheadSelectItemEvent<dynamic>(item.instanceObj);
     _selectController.add(event);
     if (event.defaultPrevented) {

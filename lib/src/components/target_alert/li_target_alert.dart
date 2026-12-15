@@ -61,6 +61,14 @@ class LiTargetAlert {
   StreamSubscription<Event>? _resizeSub;
   ResizeObserver? _ro;
 
+  /// Siblings of the overlay made `inert` by [show], restored by [hide].
+  final List<Element> _inertedSiblings = <Element>[];
+
+  /// Element focused before [show] moved the focus into the panel.
+  Element? _focusBeforeShow;
+
+  static int _nextId = 0;
+
   /// Shows the panel over [target], or over the page when it is null.
   ///
   /// [onAction] adds a button before the retry one, for when the error has a
@@ -100,6 +108,8 @@ class LiTargetAlert {
       return;
     }
 
+    final idBase = 'li-target-alert-${_nextId++}';
+
     if (target != null && target.getComputedStyle().position == 'static') {
       target.style.position = 'relative';
     }
@@ -127,7 +137,10 @@ class LiTargetAlert {
       ..style.padding = '24px'
       ..style.textAlign = 'center'
       ..style.position = 'absolute'
-      ..style.left = '50%';
+      ..style.left = '50%'
+      ..setAttribute('role', 'group')
+      ..setAttribute('aria-labelledby', '$idBase-title')
+      ..tabIndex = -1;
     panel.style.transform = _placement == LiTargetAlertPlacement.top
         ? 'translateX(-50%)'
         : 'translate(-50%, -50%)';
@@ -145,20 +158,34 @@ class LiTargetAlert {
       ])
       ..style.width = '48px'
       ..style.height = '48px';
-    icon.append(Element.tag('i')..classes.addAll(['ph', 'ph-warning']));
+    icon
+      ..setAttribute('aria-hidden', 'true')
+      ..append(Element.tag('i')
+        ..classes.addAll(['ph', 'ph-warning'])
+        ..setAttribute('aria-hidden', 'true'));
 
     final titleElement = HeadingElement.h5()
+      ..id = '$idBase-title'
       ..classes.addAll(['mb-2', 'fw-semibold'])
       ..text = title;
 
     final messageElement = ParagraphElement()
+      ..id = '$idBase-message'
       ..classes.addAll(['mb-0', 'text-body'])
       ..text = message;
 
-    panel
-      ..append(icon)
+    // Only the title and the message are announced, not the buttons.
+    final announcement = DivElement()
+      ..classes.add('li-target-alert-message')
+      ..setAttribute('role', 'alert')
+      ..setAttribute('aria-atomic', 'true')
       ..append(titleElement)
       ..append(messageElement);
+
+    panel
+      ..setAttribute('aria-describedby', '$idBase-message')
+      ..append(icon)
+      ..append(announcement);
 
     final normalizedDetail = detail?.trim() ?? '';
     if (normalizedDetail.isNotEmpty) {
@@ -204,9 +231,13 @@ class LiTargetAlert {
           'bg-black',
           'bg-opacity-20',
         ]);
-      actionIcon.append(
-        Element.tag('i')..classes.addAll(actionIconClass.split(' ')),
-      );
+      actionIcon
+        ..setAttribute('aria-hidden', 'true')
+        ..append(
+          Element.tag('i')
+            ..classes.addAll(
+                actionIconClass.split(' ').where((c) => c.isNotEmpty)),
+        );
       actionButton
         ..append(actionIcon)
         ..append(Text(actionLabel));
@@ -232,9 +263,11 @@ class LiTargetAlert {
           'bg-black',
           'bg-opacity-20',
         ]);
-      retryIcon.append(
-        Element.tag('i')..classes.addAll(['ph', 'ph-arrow-clockwise']),
-      );
+      retryIcon
+        ..setAttribute('aria-hidden', 'true')
+        ..append(
+          Element.tag('i')..classes.addAll(['ph', 'ph-arrow-clockwise']),
+        );
       retryButton
         ..append(retryIcon)
         ..append(Text(retryLabel));
@@ -255,9 +288,45 @@ class LiTargetAlert {
 
     _panel = panel;
     _root.append(_panel!);
+
+    // The focus was on something the panel is about to cover: take it into
+    // the panel, so it is not lost on an inert element, and give it back on
+    // hide().
+    final active = document.activeElement;
+    final focusWasCovered = active != null &&
+        active != document.body &&
+        _target!.contains(active);
+    _focusBeforeShow = focusWasCovered ? active : null;
+
     _target!.append(_root);
+    _makeCoveredContentInert();
     _startPositionObservers();
     _rafUpdate();
+
+    if (focusWasCovered) {
+      panel.focus();
+    }
+  }
+
+  /// Makes the content under the overlay `inert`, so Tab and screen readers
+  /// do not reach the controls it covers.
+  void _makeCoveredContentInert() {
+    final target = _target;
+    if (target == null) return;
+    for (final child in target.children) {
+      if (identical(child, _root) || child.hasAttribute('inert')) {
+        continue;
+      }
+      child.setAttribute('inert', '');
+      _inertedSiblings.add(child);
+    }
+  }
+
+  void _restoreCoveredContent() {
+    for (final element in _inertedSiblings) {
+      element.attributes.remove('inert');
+    }
+    _inertedSiblings.clear();
   }
 
   /// Removes the panel and releases every listener it created.
@@ -280,9 +349,22 @@ class LiTargetAlert {
     _resizeSub = null;
     _ro = null;
     _scrollContainer = null;
+    final panel = _panel;
+    final focusInsidePanel = panel != null &&
+        document.activeElement != null &&
+        panel.contains(document.activeElement);
     _panel = null;
     _target = null;
+    _restoreCoveredContent();
     _root.remove();
+
+    final previous = _focusBeforeShow;
+    _focusBeforeShow = null;
+    if (focusInsidePanel || (panel != null && document.activeElement == document.body)) {
+      if (previous is HtmlElement && previous.isConnected == true) {
+        previous.focus();
+      }
+    }
   }
 
   void _startPositionObservers() {

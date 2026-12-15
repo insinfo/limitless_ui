@@ -49,6 +49,7 @@ class TooltipGlobalConfigDemoComponent {
   styleUrls: ['tooltip_page.css'],
   encapsulation: ViewEncapsulation.none,
   directives: [
+    DemoA11yCardComponent,
     coreDirectives,
     DemoPageBreadcrumbComponent,
     LiHighlightComponent,
@@ -60,6 +61,23 @@ class TooltipGlobalConfigDemoComponent {
   ],
 )
 class TooltipPageComponent {
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="tooltip"', 'O balão é uma dica que descreve o elemento.', 'The bubble is a tip that describes the element.'),
+    DemoA11yItem('aria-describedby', 'Vai para o elemento focável (inclusive o botão dentro de <li-tooltip>), somado a descrições existentes.', 'Goes to the focusable element (including the button inside <li-tooltip>), added to existing descriptions.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey('Tab', 'Focar o elemento mostra a dica.', 'Focusing the element shows the tip.'),
+    DemoA11yKey('Esc', 'Fecha a dica sempre, sem fechar um modal por trás (WCAG 1.4.13).', 'Always closes the tip, without closing a modal behind (WCAG 1.4.13).'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('text / html', 'Conteúdo da dica (texto da aplicação).', 'Tip content (app text).'),
+  ];
+
+  bool get a11yIsPt => i18n.isPortuguese;
+
+
   TooltipPageComponent(this.i18n);
 
   static const String basicApiSnippet = '''

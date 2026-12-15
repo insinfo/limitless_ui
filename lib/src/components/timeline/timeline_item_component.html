@@ -8,7 +8,7 @@
 
   <div *ngIf="!hasProjectedIcon && !hasIconImage && (hasIconClass || hasIconText)"
        [class]="resolvedIconInnerClass">
-    <i *ngIf="hasIconClass" [class]="iconClass"></i>
+    <i *ngIf="hasIconClass" [class]="iconClass" [attr.aria-hidden]="'true'"></i>
     <span *ngIf="!hasIconClass && hasIconText" class="li-timeline-item__icon-text">{{ iconText }}</span>
   </div>
 </div>

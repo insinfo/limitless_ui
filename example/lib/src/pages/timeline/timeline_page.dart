@@ -11,12 +11,26 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     LiTabsComponent,
     LiTabxDirective,
     liTimelineDirectives,
+    DemoA11yCardComponent,
   ],
 )
 class TimelinePageComponent {
   TimelinePageComponent(this.i18n);
 
   final DemoI18nService i18n;
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="list" / "listitem"', 'o contêiner é uma lista; itens e datas são itens dela.',
+        'the container is a list; items and dates are its items.'),
+    DemoA11yItem('alt=""', 'o ícone em imagem é decorativo, a menos que iconImageAlt seja informado.',
+        'the image icon is decorative unless iconImageAlt is set.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('iconImageAlt', 'texto alternativo quando a imagem traz informação.', 'alternative text when the image carries information.'),
+  ];
 
   bool get _isPt => i18n.isPortuguese;
   Messages get t => i18n.t;

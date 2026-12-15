@@ -254,6 +254,48 @@
             <li-highlight [code]="automationHooksSnippet" language="dart"></li-highlight>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Árvore (Tree View)"
+                patternEn="Tree View"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/treeview/"
+                notePt="O li-treeview-select (seletor em lista suspensa) ainda não recebeu o teclado do padrão de árvore."
+                noteEn="li-treeview-select (dropdown picker) has not received the tree keyboard support yet."
+                [aria]="a11yAria"
+                [keyboard]="a11yKeyboard"
+                [options]="a11yOptions"
+                [showLocaleSwitch]="false">
+
+              <li-treeview #a11yTree [data]="a11yTreeData"
+                  [ariaLabel]="i18n.isPortuguese ? 'Secretarias' : 'Departments'"></li-treeview>
+              <p a11y-state>aria-selected="true": <code>{{ a11ySelectedCount }}</code></p>
+            </demo-a11y-card>
+
+            <demo-a11y-card class="d-block mt-3"
+                patternPt="li-treeview-select: combobox que abre uma árvore"
+                patternEn="li-treeview-select: combobox that opens a tree"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/treeview/"
+                [notePt]="a11ySelectNotePt"
+                [noteEn]="a11ySelectNoteEn"
+                [aria]="a11ySelectAria"
+                [keyboard]="a11ySelectKeyboard"
+                [options]="a11ySelectOptions"
+                [locale]="a11yLocale"
+                (localeChange)="a11yLocale = $event">
+              <li-treeview-select #a11ySelect [data]="staticDropdownNodes"
+                  [locale]="a11yLocale"
+                  [multiple]="true"
+                  [closeOnSelect]="false"
+                  [(ngModel)]="a11ySelectValues">
+              </li-treeview-select>
+              <p a11y-state class="mb-0 mt-2">
+                aria-expanded: <code>{{ a11ySelect.isPopupOpen }}</code> ·
+                {{ a11yLocale == 'en' ? 'selected' : 'selecionados' }}: <code>{{ a11ySelectValues.length }}</code>
+              </p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

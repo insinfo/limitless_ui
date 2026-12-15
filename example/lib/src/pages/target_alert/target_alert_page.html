@@ -115,3 +115,18 @@
     </p>
   </div>
 </div>
+
+<div class="mb-3">
+  <demo-a11y-card patternPt="Alerta sobre a área que falhou" patternEn="Alert over the failed area"
+      apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/alert/"
+      notePt="Os textos visíveis do painel vêm da aplicação; o seletor de idioma não se aplica."
+      noteEn="The visible panel texts come from the app; the language switch does not apply."
+      [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions" [showLocaleSwitch]="false">
+    <div #a11yArea class="border rounded p-3 position-relative" style="min-height: 180px">
+      <button class="btn btn-light btn-sm me-2" type="button">Item 1</button>
+      <button class="btn btn-light btn-sm" type="button">Item 2</button>
+    </div>
+    <button class="btn btn-danger btn-sm mt-2" type="button" (click)="showA11yAlert()">Simular falha</button>
+    <p a11y-state><code>{{ a11yState }}</code></p>
+  </demo-a11y-card>
+</div>

@@ -3,6 +3,7 @@ import 'dart:html' as html;
 
 import 'package:ngdart/angular.dart';
 
+import '../../core/li_locale.dart';
 import 'carousel_caption_component.dart';
 import 'carousel_item_component.dart';
 
@@ -116,11 +117,41 @@ class LiCarouselComponent implements AfterContentInit, OnDestroy {
   @Input()
   int initialIndex = 0;
 
+  /// Accessible name of the "previous" control. Blank uses the text of
+  /// [locale] (`Slide anterior` / `Previous slide`).
   @Input()
-  String previousLabel = 'Previous';
+  String previousLabel = '';
 
+  /// Accessible name of the "next" control. Blank uses the text of [locale]
+  /// (`Próximo slide` / `Next slide`).
   @Input()
-  String nextLabel = 'Next';
+  String nextLabel = '';
+
+  /// Language of the texts written for screen readers: English when it
+  /// starts with `en`, Brazilian Portuguese otherwise.
+  @Input()
+  set locale(String value) {
+    _locale = value;
+    _syncSlideLabels();
+  }
+
+  String get locale => _locale;
+
+  /// Accessible name of the carousel region. Blank uses `Carrossel` /
+  /// `Carousel`; prefer a name that says what the slides are about.
+  @Input()
+  String ariaLabel = '';
+
+  /// Shows the pause/play button while [autoPlay] is on (WCAG 2.2.2: moving
+  /// content that starts by itself needs a way to stop it).
+  @Input()
+  bool showRotationControl = true;
+
+  /// Leaves [autoPlay] paused when the user asked the system to reduce
+  /// motion (`prefers-reduced-motion: reduce`); the rotation control still
+  /// starts it.
+  @Input()
+  bool respectReducedMotion = true;
 
   /// Adds row semantics to the inner wrapper for multi-item slides.
   @Input()
@@ -168,6 +199,69 @@ class LiCarouselComponent implements AfterContentInit, OnDestroy {
   @HostBinding('attr.tabindex')
   String? get hostTabIndex => keyboardEnabled ? '0' : null;
 
+  @HostBinding('attr.role')
+  String get hostRole => 'region';
+
+  @HostBinding('attr.aria-roledescription')
+  String get hostRoleDescription => _texts.carousel;
+
+  @HostBinding('attr.aria-label')
+  String get hostAriaLabel {
+    final own = ariaLabel.trim();
+    if (own.isNotEmpty) {
+      return own;
+    }
+    final word = _texts.carousel;
+    return word.substring(0, 1).toUpperCase() + word.substring(1);
+  }
+
+  LiA11yTexts get _texts => LiA11yTexts.of(_locale);
+
+  /// [previousLabel] when set, otherwise the text of [locale].
+  String get resolvedPreviousLabel {
+    final own = previousLabel.trim();
+    if (own.isNotEmpty) {
+      return own;
+    }
+    return _texts.isEnglish ? 'Previous slide' : 'Slide anterior';
+  }
+
+  /// [nextLabel] when set, otherwise the text of [locale].
+  String get resolvedNextLabel {
+    final own = nextLabel.trim();
+    if (own.isNotEmpty) {
+      return own;
+    }
+    return _texts.isEnglish ? 'Next slide' : 'Próximo slide';
+  }
+
+  /// Whether the pause/play button is rendered.
+  bool get hasRotationControl =>
+      autoPlay && showRotationControl && canNavigate;
+
+  /// Whether the rotation is stopped by the user, by focus inside the
+  /// carousel or by the reduced-motion preference.
+  bool get rotationPaused => _rotationPaused;
+
+  /// `aria-pressed` of the pause button: `true` while the rotation is
+  /// stopped.
+  String get rotationPressed => _rotationPaused ? 'true' : 'false';
+
+  /// Name of the rotation button (`Pausar` / `Pause`); its pressed state
+  /// tells whether the rotation is stopped.
+  String get rotationLabel => _texts.pause;
+
+  /// Icon of the rotation button: pause while rotating, play when stopped.
+  String get rotationIconClass => _rotationPaused ? 'ph-play' : 'ph-pause';
+
+  /// `off` while the slides rotate by themselves, so each automatic change
+  /// is not announced; `polite` otherwise, so a change the user asked for is.
+  String get liveMode => _isRotating ? 'off' : 'polite';
+
+  bool get _isRotating => autoPlay && canNavigate && !_rotationPaused;
+
+  String _locale = 'pt_BR';
+  bool _rotationPaused = false;
   int _activeIndex = 0;
   Timer? _autoPlayTimer;
   Timer? _transitionTimer;
@@ -189,8 +283,54 @@ class LiCarouselComponent implements AfterContentInit, OnDestroy {
 
   @override
   void ngAfterContentInit() {
+    if (respectReducedMotion && _prefersReducedMotion) {
+      _rotationPaused = true;
+    }
     _syncInitialState();
     _startAutoPlayIfNeeded();
+  }
+
+  static bool get _prefersReducedMotion {
+    try {
+      return html.window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Pauses or resumes the automatic rotation (the pause/play button).
+  void toggleRotation() {
+    setRotationPaused(!_rotationPaused);
+  }
+
+  /// Stops ([paused] `true`) or restarts the automatic rotation.
+  void setRotationPaused(bool paused) {
+    if (_rotationPaused == paused) {
+      return;
+    }
+    _rotationPaused = paused;
+    if (paused) {
+      _cancelAutoPlay();
+    } else {
+      _startAutoPlayIfNeeded();
+    }
+    _changeDetectorRef.markForCheck();
+  }
+
+  /// APG: rotation stops when keyboard focus enters the carousel, and only
+  /// the rotation control starts it again.
+  @HostListener('focusin', ['\$event'])
+  void onFocusIn(html.Event event) {
+    if (!autoPlay || _rotationPaused) {
+      return;
+    }
+    final target = event.target;
+    if (target is html.Element && target.classes.contains('li-carousel-rotation')) {
+      // The button itself toggles on click; pausing on its focus would make
+      // a mouse click pause and resume in the same gesture.
+      return;
+    }
+    setRotationPaused(true);
   }
 
   void previous() {
@@ -221,6 +361,16 @@ class LiCarouselComponent implements AfterContentInit, OnDestroy {
     }
 
     return 'Slide ${index + 1}';
+  }
+
+  void _syncSlideLabels() {
+    final total = items.length;
+    for (var index = 0; index < total; index++) {
+      items[index].setSlideLabel(
+        _texts.slideOf(index + 1, total),
+        _texts.slide,
+      );
+    }
   }
 
   @HostListener('mouseenter')
@@ -258,6 +408,18 @@ class LiCarouselComponent implements AfterContentInit, OnDestroy {
     if (event.key == 'ArrowRight') {
       event.preventDefault();
       next();
+      return;
+    }
+
+    if (event.key == 'Home') {
+      event.preventDefault();
+      goTo(0);
+      return;
+    }
+
+    if (event.key == 'End') {
+      event.preventDefault();
+      goTo(items.length - 1);
     }
   }
 
@@ -312,6 +474,7 @@ class LiCarouselComponent implements AfterContentInit, OnDestroy {
     for (var index = 0; index < items.length; index++) {
       items[index].setState(active: index == _activeIndex);
     }
+    _syncSlideLabels();
 
     _changeDetectorRef.markForCheck();
   }
@@ -395,7 +558,7 @@ class LiCarouselComponent implements AfterContentInit, OnDestroy {
   }
 
   void _startAutoPlayIfNeeded() {
-    if (!autoPlay || items.length <= 1 || _hoverPaused) {
+    if (!autoPlay || items.length <= 1 || _hoverPaused || _rotationPaused) {
       return;
     }
 

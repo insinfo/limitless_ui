@@ -8,6 +8,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     coreDirectives,
     DemoPageBreadcrumbComponent,
     formDirectives,
+    DemoA11yCardComponent,
     LiHighlightComponent,
     LiRatingComponent,
     LiTabsComponent,
@@ -18,6 +19,53 @@ class RatingPageComponent {
   RatingPageComponent(this.i18n);
 
   final DemoI18nService i18n;
+
+  String a11yLocale = 'pt_BR';
+  num a11yScore = 3;
+
+  /// `aria-valuetext` atual do exemplo de acessibilidade.
+  String get a11yValueText => a11yLocale.toLowerCase().startsWith('en')
+      ? '$a11yScore of 5 stars'
+      : '$a11yScore de 5 estrelas';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem(
+        'role="slider"',
+        'A avaliação inteira é um slider com aria-valuenow, aria-valuemin e aria-valuemax.',
+        'The whole rating is a slider with aria-valuenow, aria-valuemin and aria-valuemax.'),
+    DemoA11yItem(
+        'aria-valuetext',
+        '"3 de 5 estrelas" / "3 of 5 stars".',
+        '"3 de 5 estrelas" / "3 of 5 stars".'),
+    DemoA11yItem(
+        'aria-hidden="true"',
+        'As estrelas (botões internos) ficam fora da árvore e do Tab.',
+        'The stars (inner buttons) stay out of the tree and of the Tab order.'),
+    DemoA11yItem(
+        ':focus-visible',
+        'Anel de foco do tema no lugar do outline removido.',
+        'Theme focus ring in place of the removed outline.'),
+  ];
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey(
+        '← / → / ↓ / ↑',
+        'Diminui / aumenta uma estrela.',
+        'Decreases / increases one star.'),
+    DemoA11yKey(
+        'Home / End',
+        'Zero / máximo.',
+        'Zero / maximum.'),
+  ];
+  static const List<DemoA11yItem> a11yOpts = <DemoA11yItem>[
+    DemoA11yItem(
+        'locale',
+        'Idioma dos textos de leitor de tela (pt_BR por padrão; en usa inglês).',
+        'Language of the screen reader texts (pt_BR by default; en uses English).'),
+    DemoA11yItem(
+        'ariaLabel',
+        'Nome da avaliação; vazio usa "Avaliação" / "Rating".',
+        'Name of the rating; empty uses "Avaliação" / "Rating".'),
+  ];
   Messages get t => i18n.t;
   bool get _isPt => i18n.isPortuguese;
 

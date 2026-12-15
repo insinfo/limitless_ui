@@ -361,6 +361,51 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Campo de texto com mensagens ligadas" patternEn="Text field with linked messages"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/"
+                [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOpts"
+                [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+              <li-input #a11yInput id="a11y-name" [locale]="a11yLocale"
+                  [label]="i18n.isPortuguese ? 'Nome completo' : 'Full name'"
+                  [helperText]="i18n.isPortuguese ? 'Como no documento' : 'As in the ID document'"
+                  [invalidFeedbackText]="i18n.isPortuguese ? 'Informe o nome' : 'Enter the name'"
+                  [validFeedbackText]="i18n.isPortuguese ? 'Tudo certo' : 'Looks good'"
+                  [required]="true" describedBy="a11y-name-extra" [(ngModel)]="a11yName"></li-input>
+              <p id="a11y-name-extra" class="fs-sm text-muted mb-3">
+                {{ i18n.isPortuguese ? 'Texto externo ligado por describedBy.' : 'External text linked through describedBy.' }}
+              </p>
+              <li-input type="password" [passwordToggle]="true" [locale]="a11yLocale"
+                  [label]="i18n.isPortuguese ? 'Senha' : 'Password'" [(ngModel)]="a11yPassword"></li-input>
+              <li-token-field class="d-block mt-3" [locale]="a11yLocale"
+                  [ariaLabel]="i18n.isPortuguese ? 'Processos' : 'Cases'" [(ngModel)]="a11yTokens"></li-token-field>
+              <p a11y-state class="mb-0">aria-describedby: <code>{{ a11yDescribedBy }}</code> ·
+                aria-invalid: <code>{{ a11yInvalidState }}</code></p>
+            </demo-a11y-card>
+      <demo-a11y-card class="d-block mt-3" patternPt="Texto editável (campo)" patternEn="Editable text (textbox)"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/"
+          notePt="Diretiva liEditableText; ela não tem textos próprios, por isso não há seletor de idioma."
+          noteEn="liEditableText directive; it has no texts of its own, so there is no language switch."
+          [aria]="a11yEditAria" [keyboard]="a11yEditKeys" [options]="a11yEditOptions" [showLocaleSwitch]="false">
+        <label class="form-label" id="a11y-editable-label">{{ a11yIsPt ? 'Nome do favorito' : 'Favorite name' }}</label>
+        <div class="form-control" [liEditableText]="true" [liEditableTextMaxLength]="20"
+            [liEditableTextCancelOnEscape]="true" [attr.aria-labelledby]="'a11y-editable-label'"
+            (liEditableTextSubmit)="a11yEditableLog = 'submit: ' + $event"
+            (liEditableTextCancel)="a11yEditableLog = 'cancel'">Relatório mensal</div>
+        <p a11y-state><code>{{ a11yEditableLog }}</code></p>
+      </demo-a11y-card>
+      <demo-a11y-card class="d-block mt-3" patternPt="Campo só de dígitos" patternEn="Digits-only field"
+          apgUrl="https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html"
+          [aria]="a11yNumAria" [keyboard]="a11yNumKeys" [options]="a11yNumOptions" [showLocaleSwitch]="false">
+        <label class="form-label" for="a11y-digits">CPF ({{ a11yIsPt ? 'só dígitos' : 'digits only' }})</label>
+        <input id="a11y-digits" class="form-control" type="text" [liOnlyNumber]="true"
+            [(ngModel)]="a11yDigits" name="a11yDigits">
+        <p a11y-state>value: <code>{{ a11yDigits }}</code></p>
+      </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

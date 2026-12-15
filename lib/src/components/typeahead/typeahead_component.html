@@ -11,6 +11,9 @@
       [attr.autocomplete]="autocomplete"
       role="combobox"
       aria-haspopup="listbox"
+      [attr.aria-autocomplete]="'list'"
+      [attr.aria-label]="resolvedAriaLabel"
+      [attr.aria-describedby]="resolvedDescribedBy"
       [attr.aria-expanded]="popupOpen.toString()"
       [attr.aria-controls]="popupOpen ? popupId : null"
       [attr.aria-activedescendant]="activeDescendantId"
@@ -29,7 +32,7 @@
       role="listbox"
       (mousedown)="preventPopupBlur($event)">
     <div #resultsList class="li-typeahead__results">
-      <div *ngIf="hasStatusRow" class="li-typeahead__status">
+      <div *ngIf="hasStatusRow" class="li-typeahead__status" aria-hidden="true">
         <span *ngIf="loading" class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
         <span>{{ statusText }}</span>
       </div>
@@ -37,6 +40,7 @@
       <button
           *ngFor="let item of visibleItems; let idx = index"
           type="button"
+          tabindex="-1"
           class="dropdown-item li-typeahead__item"
           role="option"
           [attr.id]="optionId(idx)"
@@ -58,5 +62,8 @@
     </div>
   </div>
 
-  <div *ngIf="showValidationFeedback" class="invalid-feedback d-block" [attr.data-label]="'li_ta_feedback'">{{ effectiveValidationErrorText }}</div>
+  <div class="visually-hidden" role="status" aria-live="polite"
+      [attr.data-label]="'li_ta_live'">{{ liveStatusText }}</div>
+
+  <div *ngIf="showValidationFeedback" [attr.id]="errorTextId" class="invalid-feedback d-block" [attr.data-label]="'li_ta_feedback'">{{ effectiveValidationErrorText }}</div>
 </div>

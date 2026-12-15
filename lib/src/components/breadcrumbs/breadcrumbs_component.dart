@@ -1,5 +1,7 @@
 import 'package:ngdart/angular.dart';
 
+import '../../core/li_locale.dart';
+
 const liBreadcrumbDirectives = <Object>[
   LiBreadcrumbComponent,
   LiBreadcrumbItemDirective,
@@ -63,8 +65,21 @@ class LiBreadcrumbItemDirective {
   encapsulation: ViewEncapsulation.none,
 )
 class LiBreadcrumbComponent {
+  /// Language of the texts written for screen readers: English when it
+  /// starts with `en`, Brazilian Portuguese otherwise.
+  @Input()
+  String locale = 'pt_BR';
+
+  /// Name of the `nav` landmark. Blank uses the text of [locale]
+  /// (`Trilha de navegação` / `Breadcrumb`).
   @Input('aria-label')
-  String ariaLabel = 'Breadcrumb';
+  String ariaLabel = '';
+
+  /// [ariaLabel] when set, otherwise the text of [locale].
+  String get resolvedAriaLabel {
+    final own = ariaLabel.trim();
+    return own.isNotEmpty ? own : LiA11yTexts.of(locale).breadcrumb;
+  }
 
   @Input()
   String divider = 'default';

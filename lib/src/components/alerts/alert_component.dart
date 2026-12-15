@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:ngdart/angular.dart';
 
+import '../../core/li_locale.dart';
+
 /// Public directives used by the alerts component.
 const liAlertDirectives = <Object>[
   LiAlertComponent,
@@ -79,13 +81,37 @@ class LiAlertComponent implements OnDestroy {
   @Input()
   bool closeButtonWhite = false;
 
-  /// Optional ARIA role override.
+  /// ARIA role of the alert. Empty (the default) derives it from [variant]:
+  /// `alert` (assertive) for `danger` and `warning`, `status` (polite) for
+  /// the others. Any value set by the application wins, `none` included.
   @Input()
-  String role = 'alert';
+  String role = '';
 
-  /// Accessible label for the dismiss button.
+  /// Accessible label for the dismiss button. Empty (the default) uses the
+  /// text of [locale] ("Close" / "Fechar").
   @Input()
-  String closeButtonAriaLabel = 'Close';
+  String closeButtonAriaLabel = '';
+
+  /// Language of the texts written for screen readers; `en*` selects
+  /// English, anything else Brazilian Portuguese.
+  @Input()
+  String locale = 'pt_BR';
+
+  /// The role rendered on the alert, see [role].
+  String get resolvedRole {
+    final custom = role.trim();
+    if (custom.isNotEmpty) {
+      return custom;
+    }
+    final current = normalizedVariant;
+    return current == 'danger' || current == 'warning' ? 'alert' : 'status';
+  }
+
+  /// The label of the dismiss button, see [closeButtonAriaLabel].
+  String get resolvedCloseButtonAriaLabel {
+    final custom = closeButtonAriaLabel.trim();
+    return custom.isNotEmpty ? custom : LiA11yTexts.of(locale).close;
+  }
 
   @Output()
   Stream<bool> get visibleChange => _visibleChangeController.stream;

@@ -13,6 +13,7 @@ import '../../directives/li_form_directive.dart';
 import '../../validation/li_rule.dart';
 import '../../validation/li_validated_field.dart';
 import '../../core/outside_click.dart';
+import '../../core/aria.dart';
 
 enum TimePickerDialMode { hour, minute }
 
@@ -87,7 +88,11 @@ class LiTimePickerComponent
   LiTimePickerComponent(
     this._changeDetectorRef, [
     @Optional() this._formDirective,
-  ]);
+  ]) : _baseId = 'li-time-picker-${_nextId++}';
+
+  static int _nextId = 0;
+
+  final String _baseId;
 
   final ChangeDetectorRef _changeDetectorRef;
   final LiFormDirective? _formDirective;
@@ -147,8 +152,19 @@ class LiTimePickerComponent
   @Input()
   String feedbackClass = '';
 
+  /// Extra ids appended to the `aria-describedby` of the field, after the
+  /// error message and the helper text the component renders itself.
   @Input()
   String describedBy = '';
+
+  /// Id of the native text field (or of the custom trigger), so a `<label
+  /// for>` outside the component can name it. Empty uses a generated id.
+  @Input()
+  String inputId = '';
+
+  /// Accessible name of the field when there is no visible `<label>`.
+  @Input()
+  String ariaLabel = '';
 
   /// Supported values: `default`, `overlay`, `addon`, `hidden`.
   @Input()
@@ -251,8 +267,57 @@ class LiTimePickerComponent
 
   bool get hasHelperText => helperText.trim().isNotEmpty;
 
-  String? get resolvedDescribedBy =>
-      describedBy.trim().isEmpty ? null : describedBy.trim();
+  /// Id of the native field or custom trigger.
+  String get resolvedInputId =>
+      inputId.trim().isEmpty ? '$_baseId-input' : inputId.trim();
+
+  /// Id of the error message under the field.
+  String get errorFeedbackId => '$resolvedInputId-invalid-feedback';
+
+  /// Id of the [helperText] under the field.
+  String get helperTextId => '$resolvedInputId-helper';
+
+  /// Id of the dialog, referenced by `aria-controls`.
+  String get panelId => '$_baseId-panel';
+
+  /// Id of the dialog title, which names the dialog.
+  String get titleId => '$_baseId-title';
+
+  String? get resolvedAriaLabel =>
+      ariaLabel.trim().isEmpty ? null : ariaLabel.trim();
+
+  /// The `aria-describedby` of the field: the messages on screen right now,
+  /// then [describedBy]. `null` when there is none.
+  String? get resolvedDescribedBy => liJoinDescribedBy(<String>[
+        if (showErrorFeedback) errorFeedbackId,
+        if (hasHelperText) helperTextId,
+        describedBy,
+      ]);
+
+  /// Name of the hour spin button.
+  String get hourAriaLabel => _isEnglishLocale ? 'Hours' : 'Horas';
+
+  /// Name of the minute spin button.
+  String get minuteAriaLabel => _isEnglishLocale ? 'Minutes' : 'Minutos';
+
+  /// Name of the AM/PM group.
+  String get meridiemAriaLabel => _isEnglishLocale ? 'Period' : 'Período';
+
+  /// `aria-valuenow` of the hour spin button.
+  String get hourValueNow =>
+      (use24Hour ? draftHour24 : displayHour12).toString();
+
+  /// `aria-valuemin` of the hour spin button.
+  String get hourValueMin => use24Hour ? '0' : '1';
+
+  /// `aria-valuemax` of the hour spin button.
+  String get hourValueMax => use24Hour ? '23' : '12';
+
+  /// `aria-valuetext` of the hour spin button; adds AM/PM on the 12-hour
+  /// clock.
+  String get hourValueText => use24Hour
+      ? displayHourText
+      : '$displayHourText ${isPm ? pmLabel : amLabel}';
 
   String? get resolvedName => name;
 
@@ -477,6 +542,7 @@ class LiTimePickerComponent
     }
 
     _open();
+    _focusHourLater();
   }
 
   void open() {
@@ -498,6 +564,94 @@ class LiTimePickerComponent
         event.key == ' ') {
       event.preventDefault();
       toggleOpen();
+      return;
+    }
+
+    if (event.key == 'ArrowDown' && !isOpen) {
+      event.preventDefault();
+      toggleOpen();
+      return;
+    }
+
+    if (event.key == 'Escape' && isOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  }
+
+  /// Escape closes the dialog without reaching other Escape handlers (such
+  /// as an enclosing modal); Tab stays inside the dialog.
+  void handlePanelKeydown(html.Event event) {
+    if (event is! html.KeyboardEvent || !isOpen) {
+      return;
+    }
+
+    if (event.key == 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      return;
+    }
+
+    if (event.key == 'Tab') {
+      final panel = panelElement;
+      if (panel == null) return;
+      final tabbables = liTabbableElements(panel);
+      if (tabbables.isEmpty) {
+        event.preventDefault();
+        return;
+      }
+      final active = html.document.activeElement;
+      final index = active == null ? -1 : tabbables.indexOf(active);
+      if (event.shiftKey && index <= 0) {
+        event.preventDefault();
+        (tabbables.last as html.HtmlElement).focus();
+      } else if (!event.shiftKey &&
+          (index == -1 || index == tabbables.length - 1)) {
+        event.preventDefault();
+        (tabbables.first as html.HtmlElement).focus();
+      }
+    }
+  }
+
+  void _focusHourLater() {
+    Timer.run(() {
+      if (!isOpen) return;
+      hourInputElement?.focus();
+    });
+  }
+
+  /// Gives the focus back to the field when it was inside the dialog.
+  void _restoreFocusToTrigger() {
+    final panel = panelElement;
+    final active = html.document.activeElement;
+    if (panel == null || active == null || !panel.contains(active)) {
+      return;
+    }
+    final trigger = triggerElement;
+    if (trigger == null) return;
+    final target = trigger.hasAttribute('data-li-form-focus-target')
+        ? trigger
+        : trigger.querySelector('[data-li-form-focus-target]');
+    if (target is html.HtmlElement) {
+      target.focus();
+    }
+  }
+
+  void _stepHour(int delta) {
+    if (use24Hour) {
+      draftHour24 = (draftHour24 + delta) % 24;
+    } else {
+      _setHourFrom12Hour((displayHour12 - 1 + delta) % 12 + 1);
+    }
+  }
+
+  void _setHourBound(bool max) {
+    if (use24Hour) {
+      draftHour24 = max ? 23 : 0;
+    } else {
+      _setHourFrom12Hour(max ? 12 : 1);
     }
   }
 
@@ -622,7 +776,57 @@ class LiTimePickerComponent
       _isEditingHour = false;
       _isEditingMinute = false;
       _markForCheck();
+      return;
     }
+
+    // Spin button keyboard (APG): arrows step by one, PageUp/PageDown by
+    // five minutes or three hours, Home/End go to the limits.
+    int? delta;
+    var bound = 0;
+    switch (event.key) {
+      case 'ArrowUp':
+        delta = 1;
+        break;
+      case 'ArrowDown':
+        delta = -1;
+        break;
+      case 'PageUp':
+        delta = isHourField ? 3 : 5;
+        break;
+      case 'PageDown':
+        delta = isHourField ? -3 : -5;
+        break;
+      case 'Home':
+        bound = -1;
+        break;
+      case 'End':
+        bound = 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    if (isHourField) {
+      if (delta != null) {
+        _stepHour(delta);
+      } else {
+        _setHourBound(bound > 0);
+      }
+    } else {
+      if (delta != null) {
+        draftMinute = (draftMinute + delta) % 60;
+      } else {
+        draftMinute = bound > 0 ? 59 : 0;
+      }
+    }
+    _syncInputTexts();
+    final input = isHourField ? hourInputElement : minuteInputElement;
+    if (input != null) {
+      input.value = isHourField ? displayHourText : displayMinuteText;
+      _selectAllText(input);
+    }
+    _markForCheck();
   }
 
   void setMeridiem(bool pm) {
@@ -726,6 +930,7 @@ class LiTimePickerComponent
 
     if (isOpen) {
       _markTouched();
+      _restoreFocusToTrigger();
     }
     _unbindDocumentListeners();
     _stopClockDrag();
@@ -864,7 +1069,7 @@ class LiTimePickerComponent
     });
 
     _documentKeySubscription ??= html.document.onKeyDown.listen((event) {
-      if (isOpen && event.key == 'Escape') {
+      if (isOpen && event.key == 'Escape' && !event.defaultPrevented) {
         event.preventDefault();
         close();
       }

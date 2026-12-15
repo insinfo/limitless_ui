@@ -1,9 +1,10 @@
 <div class="li-tag-filter" [attr.data-label]="'li_tf'" [attr.data-value]="selectedDataValue">
-    <button #dropdownButton type="button" [class]="resolvedButtonClass" role="combobox"
-        aria-haspopup="listbox" [attr.aria-expanded]="dropdownOpen.toString()" [attr.aria-controls]="listboxId"
+    <button #dropdownButton type="button" [class]="resolvedButtonClass" [attr.role]="'combobox'"
+        [attr.aria-haspopup]="'listbox'" [attr.aria-expanded]="dropdownOpen.toString()" [attr.aria-controls]="listboxId"
+        [attr.aria-describedby]="hasSelection && !isDisabled ? hintId : null"
         [attr.name]="resolvedName"
         [attr.data-label]="'li_tf_toggle'"
-        [disabled]="isDisabled" (click)="toggleDropdown()">
+        [disabled]="isDisabled" (click)="toggleDropdown()" (keydown)="onTriggerKeydown($event)">
         <span *ngIf="!hasSelection" class="li-tag-filter__placeholder">{{ resolvedPlaceholder }}</span>
 
         <span *ngIf="hasSelection" class="li-tag-filter__selection" [class.li-tag-filter__selection--wrapped]="wrapSelectedBadges">
@@ -12,9 +13,10 @@
                 [attr.data-value]="optionDataValue(option)"
                 [liCssStyle]="option.badgeStyle">
                 <span class="li-tag-filter__selection-label">{{ option.label }}</span>
-                <span *ngIf="showInlineRemove && !isDisabled" class="li-tag-filter__remove" role="button"
+                <span *ngIf="showInlineRemove && !isDisabled" class="li-tag-filter__remove"
                     [attr.data-label]="'li_tf_inline_remove'"
-                    [attr.aria-label]="resolvedClearButtonLabel" (click)="removeSelection(option, $event)">
+                    [attr.aria-hidden]="'true'"
+                    [attr.title]="removeLabel(option)" (click)="removeSelection(option, $event)">
                     <i class="ph ph-x"></i>
                 </span>
             </span>
@@ -22,51 +24,69 @@
 
         <span *ngIf="showClearButton && hasSelection && !isDisabled" class="dropdown-clear"
             [attr.data-label]="'li_tf_clear'"
-            [attr.aria-label]="resolvedClearButtonLabel" role="button" (click)="clearSelectionFromUi($event)">
+            [attr.aria-hidden]="'true'"
+            [attr.title]="resolvedClearButtonLabel" (click)="clearSelectionFromUi($event)">
             <i class="ph ph-x"></i>
         </span>
     </button>
+    <span class="visually-hidden" [attr.id]="hintId">{{ resolvedKeyboardHint }}</span>
 
-    <div #dropdownContainer class="dropdown-menu li-tag-filter__panel" [class.li-tag-filter__panel--open]="dropdownOpen" [attr.data-label]="'li_tf_panel'">
+    <div #dropdownContainer class="dropdown-menu li-tag-filter__panel" [class.li-tag-filter__panel--open]="dropdownOpen" [attr.data-label]="'li_tf_panel'"
+        (keydown)="onPanelKeydown($event)">
         <div class="li-tag-filter__toolbar" *ngIf="searchable || showReloadButton">
             <button *ngIf="showReloadButton" type="button" class="btn btn-light btn-sm btn-icon rounded-pill"
                 [attr.data-label]="'li_tf_reload'"
-                [attr.title]="resolvedReloadButtonLabel" (click)="requestReload($event)">
-                <i class="ph ph-arrows-clockwise"></i>
+                [attr.title]="resolvedReloadButtonLabel"
+                [attr.aria-label]="resolvedReloadButtonLabel" (click)="requestReload($event)">
+                <i class="ph ph-arrows-clockwise" [attr.aria-hidden]="'true'"></i>
             </button>
 
             <div *ngIf="searchable" class="form-control-feedback form-control-feedback-start li-tag-filter__search">
                 <input #searchInput type="text" [class]="resolvedSearchInputClass" [placeholder]="resolvedSearchPlaceholder"
                     [attr.data-label]="'li_tf_input_search'"
+                    [attr.aria-label]="resolvedSearchAriaLabel"
+                    [attr.aria-controls]="listboxId"
+                    [attr.aria-activedescendant]="activeDescendantId"
+                    [attr.autocomplete]="'off'"
                     (input)="onSearchInput($event.target.value)">
-                <div class="form-control-feedback-icon">
+                <div class="form-control-feedback-icon" [attr.aria-hidden]="'true'">
                     <i class="ph ph-magnifying-glass"></i>
                 </div>
             </div>
         </div>
 
-        <div class="li-tag-filter__list" [attr.id]="listboxId" [attr.data-label]="'li_tf_options'" role="listbox" aria-multiselectable="true">
+        <div class="li-tag-filter__list" [attr.id]="listboxId" [attr.data-label]="'li_tf_options'" [attr.role]="'listbox'"
+            [attr.aria-multiselectable]="'true'"
+            [attr.aria-label]="resolvedPlaceholder"
+            [attr.tabindex]="searchable ? null : '0'"
+            [attr.aria-activedescendant]="searchable ? null : activeDescendantId">
             <button type="button" *ngFor="let option of options; let index = index" class="dropdown-item li-tag-filter__option"
-                [attr.id]="optionId(index)" role="option" [hidden]="!option.visible"
+                [class.li-tag-filter__option--active]="index == activeIndex"
+                [attr.id]="optionId(index)" [attr.role]="'option'" [hidden]="!option.visible"
+                [attr.tabindex]="'-1'"
                 [attr.data-label]="'li_tf_option_' + index.toString()"
                 [attr.data-value]="optionDataValue(option)"
                 [attr.aria-selected]="option.selected.toString()" [disabled]="option.disabled"
+                [attr.aria-disabled]="option.disabled ? 'true' : null"
                 (click)="toggleOptionFromUi(option, $event)">
-                <i class="ph ph-check li-tag-filter__check" [class.opacity-0]="!option.selected"></i>
-                <span class="li-tag-filter__swatch" [liCssStyle]="option.swatchStyle"></span>
+                <i class="ph ph-check li-tag-filter__check" [class.opacity-0]="!option.selected" [attr.aria-hidden]="'true'"></i>
+                <span class="li-tag-filter__swatch" [liCssStyle]="option.swatchStyle" [attr.aria-hidden]="'true'"></span>
                 <span class="badge rounded-pill li-tag-filter__option-badge" [liCssStyle]="option.badgeStyle">
                     {{ option.label }}
                 </span>
             </button>
 
-            <div *ngIf="visibleOptionCount == 0" class="dropdown-item-text text-muted li-tag-filter__empty" [attr.data-label]="'li_tf_empty'">
+            <div *ngIf="visibleOptionCount == 0" class="dropdown-item-text text-muted li-tag-filter__empty" [attr.data-label]="'li_tf_empty'"
+                [attr.aria-hidden]="'true'">
                 {{ resolvedEmptyText }}
             </div>
         </div>
 
+        <div class="visually-hidden" [attr.role]="'status'" [attr.aria-live]="'polite'" [attr.data-label]="'li_tf_status'">{{ statusMessage }}</div>
+
         <div *ngIf="showFooterClearAction && hasSelection" class="li-tag-filter__footer">
             <button type="button" class="btn btn-light btn-sm" [attr.data-label]="'li_tf_footer_clear'" (click)="clearSelectionFromUi($event)">
-                <i class="ph ph-broom me-2"></i>{{ resolvedClearButtonLabel }}
+                <i class="ph ph-broom me-2" [attr.aria-hidden]="'true'"></i>{{ resolvedClearButtonLabel }}
             </button>
         </div>
     </div>

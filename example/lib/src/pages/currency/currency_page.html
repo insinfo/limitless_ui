@@ -111,6 +111,25 @@
             <li-highlight [code]="apiSnippet" language="html"></li-highlight>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Campo de texto (textbox)" patternEn="Text field (textbox)"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/"
+                [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOpts"
+                [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+              <li-currency-input #a11yCurrency [locale]="a11yLocale"
+                  [ariaLabel]="i18n.isPortuguese ? 'Valor da causa' : 'Claim amount'"
+                  [helperText]="i18n.isPortuguese ? 'Em reais' : 'In reais'"
+                  [errorText]="i18n.isPortuguese ? 'Informe o valor' : 'Enter the amount'"
+                  [invalid]="a11yInvalid" [(ngModel)]="a11yAmount"></li-currency-input>
+              <button type="button" class="btn btn-light btn-sm mt-2" (click)="a11yInvalid = !a11yInvalid">
+                {{ i18n.isPortuguese ? 'Alternar erro' : 'Toggle error' }}
+              </button>
+              <p a11y-state class="mb-0">aria-describedby: <code>{{ a11yDescribedBy }}</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

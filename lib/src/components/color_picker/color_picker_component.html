@@ -4,14 +4,16 @@
         <button #triggerElement type="button" class="btn btn-light sp-replacer" [class.sp-active]="isOpen"
             [class.sp-disabled]="isDisabled" [class.is-invalid]="effectiveInvalid" [class.is-valid]="effectiveValid"
             [disabled]="isDisabled" [attr.title]="triggerTitle" [attr.aria-label]="resolvedTitleText"
+            [attr.aria-haspopup]="'dialog'" [attr.aria-expanded]="isOpen ? 'true' : 'false'"
+            [attr.aria-controls]="panelId"
             [attr.name]="resolvedName"
             [attr.aria-describedby]="resolvedDescribedBy" [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
             [attr.data-invalid]="effectiveInvalid ? 'true' : null" [attr.data-label]="'li_cp_trigger'" [attr.data-value]="value" (click)="toggleOpen()">
-            <span class="sp-preview" [attr.data-label]="'li_cp_preview'">
+            <span class="sp-preview" [attr.data-label]="'li_cp_preview'" [attr.aria-hidden]="'true'">
                 <span class="sp-preview-inner" [class.sp-clear-display]="isCommittedEmpty"
                     [liCssStyle]="triggerSwatchStyle"></span>
             </span>
-            <span class="sp-dd"></span>
+            <span class="sp-dd" [attr.aria-hidden]="'true'"></span>
             <span class="visually-hidden">{{ triggerTitle }}</span>
         </button>
         <div *ngIf="showErrorFeedback" [class]="resolvedFeedbackClass">{{ errorText }}</div>
@@ -27,7 +29,8 @@
         [class.sp-container--mobile-sheet]="usesMobileSheet" (click)="onPanelClick($event)"
         [attr.data-label]="'li_cp_panel'"
         [attr.data-value]="draftValueText"
-        [attr.role]="usesMobilePresentation ? 'dialog' : null"
+        [id]="panelId" [attr.role]="'dialog'" [attr.aria-label]="panelAriaLabel"
+        [attr.aria-hidden]="(isOpen || flat) ? null : 'true'"
         [attr.aria-modal]="usesMobilePresentation ? 'true' : null">
         <div class="sp-palette-container">
             <div *ngIf="hasPaletteContent" class="sp-palette sp-thumb sp-cf" [attr.data-label]="'li_cp_palette'">
@@ -36,6 +39,9 @@
                         [attr.title]="swatch.colorText" [attr.data-color]="swatch.colorText"
                         [attr.data-label]="'li_cp_swatch'"
                         [attr.data-value]="swatch.colorText"
+                        [attr.role]="'button'" [attr.tabindex]="'0'" [attr.aria-label]="swatch.colorText"
+                        [attr.aria-pressed]="swatch.active ? 'true' : 'false'"
+                        (keydown)="onSwatchKeydown($event, swatch.colorText)"
                         (click)="onPaletteSelect(swatch.colorText)">
                         <span class="sp-thumb-inner" [liCssStyle]="swatch.swatchStyle"></span>
                     </span>
@@ -46,6 +52,9 @@
                         [attr.title]="swatch.colorText" [attr.data-color]="swatch.colorText"
                         [attr.data-label]="'li_cp_sel_swatch'"
                         [attr.data-value]="swatch.colorText"
+                        [attr.role]="'button'" [attr.tabindex]="'0'" [attr.aria-label]="swatch.colorText"
+                        [attr.aria-pressed]="swatch.active ? 'true' : 'false'"
+                        (keydown)="onSwatchKeydown($event, swatch.colorText)"
                         (click)="onPaletteSelect(swatch.colorText)">
                         <span class="sp-thumb-inner" [liCssStyle]="swatch.swatchStyle"></span>
                     </span>
@@ -65,6 +74,9 @@
 
                 <div *ngIf="canShowEditor" class="sp-top-inner">
                     <div #colorAreaElement class="sp-color" [liCssStyle]="colorAreaStyle" [attr.data-label]="'li_cp_area'"
+                        [attr.role]="'slider'" [attr.tabindex]="'0'" [attr.aria-label]="colorAreaLabel"
+                        [attr.aria-valuemin]="'0'" [attr.aria-valuemax]="'100'" [attr.aria-valuenow]="saturationValueNow.toString()"
+                        [attr.aria-valuetext]="colorAreaValueText" (keydown)="onColorAreaKeydown($event)"
                         (mousedown)="onColorMouseDown($event)" (touchstart)="onColorTouchStart($event)">
                         <div class="sp-sat">
                             <div class="sp-val">
@@ -73,9 +85,15 @@
                         </div>
                     </div>
 
-                    <div *ngIf="allowEmpty" class="sp-clear sp-clear-display" [attr.title]="clearText" [attr.data-label]="'li_cp_clear'" (click)="clear()"></div>
+                    <div *ngIf="allowEmpty" class="sp-clear sp-clear-display" [attr.title]="clearText" [attr.data-label]="'li_cp_clear'"
+                        [attr.role]="'button'" [attr.tabindex]="'0'" [attr.aria-label]="clearText"
+                        (keydown)="onClearKeydown($event)" (click)="clear()"></div>
 
                     <div #hueElement class="sp-hue" [attr.data-label]="'li_cp_hue'"
+                        [attr.role]="'slider'" [attr.tabindex]="'0'" [attr.aria-label]="hueLabel"
+                        [attr.aria-orientation]="'vertical'" [attr.aria-valuemin]="'0'" [attr.aria-valuemax]="'359'"
+                        [attr.aria-valuenow]="hueValueNow.toString()" [attr.aria-valuetext]="hueValueText"
+                        (keydown)="onHueKeydown($event)"
                         (mousedown)="onHueMouseDown($event)"
                         (touchstart)="onHueTouchStart($event)">
                         <div class="sp-slider" [class.sp-hidden]="isDraftEmpty" [liCssStyle]="hueSliderStyle" [attr.data-label]="'li_cp_hue_slider'"></div>
@@ -84,6 +102,10 @@
 
                 <div *ngIf="showAlpha && canShowEditor" #alphaElement class="sp-alpha"
                     [attr.data-label]="'li_cp_alpha'"
+                    [attr.role]="'slider'" [attr.tabindex]="'0'" [attr.aria-label]="alphaLabel"
+                    [attr.aria-valuemin]="'0'" [attr.aria-valuemax]="'100'"
+                    [attr.aria-valuenow]="alphaValueNow.toString()" [attr.aria-valuetext]="alphaValueText"
+                    (keydown)="onAlphaKeydown($event)"
                     (mousedown)="onAlphaMouseDown($event)" (touchstart)="onAlphaTouchStart($event)">
                     <div class="sp-alpha-inner" [liCssStyle]="alphaGradientStyle">
                         <div class="sp-alpha-handle" [class.sp-hidden]="isDraftEmpty" [liCssStyle]="alphaHandleStyle" [attr.data-label]="'li_cp_alpha_handle'"></div>
@@ -93,7 +115,7 @@
 
             <div *ngIf="showInput && canShowEditor" class="sp-input-container sp-cf">
                 <input type="text" [class]="resolvedInputClass" [value]="manualInputValue"
-                    [attr.data-label]="'li_cp_input'"
+                    [attr.data-label]="'li_cp_input'" [attr.aria-label]="inputAriaLabel"
                     [attr.name]="resolvedName"
                     [placeholder]="effectivePlaceholder" (input)="onTextInput($event.target.value)"
                     (keydown)="onTextInputKeyDown($event)">
@@ -101,10 +123,10 @@
 
             <div *ngIf="showInitial && hasInitialColor && canShowEditor" class="sp-initial sp-thumb sp-cf">
                 <div class="sp-palette-row sp-palette-row-initial">
-                    <button type="button" [class]="currentThumbClass" [attr.title]="currentThumbTitle" [attr.data-label]="'li_cp_current'" [attr.data-value]="draftValueText">
+                    <button type="button" [class]="currentThumbClass" [attr.title]="currentThumbTitle" [attr.aria-label]="currentThumbTitle" [attr.data-label]="'li_cp_current'" [attr.data-value]="draftValueText">
                         <span class="sp-thumb-inner" [liCssStyle]="currentThumbStyle"></span>
                     </button>
-                    <button type="button" [class]="initialThumbClass" [attr.title]="initialThumbTitle"
+                    <button type="button" [class]="initialThumbClass" [attr.title]="initialThumbTitle" [attr.aria-label]="initialThumbTitle"
                         [attr.data-label]="'li_cp_initial'"
                         [attr.data-value]="initialThumbTitle"
                         (click)="restoreInitial()">

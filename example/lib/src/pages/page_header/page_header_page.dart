@@ -14,6 +14,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     LiHighlightComponent,
     LiTabsComponent,
     LiTabxDirective,
+    DemoA11yCardComponent,
   ],
 )
 class PageHeaderPageComponent {
@@ -50,6 +51,30 @@ class PageHeaderPageComponent {
 </li-pg-header>''';
 
   final DemoI18nService i18n;
+
+  /// Idioma dos textos de leitor de tela do exemplo de acessibilidade.
+  String a11yLocale = 'pt_BR';
+
+  static const List<LiPageHeaderBreadcrumbItem> a11yItems = <LiPageHeaderBreadcrumbItem>[
+    LiPageHeaderBreadcrumbItem(label: 'Protocolo', href: '#/page-header'),
+    LiPageHeaderBreadcrumbItem(label: 'Incluir Processo', active: true),
+  ];
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('nav[aria-label]', 'trilha "Trilha de navegação" / "Breadcrumb".', 'trail "Trilha de navegação" / "Breadcrumb".'),
+    DemoA11yItem('a[aria-label]', 'link de início só com ícone: "Início" / "Home"; o ícone tem aria-hidden.',
+        'icon-only home link: "Início" / "Home"; the icon has aria-hidden.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[
+    DemoA11yKey('Tab', 'Percorre os links da trilha e as ações.', 'Goes through the trail links and the actions.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'idioma dos textos de leitor de tela (pt_BR padrão; en*).', 'language of the screen reader texts (pt_BR default; en*).'),
+    DemoA11yItem('breadcrumbAriaLabel, homeAriaLabel', 'vazios usam o texto do locale; o valor da aplicação vence.',
+        'blank uses the locale text; the application value wins.'),
+  ];
 
   bool get isPt => i18n.isPortuguese;
 

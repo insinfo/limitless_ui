@@ -1059,6 +1059,21 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Tabela ordenável" patternEn="Sortable table"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/"
+                [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOpts"
+                [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+              <li-datatable [dataTableFilter]="a11yFilter" [data]="a11yData" [settings]="a11ySettings"
+                  [searchInFields]="a11ySearchFields" [locale]="a11yLocale"
+                  (dataRequest)="onA11yDataRequest($event)">
+              </li-datatable>
+              <p a11y-state class="mb-0">aria-sort (Nome): <code>{{ a11ySortState }}</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

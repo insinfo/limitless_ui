@@ -7,6 +7,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   templateUrl: 'file_upload_page.html',
   styleUrls: ['file_upload_page.css'],
   directives: [
+    DemoA11yCardComponent,
     coreDirectives,
     DemoPageBreadcrumbComponent,
     formDirectives,
@@ -20,6 +21,33 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   ],
 )
 class FileUploadPageComponent {
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="status" aria-live="polite"', 'Arquivos adicionados, recusados, removidos e substituídos são anunciados numa região viva.', 'Added, rejected, removed and replaced files are announced in a live region.'),
+    DemoA11yItem('aria-describedby', 'Erros por arquivo, erro geral e texto de ajuda ligados ao campo.', 'Per-file errors, the general error and the helper text linked to the field.'),
+    DemoA11yItem('role="button" / role="group"', 'A área de soltar é botão enquanto vazia; com arquivos listados vira grupo nomeado, para não aninhar botões.', 'The drop area is a button while empty; with files listed it becomes a named group, so buttons are not nested.'),
+    DemoA11yItem('aria-disabled', 'Estado desabilitado exposto na área de soltar.', 'Disabled state exposed on the drop area.'),
+    DemoA11yItem('aria-label', 'Botões só de ícone (visualizar, remover, anterior, próximo) têm nome.', 'Icon-only buttons (preview, remove, previous, next) have a name.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey('Tab', 'Vai para a área de soltar e para os botões de cada arquivo.', 'Moves to the drop area and to the buttons of each file.'),
+    DemoA11yKey('Enter / Espaço', 'Na área de soltar: abre o seletor de arquivos.', 'On the drop area: opens the file picker.'),
+    DemoA11yKey('Esc', 'Fecha a visualização do arquivo.', 'Closes the file preview.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'Idioma dos textos lidos pelo leitor de tela (pt_BR padrão, en).', 'Language of the texts read by screen readers (pt_BR default, en).'),
+    DemoA11yItem('helperText / errorText / describedBy', 'Textos ligados ao campo pelo aria-describedby.', 'Texts linked to the field through aria-describedby.'),
+  ];
+
+  /// Idioma do exemplo do card de acessibilidade.
+  String a11yLocale = 'pt_BR';
+
+  bool get a11yIsPt => i18n.isPortuguese;
+  List<html.File> a11yFiles = <html.File>[];
+  static const List<String> a11yAllowedTypes = <String>['image/png', 'application/pdf'];
+
+
   FileUploadPageComponent(this.i18n);
 
   final DemoI18nService i18n;

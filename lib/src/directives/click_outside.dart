@@ -5,9 +5,16 @@ import 'dart:html';
 import 'package:ngdart/angular.dart';
 import '../core/outside_click.dart';
 
+/// Emits `liClickOutside` when the pointer clicks outside the host element.
 ///
-/// uma diretiva angular para detectar cliques fora de um objeto
-/// baseada em https://javascript.plainenglish.io/creating-an-angular-directive-to-detect-clicking-outside-an-object-afd6c07212ef
+/// Based on
+/// https://javascript.plainenglish.io/creating-an-angular-directive-to-detect-clicking-outside-an-object-afd6c07212ef
+///
+/// Accessibility limitation: only pointer clicks are detected. Leaving the
+/// host with the keyboard (Tab moving the focus out, or Escape) emits
+/// nothing, so a popup closed only by this directive stays open for keyboard
+/// users. Components that close on "outside" must also listen to `focusout`
+/// (checking `relatedTarget` against the host) and to Escape.
 ///
 @Directive(selector: '[liClickOutside]')
 class LiClickOutsideDirective implements OnDestroy, OnInit {

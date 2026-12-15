@@ -7,6 +7,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   directives: [
     coreDirectives,
     formDirectives,
+    DemoA11yCardComponent,
     DemoPageBreadcrumbComponent,
     LiHighlightComponent,
     LiSliderComponent,
@@ -18,6 +19,61 @@ class SliderPageComponent {
   SliderPageComponent(this.i18n);
 
   final DemoI18nService i18n;
+
+  String a11yLocale = 'pt_BR';
+  num a11yVolume = 40;
+  List<num> a11yPrice = <num>[20, 70];
+
+  /// Limites que cada handle do range expõe (APG multi-thumb).
+  String get a11yRangeState =>
+      '[0..${a11yPrice[1]}] / [${a11yPrice[0]}..100]';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem(
+        'role="slider"',
+        'Cada handle é um slider com aria-valuenow numérico, aria-valuemin e aria-valuemax.',
+        'Each handle is a slider with numeric aria-valuenow, aria-valuemin and aria-valuemax.'),
+    DemoA11yItem(
+        'aria-valuemax / aria-valuemin (range)',
+        'O handle mínimo vai até o valor do máximo e vice-versa (APG multi-thumb), descontada a margem.',
+        'The lower handle goes up to the value of the upper one and vice versa (APG multi-thumb), minus the margin.'),
+    DemoA11yItem(
+        'aria-orientation="vertical"',
+        'No slider vertical.',
+        'On the vertical slider.'),
+    DemoA11yItem(
+        'aria-disabled="true"',
+        'No handle desabilitado, que também sai do Tab.',
+        'On the disabled handle, which also leaves the Tab order.'),
+    DemoA11yItem(
+        '24 × 24 px',
+        'Área de toque do handle ampliada sem mudar o desenho (WCAG 2.5.8).',
+        'Handle hit area enlarged without changing the drawing (WCAG 2.5.8).'),
+  ];
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey(
+        '← / → / ↓ / ↑',
+        'Diminui / aumenta um passo.',
+        'Decreases / increases one step.'),
+    DemoA11yKey(
+        'Page Down / Page Up',
+        'Passo maior.',
+        'Bigger step.'),
+    DemoA11yKey(
+        'Home / End',
+        'Mínimo / máximo.',
+        'Minimum / maximum.'),
+  ];
+  static const List<DemoA11yItem> a11yOpts = <DemoA11yItem>[
+    DemoA11yItem(
+        'locale',
+        'Idioma dos textos de leitor de tela (pt_BR por padrão; en usa inglês).',
+        'Language of the screen reader texts (pt_BR by default; en uses English).'),
+    DemoA11yItem(
+        'ariaLabel',
+        'Nome do slider; vazio usa "Controle deslizante" / "Slider". No range, os handles ficam "<nome> mínimo/máximo".',
+        'Name of the slider; empty uses "Controle deslizante" / "Slider". In a range, the handles become "Minimum/Maximum <name>".'),
+  ];
 
   Messages get t => i18n.t;
   bool get _isPt => i18n.isPortuguese;

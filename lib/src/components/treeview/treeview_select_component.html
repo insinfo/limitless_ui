@@ -16,8 +16,9 @@
             [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
             [attr.data-invalid]="effectiveInvalid ? 'true' : null"
             [attr.data-label]="'li_ts_toggle'"
-            role="combobox"
-            aria-haspopup="tree"
+            [attr.role]="'combobox'"
+            [attr.aria-haspopup]="'tree'"
+            (keydown)="onTriggerKeydown($event)"
             (click)="toggleDropdown()"
             (focus)="handleFocus()">
             <span class="treeview-dropdown-select__value"
@@ -52,9 +53,8 @@
 
             <span *ngIf="showClearButton && hasSelection && !isDisabled"
                 class="treeview-dropdown-select__clear"
-                role="button"
-                tabindex="0"
-                [attr.aria-label]="resolvedClearButtonLabel"
+                [attr.aria-hidden]="'true'"
+                [attr.title]="resolvedClearButtonLabel"
                 [attr.data-label]="'li_ts_clear'"
                 (click)="clearSelection($event)">
                 <i class="ph ph-x"></i>
@@ -75,8 +75,9 @@
         [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
         [attr.data-invalid]="effectiveInvalid ? 'true' : null"
         [attr.data-label]="'li_ts_toggle'"
-        role="combobox"
-        aria-haspopup="tree"
+        [attr.role]="'combobox'"
+        [attr.aria-haspopup]="'tree'"
+        (keydown)="onTriggerKeydown($event)"
         (click)="toggleDropdown()"
         (focus)="handleFocus()">
         <span class="treeview-dropdown-select__value"
@@ -111,9 +112,8 @@
 
         <span *ngIf="showClearButton && hasSelection && !isDisabled"
             class="treeview-dropdown-select__clear"
-            role="button"
-            tabindex="0"
-            [attr.aria-label]="resolvedClearButtonLabel"
+            [attr.aria-hidden]="'true'"
+            [attr.title]="resolvedClearButtonLabel"
             [attr.data-label]="'li_ts_clear'"
             (click)="clearSelection($event)">
             <i class="ph ph-x"></i>
@@ -146,7 +146,7 @@
                         [attr.data-label]="'li_ts_search'"
                         (input)="handleSearchInput(searchInput.value)">
                     <div class="form-control-feedback-icon">
-                        <i class="ph-magnifying-glass"></i>
+                        <i class="ph-magnifying-glass" [attr.aria-hidden]="'true'"></i>
                     </div>
                 </div>
                 <button *ngIf="showSearchExpandToggle"
@@ -157,26 +157,29 @@
                     [attr.data-label]="'li_ts_all'"
                     [disabled]="togglingAll"
                     (click)="toggleAllNodes()">
-                    <i [class]="resolvedExpandToggleIconClass"></i>
+                    <i [class]="resolvedExpandToggleIconClass" [attr.aria-hidden]="'true'"></i>
                 </button>
             </div>
         </div>
 
         <div #scrollContainer class="treeview-dropdown-select__scroll">
-            <div *ngIf="loadingRootNodes" class="treeview-dropdown-select__status">
-                <i class="ph-spinner spinner me-2"></i>{{ resolvedLoadingLabel }}
+            <div *ngIf="loadingRootNodes" class="treeview-dropdown-select__status" [attr.role]="'status'">
+                <i class="ph-spinner spinner me-2" [attr.aria-hidden]="'true'"></i>{{ resolvedLoadingLabel }}
             </div>
 
-            <div *ngIf="isEmptyStateVisible" class="treeview-dropdown-select__status">
+            <div *ngIf="isEmptyStateVisible" class="treeview-dropdown-select__status" [attr.role]="'status'">
                 {{ resolvedEmptyLabel }}
             </div>
 
-            <ul *ngIf="visibleRootNodes.isNotEmpty" [attr.id]="listboxId" class="treeview-dropdown-select__tree" role="tree">
+            <ul *ngIf="visibleRootNodes.isNotEmpty" [attr.id]="listboxId" class="treeview-dropdown-select__tree" [attr.role]="'tree'"
+                [attr.aria-multiselectable]="multiple ? 'true' : null">
                 <template #recursiveList let-nodes>
                     <li *ngFor="let node of nodes"
                         [hidden]="!node.treeViewNodeFilter"
                         class="treeview-dropdown-select__node"
-                        role="treeitem"
+                        [attr.role]="'treeitem'"
+                        [attr.aria-level]="nodeAriaLevel(node)"
+                        [attr.aria-selected]="nodeAriaSelected(node)"
                         [attr.data-label]="'li_ts_node'"
                         [attr.aria-expanded]="node.canExpand ? (!node.treeViewNodeIsCollapse).toString() : null">
                         <div class="treeview-dropdown-select__row"
@@ -187,9 +190,13 @@
                                 class="treeview-dropdown-select__expander"
                                 [class.is-placeholder]="!node.canExpand"
                                 [attr.data-label]="'li_ts_expander'"
+                                [attr.aria-label]="node.canExpand ? expanderLabel(node) : null"
+                                [attr.tabindex]="node.canExpand ? null : '-1'"
+                                [attr.aria-hidden]="node.canExpand ? null : 'true'"
                                 (click)="toggleNode(node)">
-                                <i *ngIf="node.treeViewNodeIsLoadingChildren" class="ph-spinner spinner"></i>
+                                <i *ngIf="node.treeViewNodeIsLoadingChildren" class="ph-spinner spinner" [attr.aria-hidden]="'true'"></i>
                                 <i *ngIf="!node.treeViewNodeIsLoadingChildren && node.canExpand"
+                                    [attr.aria-hidden]="'true'"
                                     class="ph"
                                     [class.ph-caret-right]="node.treeViewNodeIsCollapse"
                                     [class.ph-caret-down]="!node.treeViewNodeIsCollapse"></i>
@@ -199,9 +206,12 @@
                                 class="treeview-dropdown-select__checkbox"
                                 [class.is-selected]="isNodeSelected(node)"
                                 [attr.data-label]="'li_ts_checkbox'"
+                                [attr.role]="'checkbox'"
+                                [attr.aria-checked]="isNodeSelected(node).toString()"
+                                [attr.aria-label]="checkboxLabel(node)"
                                 [disabled]="!isSelectable(node)"
                                 (click)="selectNode(node)">
-                                <i class="ph"
+                                <i [attr.aria-hidden]="'true'" class="ph"
                                     [class.ph-square]="!isNodeSelected(node)"
                                     [class.ph-check-square]="isNodeSelected(node)"></i>
                             </button>
@@ -218,7 +228,7 @@
                                 </span>
                                 <span *ngIf="nodeTemplate == null">
                                     <span class="treeview-dropdown-select__label-content">
-                                        <i *ngIf="hasNodeIcon(node)" [attr.class]="nodeIconClass(node)"></i>
+                                        <i *ngIf="hasNodeIcon(node)" [attr.class]="nodeIconClass(node)" [attr.aria-hidden]="'true'"></i>
                                         <span [style.color]="node.color">{{ resolvedNodeLabel(node) }}</span>
                                     </span>
                                 </span>

@@ -4,10 +4,11 @@
     [attr.data-value]="rate.toString()"
     role="slider"
     [attr.name]="resolvedName"
-    [attr.aria-label]="ariaLabel"
+    [attr.aria-label]="resolvedAriaLabel"
     aria-valuemin="0"
     [attr.aria-valuemax]="max.toString()"
     [attr.aria-valuenow]="rate.toString()"
+    [attr.aria-valuetext]="ariaValueText"
     [attr.aria-disabled]="disabled ? 'true' : null"
     [attr.aria-readonly]="readonly ? 'true' : null"
     [attr.tabindex]="disabled ? '-1' : '0'"
@@ -22,7 +23,7 @@
       tabindex="-1"
       [attr.data-label]="'li_rate_star_' + (index + 1).toString()"
       [attr.data-value]="(index + 1).toString()"
-      [attr.aria-label]="'Rate ' + (index + 1).toString()"
+      [attr.aria-hidden]="'true'"
       (mouseenter)="preview(index + 1)"
       (click)="select(index + 1)">
     <span class="li-rating__star-shell">★</span>

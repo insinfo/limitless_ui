@@ -13,6 +13,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     LiTabxDirective,
     LiDropdownMenuComponent,
     liOffcanvasDirectives,
+    DemoA11yCardComponent,
   ],
 )
 class OffcanvasPageComponent {
@@ -90,6 +91,36 @@ ref.close();''';
 }''';
 
   final DemoI18nService i18n;
+
+  /// Idioma dos textos de leitor de tela do exemplo de acessibilidade.
+  String a11yLocale = 'pt_BR';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="dialog"', 'no painel, com aria-modal="true" quando há backdrop.',
+        'on the panel, with aria-modal="true" when there is a backdrop.'),
+    DemoA11yItem('aria-labelledby', 'aponta para o título padrão (h5.offcanvas-title com id gerado) ou para ariaLabelledBy.',
+        'points to the default title (h5.offcanvas-title with a generated id) or to ariaLabelledBy.'),
+    DemoA11yItem('aria-label', 'no botão fechar: "Fechar" / "Close" conforme o locale.',
+        'on the close button: "Fechar" / "Close" following the locale.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[
+    DemoA11yKey('Tab / Shift+Tab', 'Com backdrop, circulam só dentro do painel (armadilha de foco).',
+        'With a backdrop, they cycle only inside the panel (focus trap).'),
+    DemoA11yKey('Esc', 'Fecha o painel do topo — não o fecha se um modal aberto de dentro dele tratou a tecla.',
+        'Closes the topmost panel — not when a modal opened from inside it handled the key.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'idioma dos textos de leitor de tela (pt_BR padrão; en*).',
+        'language of the screen reader texts (pt_BR default; en*).'),
+    DemoA11yItem('closeButtonAriaLabel', 'nome do botão fechar; vazio usa o texto do locale.',
+        'name of the close button; blank uses the locale text.'),
+    DemoA11yItem('ariaLabelledBy', 'id do título quando o cabeçalho é projetado ([liOffcanvasHeader]).',
+        'id of the title when the header is projected ([liOffcanvasHeader]).'),
+    DemoA11yItem('trapFocus', 'true (padrão): prende o Tab no painel enquanto ele tem backdrop.',
+        'true (default): keeps Tab inside the panel while it has a backdrop.'),
+  ];
   final LiOffcanvasService offcanvasService;
   Messages get t => i18n.t;
   bool get _isPt => i18n.isPortuguese;

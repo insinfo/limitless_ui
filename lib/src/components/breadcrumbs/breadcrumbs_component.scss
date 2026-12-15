@@ -37,3 +37,13 @@
   margin-bottom: 0;
   flex-wrap: wrap;
 }
+
+/* The theme draws the divider as `::before` of each item after the first.
+   `liBreadcrumbItem` sits on the link itself, so that generated text is
+   inside the <a> and screen readers read it as part of the link name
+   ("/ Docs"). The `/ ""` alternative text keeps the glyph on screen and
+   removes it from the accessibility tree; browsers without the syntax drop
+   this declaration and keep the theme's. */
+.li-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
+  content: var(--breadcrumb-divider, "/") / "";
+}

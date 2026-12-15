@@ -14,7 +14,9 @@
         [attr.data-li-form-focus-target]="'true'"
         [class]="resolvedDropzoneClass"
         [attr.tabindex]="disabled ? '-1' : '0'"
-        [attr.role]="dropzoneClickOpensPicker ? 'button' : null"
+        [attr.role]="dropzoneRole"
+        [attr.aria-label]="dropzoneAriaLabel"
+        [attr.aria-disabled]="disabled ? 'true' : null"
         [attr.aria-describedby]="resolvedDescribedBy"
         [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
         [attr.data-invalid]="effectiveInvalid ? 'true' : null"
@@ -48,7 +50,7 @@
                 [attr.title]="removeLabel"
                 (click)="requestRemove(i)"
                 [attr.aria-label]="removePreviewAriaLabel + ': ' + item.file.name">
-              <i class="ph-x"></i>
+              <i class="ph-x" [attr.aria-hidden]="'true'"></i>
             </button>
           </li>
         </ul>
@@ -91,7 +93,7 @@
                   [disabled]="disabled"
                   [attr.aria-label]="zoomPreviewAriaLabel + ': ' + item.file.name"
                   (click)="requestPreview(item)">
-                <i class="ph-magnifying-glass-plus"></i>
+                <i class="ph-magnifying-glass-plus" [attr.aria-hidden]="'true'"></i>
               </button>
               <button
                   *ngIf="showRemoveButton"
@@ -100,7 +102,7 @@
                   [disabled]="disabled"
                   [attr.aria-label]="removePreviewAriaLabel + ': ' + item.file.name"
                   (click)="requestRemove(i)">
-                <i class="ph-x"></i>
+                <i class="ph-x" [attr.aria-hidden]="'true'"></i>
               </button>
             </div>
           </div>
@@ -128,7 +130,7 @@
                     [attr.aria-label]="zoomPreviewAriaLabel + ': ' + item.file.name"
                     [attr.title]="previewLabel"
                     (click)="requestPreview(item)">
-                  <i class="ph-magnifying-glass-plus"></i>
+                  <i class="ph-magnifying-glass-plus" [attr.aria-hidden]="'true'"></i>
                 </button>
                 <button
                     *ngIf="showsPreviewButton(item) && isLimitlessPreviewMode"
@@ -138,7 +140,7 @@
                     [attr.aria-label]="zoomPreviewAriaLabel + ': ' + item.file.name"
                     [attr.title]="previewLabel"
                     (click)="requestPreview(item)">
-                  <i class="ph-magnifying-glass-plus"></i>
+                  <i class="ph-magnifying-glass-plus" [attr.aria-hidden]="'true'"></i>
                 </button>
                 <button
                     *ngIf="showRemoveButton"
@@ -148,7 +150,7 @@
                     [attr.aria-label]="removePreviewAriaLabel + ': ' + item.file.name"
                     [attr.title]="removeLabel"
                     (click)="requestRemove(i)">
-                  <i class="ph-x"></i>
+                  <i class="ph-x" [attr.aria-hidden]="'true'"></i>
                 </button>
               </div>
             </div>
@@ -165,7 +167,7 @@
         {{ previewStatusText }}
       </div>
 
-      <div *ngIf="hasFileErrors" class="kv-fileinput-error file-error-message">
+      <div *ngIf="hasFileErrors" [attr.id]="fileErrorsId" class="kv-fileinput-error file-error-message">
         <ul>
           <li *ngFor="let item of previewItems">
             <span *ngIf="item.hasError">{{ item.file.name }}: {{ item.errorText }}</span>
@@ -217,13 +219,14 @@
           *ngIf="showCaption"
           readonly
           class="file-caption-name form-control kv-fileinput-caption"
+          [attr.aria-label]="selectedFilesTitle"
           [attr.name]="resolvedName"
           [placeholder]="captionPlaceholder"
           [value]="captionValue"
           [attr.title]="captionValue">
 
       <span *ngIf="showCaption" class="file-caption-icon">
-        <i class="bi-file-earmark-arrow-up"></i>
+        <i class="bi-file-earmark-arrow-up" [attr.aria-hidden]="'true'"></i>
       </span>
 
       <button
@@ -233,7 +236,7 @@
           [disabled]="disabled"
           [attr.title]="resolvedClearLabel"
           (click)="requestClear()">
-        <i class="ph-x fs-base me-2"></i>
+        <i class="ph-x fs-base me-2" [attr.aria-hidden]="'true'"></i>
         <span class="hidden-xs">{{ resolvedClearLabel }}</span>
       </button>
 
@@ -269,8 +272,10 @@
     </div>
   </div>
 
-  <div *ngIf="showErrorFeedback" [class]="resolvedFeedbackClass">{{ effectiveErrorText }}</div>
-  <div *ngIf="hasHelperText" class="form-text mt-2">{{ helperText }}</div>
+  <div *ngIf="showErrorFeedback" [attr.id]="errorFeedbackId" [class]="resolvedFeedbackClass">{{ effectiveErrorText }}</div>
+  <div *ngIf="hasHelperText" [attr.id]="helperTextId" class="form-text mt-2">{{ helperText }}</div>
+  <div class="visually-hidden" [attr.role]="'status'" [attr.aria-live]="'polite'" [attr.aria-atomic]="'true'"
+      [attr.data-label]="'li_file_upload_live'">{{ liveAnnouncement }}</div>
 
   <li-modal
       #previewModal
@@ -304,61 +309,68 @@
               type="button"
               class="btn btn-light btn-icon btn-sm btn-kv-rotate"
               [attr.title]="rotatePreviewLabel"
+              [attr.aria-label]="rotatePreviewLabel"
               (click)="rotatePreviewClockwise()">
-            <i class="ph-arrow-clockwise"></i>
+            <i class="ph-arrow-clockwise" [attr.aria-hidden]="'true'"></i>
           </button>
           <button
               *ngIf="enablePreviewZoom && canZoomActivePreview"
               type="button"
               class="btn btn-light btn-icon btn-sm li-file-upload__zoom-in"
               [attr.title]="zoomInLabel"
+              [attr.aria-label]="zoomInLabel"
               (click)="zoomInPreview()">
-            <i class="ph-magnifying-glass-plus"></i>
+            <i class="ph-magnifying-glass-plus" [attr.aria-hidden]="'true'"></i>
           </button>
           <button
               *ngIf="enablePreviewZoom && canZoomActivePreview"
               type="button"
               class="btn btn-light btn-icon btn-sm li-file-upload__zoom-out"
               [attr.title]="zoomOutLabel"
+              [attr.aria-label]="zoomOutLabel"
               (click)="zoomOutPreview()">
-            <i class="ph-magnifying-glass-minus"></i>
+            <i class="ph-magnifying-glass-minus" [attr.aria-hidden]="'true'"></i>
           </button>
           <button
               *ngIf="enablePreviewZoom && canZoomActivePreview"
               type="button"
               class="btn btn-light btn-icon btn-sm li-file-upload__zoom-reset"
               [attr.title]="resetZoomLabel"
+              [attr.aria-label]="resetZoomLabel"
               (click)="resetPreviewZoom()">
-            <i class="ph-arrows-clockwise"></i>
+            <i class="ph-arrows-clockwise" [attr.aria-hidden]="'true'"></i>
           </button>
           <button
               type="button"
               class="btn btn-light btn-icon btn-sm btn-kv-fullscreen"
               [class.active]="isPreviewFullscreen"
               [attr.title]="fullscreenPreviewLabel"
+              [attr.aria-label]="fullscreenPreviewLabel"
               [attr.aria-pressed]="isPreviewFullscreen ? 'true' : 'false'"
               [attr.data-toggle]="'button'"
               [attr.autocomplete]="'off'"
               (click)="togglePreviewFullscreen()">
-            <i [class]="isPreviewFullscreen ? 'ph-corners-in' : 'ph-corners-out'"></i>
+            <i [class]="isPreviewFullscreen ? 'ph-corners-in' : 'ph-corners-out'" [attr.aria-hidden]="'true'"></i>
           </button>
           <button
               type="button"
               class="btn btn-light btn-icon btn-sm btn-kv-borderless"
               [class.active]="isPreviewBorderless"
               [attr.title]="borderlessPreviewLabel"
+              [attr.aria-label]="borderlessPreviewLabel"
               [attr.aria-pressed]="isPreviewBorderless ? 'true' : 'false'"
               [attr.data-toggle]="'button'"
               [attr.autocomplete]="'off'"
               (click)="togglePreviewBorderless()">
-            <i class="ph-frame-corners"></i>
+            <i class="ph-frame-corners" [attr.aria-hidden]="'true'"></i>
           </button>
           <button
               type="button"
               class="btn btn-light btn-icon btn-sm btn-kv-close"
               [attr.title]="closePreviewLabel"
+              [attr.aria-label]="closePreviewLabel"
               (click)="closePreview()">
-            <i class="ph-x"></i>
+            <i class="ph-x" [attr.aria-hidden]="'true'"></i>
           </button>
         </div>
       </div>
@@ -395,10 +407,10 @@
         </div>
 
         <button type="button" class="btn btn-default btn-outline-secondary btn-navigate btn-kv-prev" [attr.title]="resolvedPreviousFileTitle" style="display: none;">
-          <i class="ph-arrow-left"></i>
+          <i class="ph-arrow-left" [attr.aria-hidden]="'true'"></i>
         </button>
         <button type="button" class="btn btn-default btn-outline-secondary btn-navigate btn-kv-next" [attr.title]="resolvedNextFileTitle" style="display: none;">
-          <i class="ph-arrow-right"></i>
+          <i class="ph-arrow-right" [attr.aria-hidden]="'true'"></i>
         </button>
         <div class="kv-zoom-description" style="display: none;"></div>
       </div>

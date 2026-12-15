@@ -23,6 +23,7 @@
   content: "\eddb" !important;
 }
 
-:host > .content > .body:focus {
+/* Only a mouse focus hides the ring; keyboard focus keeps it visible. */
+:host > .content > .body:focus:not(:focus-visible) {
   outline: none;
 }

@@ -12,6 +12,8 @@ import '../../directives/li_form_directive.dart';
 import '../../validation/li_rule.dart';
 import '../../validation/li_validated_field.dart';
 import '../../core/outside_click.dart';
+import '../../core/aria.dart';
+import 'li_calendar_a11y.dart';
 
 enum DatePickerViewMode { day, month, year }
 
@@ -93,9 +95,13 @@ class LiDatePickerComponent
   LiDatePickerComponent(
     this._changeDetectorRef, [
     @Optional() this._formDirective,
-  ]) {
+  ]) : _baseId = 'li-date-picker-${_nextId++}' {
     _refreshCalendar();
   }
+
+  static int _nextId = 0;
+
+  final String _baseId;
 
   static const List<String> _weekdayLabelsPt = <String>[
     'Dom',
@@ -234,8 +240,19 @@ class LiDatePickerComponent
   @Input()
   String feedbackClass = '';
 
+  /// Extra ids appended to the `aria-describedby` of the field, after the
+  /// error message and the helper text the component renders itself.
   @Input()
   String describedBy = '';
+
+  /// Id of the native text field (or of the custom trigger), so a `<label
+  /// for>` outside the component can name it. Empty uses a generated id.
+  @Input()
+  String inputId = '';
+
+  /// Accessible name of the field when there is no visible `<label>`.
+  @Input()
+  String ariaLabel = '';
 
   /// Controls how the trigger icon is rendered.
   ///
@@ -330,8 +347,88 @@ class LiDatePickerComponent
 
   bool get hasHelperText => helperText.trim().isNotEmpty;
 
-  String? get resolvedDescribedBy =>
-      describedBy.trim().isEmpty ? null : describedBy.trim();
+  /// Id of the native field or custom trigger.
+  String get resolvedInputId =>
+      inputId.trim().isEmpty ? '$_baseId-input' : inputId.trim();
+
+  /// Id of the error message under the field.
+  String get errorFeedbackId => '$resolvedInputId-invalid-feedback';
+
+  /// Id of the [helperText] under the field.
+  String get helperTextId => '$resolvedInputId-helper';
+
+  /// Id of the calendar dialog, referenced by `aria-controls`.
+  String get panelId => '$_baseId-panel';
+
+  /// Id of the live heading that names the calendar grid.
+  String get headingId => '$_baseId-heading';
+
+  String? get resolvedAriaLabel =>
+      ariaLabel.trim().isEmpty ? null : ariaLabel.trim();
+
+  /// The `aria-describedby` of the field: the messages on screen right now,
+  /// then [describedBy]. `null` when there is none.
+  String? get resolvedDescribedBy => liJoinDescribedBy(<String>[
+        if (showErrorFeedback) errorFeedbackId,
+        if (hasHelperText) helperTextId,
+        describedBy,
+      ]);
+
+  LiCalendarTexts get _calendarTexts => LiCalendarTexts.of(locale);
+
+  /// Accessible name of the calendar dialog.
+  String get dialogAriaLabel => _calendarTexts.chooseDate;
+
+  /// Name of the "previous" button for the current view.
+  String get previousAriaLabel => _calendarTexts.previousLabel(
+      monthView: isMonthView, yearView: isYearView);
+
+  /// Name of the "next" button for the current view.
+  String get nextAriaLabel =>
+      _calendarTexts.nextLabel(monthView: isMonthView, yearView: isYearView);
+
+  /// Name of the view switch button, starting with its visible text.
+  String get viewSwitchAriaLabel => _calendarTexts.viewSwitchLabel(
+      currentHeaderLabel,
+      monthView: isMonthView,
+      yearView: isYearView);
+
+  /// Text of the polite live heading announced when the month changes.
+  String get headingLiveText => isDayView
+      ? _calendarTexts.monthYear(visibleMonth.month, visibleMonth.year)
+      : currentHeaderLabel;
+
+  /// Full weekday names, used as `abbr` of the column headers.
+  List<String> get weekdayFullLabels =>
+      List<String>.generate(7, (int index) => _calendarTexts.weekday(index));
+
+  /// Long date read for a day cell.
+  String dayAriaLabel(DateTime date) => _calendarTexts.longDate(date);
+
+  /// Full month name and year read for a month button.
+  String monthAriaLabel(int month) =>
+      _calendarTexts.monthYear(month, visibleMonth.year);
+
+  /// Day that keyboard navigation moves; the only cell with `tabindex=0`.
+  DateTime? focusedDate;
+
+  /// The cell with `tabindex=0`: [focusedDate] when it is in the visible
+  /// month, else the selected day, today or the first day of the month.
+  DateTime get activeDate {
+    bool inMonth(DateTime? date) =>
+        date != null &&
+        date.year == visibleMonth.year &&
+        date.month == visibleMonth.month;
+    if (inMonth(focusedDate)) return _normalize(focusedDate)!;
+    if (inMonth(draftValue)) return _normalize(draftValue)!;
+    final today = _normalize(DateTime.now())!;
+    if (inMonth(today)) return today;
+    return visibleMonth;
+  }
+
+  /// `tabindex` of a day cell (roving tabindex).
+  String dayTabIndex(DateTime date) =>
+      _isSameDate(date, activeDate) ? '0' : '-1';
 
   String? get resolvedName => name;
 
@@ -505,6 +602,7 @@ class LiDatePickerComponent
     }
 
     _open();
+    _focusActiveDayLater();
   }
 
   void open() {
@@ -526,6 +624,110 @@ class LiDatePickerComponent
         event.key == ' ') {
       event.preventDefault();
       toggleOpen();
+      return;
+    }
+
+    if (event.key == 'ArrowDown' && !isOpen) {
+      event.preventDefault();
+      toggleOpen();
+      return;
+    }
+
+    if (event.key == 'Escape' && isOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  }
+
+  /// Keyboard of the calendar grid (APG "Date Picker Dialog"): arrows,
+  /// Home/End, PageUp/PageDown (Shift = year) move the focused day; Enter and
+  /// Space select it.
+  void handleGridKeydown(html.Event event) {
+    if (event is! html.KeyboardEvent) {
+      return;
+    }
+
+    if (liIsActivationKey(event)) {
+      event.preventDefault();
+      selectDay(activeDate);
+      return;
+    }
+
+    final target = liCalendarKeyTarget(activeDate, event);
+    if (target == null) {
+      return;
+    }
+
+    event.preventDefault();
+    focusedDate = target;
+    if (target.year != visibleMonth.year || target.month != visibleMonth.month) {
+      visibleMonth = _monthStart(target);
+      _refreshCalendar();
+    }
+    _markForCheck();
+    _focusActiveDayLater();
+  }
+
+  /// Escape closes the dialog without reaching other Escape handlers (such
+  /// as an enclosing modal); Tab stays inside the dialog.
+  void handlePanelKeydown(html.Event event) {
+    if (event is! html.KeyboardEvent || !isOpen) {
+      return;
+    }
+
+    if (event.key == 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      return;
+    }
+
+    if (event.key == 'Tab') {
+      final panel = panelElement;
+      if (panel == null) return;
+      final tabbables = liTabbableElements(panel);
+      if (tabbables.isEmpty) {
+        event.preventDefault();
+        return;
+      }
+      final active = html.document.activeElement;
+      final index = active == null ? -1 : tabbables.indexOf(active);
+      if (event.shiftKey && index <= 0) {
+        event.preventDefault();
+        (tabbables.last as html.HtmlElement).focus();
+      } else if (!event.shiftKey &&
+          (index == -1 || index == tabbables.length - 1)) {
+        event.preventDefault();
+        (tabbables.first as html.HtmlElement).focus();
+      }
+    }
+  }
+
+  void _focusActiveDayLater() {
+    Timer.run(() {
+      if (!isOpen) return;
+      final cell = panelElement?.querySelector('td[tabindex="0"]');
+      if (cell is html.HtmlElement) {
+        cell.focus();
+      }
+    });
+  }
+
+  /// Gives the focus back to the field when it was inside the dialog.
+  void _restoreFocusToTrigger() {
+    final panel = panelElement;
+    final active = html.document.activeElement;
+    if (panel == null || active == null || !panel.contains(active)) {
+      return;
+    }
+    final trigger = triggerElement;
+    if (trigger == null) return;
+    final target = trigger.hasAttribute('data-li-form-focus-target')
+        ? trigger
+        : trigger.querySelector('[data-li-form-focus-target]');
+    if (target is html.HtmlElement) {
+      target.focus();
     }
   }
 
@@ -533,6 +735,7 @@ class LiDatePickerComponent
     final wasOpen = isOpen;
 
     draftValue = _normalize(value);
+    focusedDate = null;
     _syncVisibleMonth();
     viewMode = DatePickerViewMode.day;
     isOpen = true;
@@ -669,6 +872,7 @@ class LiDatePickerComponent
 
     if (isOpen) {
       _markTouched();
+      _restoreFocusToTrigger();
     }
     _unbindDocumentListeners();
     _overlay?.stopAutoUpdate();
@@ -779,7 +983,7 @@ class LiDatePickerComponent
     });
 
     _documentKeySubscription ??= html.document.onKeyDown.listen((event) {
-      if (isOpen && event.key == 'Escape') {
+      if (isOpen && event.key == 'Escape' && !event.defaultPrevented) {
         event.preventDefault();
         close();
         _markForCheck();

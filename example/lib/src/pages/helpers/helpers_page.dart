@@ -8,6 +8,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   templateUrl: 'helpers_page.html',
   styleUrls: ['helpers_page.css'],
   directives: [
+    DemoA11yCardComponent,
     coreDirectives,
     DemoPageBreadcrumbComponent,
     LiModalComponent,
@@ -16,6 +17,183 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   ],
 )
 class HelpersPageComponent implements OnDestroy {
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="alertdialog" / role="dialog"', 'showAlert e showConfirm são alertdialog; showPrompt é dialog.', 'showAlert and showConfirm are alertdialog; showPrompt is dialog.'),
+    DemoA11yItem('aria-labelledby / aria-describedby', 'O diálogo é nomeado pelo título e descrito pela mensagem.', 'The dialog is named by its title and described by its message.'),
+    DemoA11yItem('aria-invalid + role="alert"', 'No prompt, a validação marca o campo e anuncia o erro, ligado por aria-describedby.', 'In the prompt, validation marks the field and announces the error, linked through aria-describedby.'),
+    DemoA11yItem('aria-expanded', 'O botão Detalhe diz se o detalhe está aberto.', 'The Details button says whether the details are open.'),
+    DemoA11yItem('LiSimplePopover role="alert"', 'O aviso ancorado é anunciado e entra no aria-describedby do alvo enquanto aberto.', 'The anchored warning is announced and joins the target aria-describedby while open.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey('Tab / Shift+Tab', 'Circula dentro do diálogo.', 'Cycles inside the dialog.'),
+    DemoA11yKey('Esc', 'Alerta: OK. Confirmação e prompt: cancelar. Popover: fecha.', 'Alert: OK. Confirm and prompt: cancel. Popover: closes.'),
+    DemoA11yKey('Enter', 'No prompt: confirma.', 'In the prompt: confirms.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('LiLocale.defaultLocale', 'Idioma dos textos padrão (títulos, botões, Detalhe, Atenção).', 'Language of the default texts (titles, buttons, Details, Warning).'),
+    DemoA11yItem('timeout: null', 'LiSimplePopover fica aberto até clique, clique fora ou Esc.', 'LiSimplePopover stays open until a click, a click outside or Escape.'),
+  ];
+
+  static const List<DemoA11yItem> a11yLoadingAria = <DemoA11yItem>[
+    DemoA11yItem('role="status" + aria-live="polite"', 'A cortina é uma região viva educada: o texto é lido quando o leitor de tela termina o que está lendo.', 'The curtain is a polite live region: the text is read once the screen reader is idle.'),
+    DemoA11yItem('aria-busy="true"', 'Diz que a área está ocupada enquanto a cortina está no ar.', 'Says the area is busy while the curtain is up.'),
+    DemoA11yItem('span.visually-hidden', 'O texto anunciado fica oculto na tela; spinner e barras ganham aria-hidden.', 'The announced text is hidden on screen; spinner and bars get aria-hidden.'),
+  ];
+
+  static const List<DemoA11yItem> a11yLoadingOptions = <DemoA11yItem>[
+    DemoA11yItem('LiSimpleLoading(label:)', 'Texto desta instância; vence o estático e o idioma.', 'Text of this instance; wins over the static and the language.'),
+    DemoA11yItem('LiSimpleLoading.defaultLabel', 'Estático anulável para a aplicação toda; null segue LiLocale.defaultLocale (Carregando/Loading).', 'Nullable static for the whole application; null follows LiLocale.defaultLocale (Carregando/Loading).'),
+    DemoA11yItem('LiSimpleLoading.labelDelay', 'Atraso até o texto entrar na região já montada (100 ms); carga mais curta não é anunciada.', 'Delay until the text enters the region already mounted (100 ms); a shorter load is not announced.'),
+  ];
+
+  static const List<int> a11yLoadingDelays = <int>[0, 100, 1000];
+
+  final String? _initialLoadingDefaultLabel = LiSimpleLoading.defaultLabel;
+  final Duration _initialLoadingLabelDelay = LiSimpleLoading.labelDelay;
+
+  /// Texto do parâmetro `label` da instância da demonstração.
+  String a11yLoadingLabel = '';
+
+  /// Estado ARIA da cortina, lido do DOM enquanto ela está no ar.
+  String a11yLoadingState = '-';
+
+  /// Texto anunciado, lido do DOM enquanto a cortina está no ar.
+  String a11yLoadingText = '-';
+
+  @ViewChild('a11yLoadingBox')
+  html.Element? a11yLoadingBox;
+
+  LiSimpleLoading? _a11yLoading;
+  Timer? _a11yLoadingPoll;
+  Timer? _a11yLoadingEnd;
+
+  bool get a11yHasLoadingDefaultLabel => LiSimpleLoading.defaultLabel != null;
+
+  String get a11yLoadingDefaultLabelState =>
+      LiSimpleLoading.defaultLabel ?? 'null';
+
+  int get a11yLoadingDelayMs => LiSimpleLoading.labelDelay.inMilliseconds;
+
+  String get a11yCurrentLocale => LiLocale.defaultLocale;
+
+  /// O que a próxima cortina vai anunciar, pela precedência
+  /// label > defaultLabel > [LiLocale.defaultLocale].
+  String get a11yLoadingPreview {
+    final own = a11yLoadingLabel.trim();
+    if (own.isNotEmpty) return own;
+    final global = LiSimpleLoading.defaultLabel?.trim() ?? '';
+    if (global.isNotEmpty) return global;
+    return LiA11yTexts.of().loading;
+  }
+
+  void onLoadingLabelInput(html.Event event) {
+    final target = event.target;
+    if (target is html.InputElement) {
+      a11yLoadingLabel = target.value ?? '';
+    }
+  }
+
+  void toggleLoadingDefaultLabel() {
+    LiSimpleLoading.defaultLabel = a11yHasLoadingDefaultLabel
+        ? null
+        : (LiLocale.isEnglish() ? 'Please wait' : 'Aguarde');
+  }
+
+  void setLoadingDelay(int milliseconds) {
+    LiSimpleLoading.labelDelay = Duration(milliseconds: milliseconds);
+  }
+
+  void showA11yLoading() {
+    _stopA11yLoading();
+    final box = a11yLoadingBox;
+    if (box == null) {
+      return;
+    }
+    final own = a11yLoadingLabel.trim();
+    final loading = LiSimpleLoading(label: own.isEmpty ? null : own);
+    _a11yLoading = loading;
+    loading.show(target: box);
+    _readLoadingState(box);
+    _a11yLoadingPoll = Timer.periodic(
+        const Duration(milliseconds: 50), (_) => _readLoadingState(box));
+    _a11yLoadingEnd = Timer(const Duration(seconds: 3), _stopA11yLoading);
+  }
+
+  void _readLoadingState(html.Element box) {
+    final label = box.querySelector('[data-li-simple-loading-label]');
+    final region = label?.parent;
+    if (label == null || region == null) {
+      a11yLoadingState = '-';
+      a11yLoadingText = '-';
+      return;
+    }
+    a11yLoadingState = 'role="${region.getAttribute('role')}" '
+        'aria-live="${region.getAttribute('aria-live')}" '
+        'aria-busy="${region.getAttribute('aria-busy')}"';
+    final text = label.text ?? '';
+    a11yLoadingText = text.isEmpty ? '""' : text;
+  }
+
+  void _stopA11yLoading() {
+    _a11yLoadingPoll?.cancel();
+    _a11yLoadingPoll = null;
+    _a11yLoadingEnd?.cancel();
+    _a11yLoadingEnd = null;
+    _a11yLoading?.hide();
+    _a11yLoading = null;
+    a11yLoadingState = '-';
+    a11yLoadingText = '-';
+  }
+
+  /// Idioma do exemplo do card de acessibilidade, aplicado em
+  /// [LiLocale.defaultLocale] enquanto a página estiver aberta.
+  String a11yLocale = LiLocale.defaultLocale;
+  final String _a11yInitialLocale = LiLocale.defaultLocale;
+  String a11yResult = '-';
+
+  bool get a11yIsPt => i18n.isPortuguese;
+
+  void setA11yLocale(String locale) {
+    a11yLocale = locale;
+    LiLocale.defaultLocale = locale;
+  }
+
+  void showA11yAlert() {
+    LiSimpleDialogComponent.showAlert(
+      a11yIsPt ? 'O cadastro foi salvo.' : 'The record was saved.',
+      okAction: () => a11yResult = 'alert: OK',
+    );
+  }
+
+  Future<void> showA11yConfirm() async {
+    final ok = await LiSimpleDialogComponent.showConfirm(
+      a11yIsPt ? 'Excluir o registro?' : 'Delete the record?',
+    );
+    a11yResult = 'confirm: $ok';
+  }
+
+  Future<void> showA11yPrompt() async {
+    final value = await LiSimpleDialogComponent.showPrompt(
+      a11yIsPt ? 'Nome do arquivo' : 'File name',
+      inputValidator: (value) => value.trim().isEmpty
+          ? (a11yIsPt ? 'Informe um nome.' : 'Enter a name.')
+          : null,
+    );
+    a11yResult = 'prompt: ${value ?? 'null'}';
+  }
+
+  void showA11yPopover(html.Element target) {
+    LiSimplePopover.showWarning(
+      target,
+      a11yIsPt ? 'Preencha o campo antes de salvar.' : 'Fill in the field before saving.',
+      timeout: null,
+    );
+    a11yResult = 'popover';
+  }
+
+
   HelpersPageComponent(this.i18n);
 
   static const Duration _demoDuration = Duration(seconds: 2);
@@ -676,6 +854,10 @@ class HelpersPageComponent implements OnDestroy {
 
   @override
   void ngOnDestroy() {
+    _stopA11yLoading();
+    LiSimpleLoading.defaultLabel = _initialLoadingDefaultLabel;
+    LiSimpleLoading.labelDelay = _initialLoadingLabelDelay;
+    LiLocale.defaultLocale = _a11yInitialLocale;
     _resetTransientPreviews();
   }
 }

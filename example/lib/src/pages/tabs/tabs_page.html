@@ -75,6 +75,41 @@
             <li-highlight [code]="apiSnippet" language="html"></li-highlight>
           </div>
         </li-tabx>
+
+        <li-tabx [header]="isPt ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Abas (Tabs)"
+                patternEn="Tabs"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+                [aria]="a11yAria"
+                [keyboard]="a11yKeyboard"
+                [options]="a11yOptions"
+                [showLocaleSwitch]="false">
+              <div class="form-check form-switch mb-3">
+                <input id="tabs-a11y-manual" class="form-check-input" type="checkbox"
+                    [checked]="a11yManual" (change)="a11yManual = !a11yManual">
+                <label class="form-check-label" for="tabs-a11y-manual">manualActivation</label>
+              </div>
+              <li-tabsx type="underline" [manualActivation]="a11yManual"
+                  (select)="onA11ySelect($event)">
+                <li-tabx [header]="isPt ? 'Resumo' : 'Summary'" [active]="true">
+                  <p class="p-2 mb-0">{{ isPt ? 'Painel de resumo.' : 'Summary panel.' }}</p>
+                </li-tabx>
+                <li-tabx [header]="isPt ? 'Bloqueada' : 'Locked'" [disabled]="true">
+                  <p class="p-2 mb-0">-</p>
+                </li-tabx>
+                <li-tabx [header]="isPt ? 'Atividade' : 'Activity'">
+                  <p class="p-2 mb-0">{{ isPt ? 'Painel de atividade.' : 'Activity panel.' }}</p>
+                </li-tabx>
+                <li-tabx [header]="isPt ? 'Histórico' : 'History'">
+                  <p class="p-2 mb-0">{{ isPt ? 'Painel de histórico.' : 'History panel.' }}</p>
+                </li-tabx>
+              </li-tabsx>
+              <p a11y-state>aria-selected="true": <code>{{ a11yActiveIndex }}</code> · manualActivation: <code>{{ a11yManual }}</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

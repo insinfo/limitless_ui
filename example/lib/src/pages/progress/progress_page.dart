@@ -12,6 +12,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     LiTabxDirective,
     LiProgressComponent,
     LiProgressBarComponent,
+    DemoA11yCardComponent,
   ],
 )
 class ProgressPageComponent {
@@ -24,6 +25,31 @@ class ProgressPageComponent {
 </li-progress>''';
 
   final DemoI18nService i18n;
+
+  /// Idioma dos textos de leitor de tela do exemplo de acessibilidade.
+  String a11yLocale = 'pt_BR';
+
+  /// Valor do exemplo de acessibilidade.
+  num a11yValue = 2;
+
+  /// Texto visível (e aria-valuetext) do exemplo de acessibilidade.
+  String get a11yProgressLabel => i18n.isPortuguese
+      ? '$a11yValue de 5 arquivos'
+      : '$a11yValue of 5 files';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="progressbar"', 'com aria-valuenow/min/max.', 'with aria-valuenow/min/max.'),
+    DemoA11yItem('aria-label', 'ariaLabel, ou "Progresso" / "Progress" pelo locale.', 'ariaLabel, or "Progresso" / "Progress" by locale.'),
+    DemoA11yItem('aria-valuetext', 'valueText, ou o label visível quando há um.', 'valueText, or the visible label when there is one.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('ariaLabel', 'nome da barra (o que está progredindo).', 'name of the bar (what is progressing).'),
+    DemoA11yItem('valueText', 'valor em texto, quando o número sozinho não diz tudo.', 'value as text, when the number alone does not say it all.'),
+    DemoA11yItem('locale', 'idioma do nome padrão (pt_BR padrão; en*).', 'language of the default name (pt_BR default; en*).'),
+  ];
   Messages get t => i18n.t;
   bool get _isPt => i18n.isPortuguese;
 

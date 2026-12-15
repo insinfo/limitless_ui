@@ -303,6 +303,14 @@
   cursor: auto;
 }
 
+// The document area takes the focus (`tabindex="0"`) so the keyboard can
+// scroll it; `outline: none` above hid where the focus was. The ring is drawn
+// inside the area because the stack clips anything outside it.
+#viewerContainer:focus-visible {
+  outline: 2px solid var(--focus-ring-color, currentColor);
+  outline-offset: -2px;
+}
+
 #viewerContainer.pan-mode-enabled {
   cursor: grab;
 }

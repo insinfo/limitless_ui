@@ -4,13 +4,13 @@
   <div *ngIf="enableBackdrop" [class]="backdropClasses" (mousedown)="onBackdropMouseDown($event)"></div>
 
   <div #panel [class]="panelClasses" tabindex="-1" role="dialog" [attr.aria-modal]="enableBackdrop ? 'true' : null"
-    [attr.aria-labelledby]="ariaLabelledBy" [attr.aria-describedby]="ariaDescribedBy"
+    [attr.aria-labelledby]="resolvedAriaLabelledBy" [attr.aria-describedby]="ariaDescribedBy"
     (mousedown)="stopPropagation($event)">
     <ng-content select="[liOffcanvasHeader]"></ng-content>
 
     <div *ngIf="!hasCustomHeader && enableHeader" [class]="defaultHeaderClasses">
-      <h5 class="offcanvas-title fw-semibold">{{ titleText }}</h5>
-      <button *ngIf="enableCloseBtn" type="button" class="btn-close" [attr.aria-label]="closeButtonAriaLabel" (click)="close()"></button>
+      <h5 class="offcanvas-title fw-semibold" [attr.id]="titleId">{{ titleText }}</h5>
+      <button *ngIf="enableCloseBtn" type="button" class="btn-close" [attr.aria-label]="resolvedCloseButtonAriaLabel" (click)="close()"></button>
     </div>
 
     <div [class]="defaultBodyClasses" [class.li-offcanvas-contents]="!enableBodyWrapper">

@@ -132,6 +132,27 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Combobox com listbox de seleção múltipla" patternEn="Combobox with a multi-select listbox"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/listbox/"
+                [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOpts"
+                [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+              <li-multi-select #a11yMulti [dataSource]="a11yChannelOptions" labelKey="label" valueKey="id"
+                  [locale]="a11yLocale" [showClearButton]="true"
+                  [helperText]="i18n.isPortuguese ? 'Canais de aviso' : 'Notification channels'"
+                  [errorText]="i18n.isPortuguese ? 'Escolha ao menos um canal' : 'Choose at least one channel'"
+                  [invalid]="a11yInvalid" [(ngModel)]="a11yChannels">
+              </li-multi-select>
+              <button type="button" class="btn btn-light btn-sm mt-2" (click)="a11yInvalid = !a11yInvalid">
+                {{ i18n.isPortuguese ? 'Alternar erro' : 'Toggle error' }}
+              </button>
+              <p a11y-state class="mb-0">aria-activedescendant: <code>{{ a11yActiveDescendant }}</code> ·
+                aria-describedby: <code>{{ a11yDescribedBy }}</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

@@ -3,6 +3,8 @@ import 'dart:html' as html;
 
 import 'package:ngdart/angular.dart';
 
+import '../../core/li_locale.dart';
+
 const liFabDirectives = <Object>[
   LiFabComponent,
   LiFabTriggerDirective,
@@ -179,9 +181,18 @@ class LiFabActionTemplateContext {
   changeDetection: ChangeDetectionStrategy.onPush,
 )
 class LiFabComponent implements OnDestroy {
-  LiFabComponent(this._changeDetectorRef) {
+  LiFabComponent(this._changeDetectorRef)
+      : actionsId = 'li-fab-actions-${_nextSequence++}' {
     _keyboardSubscription = html.window.onKeyDown.listen(_handleWindowKeyDown);
   }
+
+  static int _nextSequence = 0;
+
+  /// Id of the action list, referenced by the trigger's `aria-controls`.
+  final String actionsId;
+
+  @ViewChild('trigger')
+  html.ButtonElement? triggerElement;
 
   final ChangeDetectorRef _changeDetectorRef;
   final StreamController<LiFabAction> _actionSelectedController =
@@ -219,6 +230,12 @@ class LiFabComponent implements OnDestroy {
 
   @Input()
   String label = '';
+
+  /// Language of the default accessible name of an icon-only trigger
+  /// (`Abrir opções` / `Open options`): English when it starts with `en`,
+  /// Brazilian Portuguese otherwise. [label] wins when set.
+  @Input()
+  String locale = 'pt_BR';
 
   @Input()
   bool showTriggerLabel = false;
@@ -332,6 +349,11 @@ class LiFabComponent implements OnDestroy {
     return trimmedLabel.isEmpty ? null : trimmedLabel;
   }
 
+  /// Accessible name of the trigger: [label], or the text of [locale] for a
+  /// trigger that shows only an icon.
+  String get resolvedTriggerAriaLabel =>
+      resolvedTriggerLabel ?? LiA11yTexts.of(locale).openOptions;
+
   String resolvedActionClass(LiFabAction action) {
     return _joinClasses(<String>[
       'btn',
@@ -439,16 +461,33 @@ class LiFabComponent implements OnDestroy {
     );
   }
 
-  void handleTriggerClick() {
+  void handleTriggerClick([html.Event? event]) {
     if (disabled || !hasActions) {
       return;
     }
 
-    if (usesHoverToggle && !html.window.matchMedia('(hover: none)').matches) {
+    // In hover mode a pointer click is ignored, since the pointer already
+    // opened the menu on hover. A click from the keyboard (Enter or Space on
+    // the button, `detail == 0`) still toggles it: keyboard users cannot
+    // hover.
+    final fromKeyboard = event is html.MouseEvent && event.detail == 0;
+    if (usesHoverToggle &&
+        !fromKeyboard &&
+        !html.window.matchMedia('(hover: none)').matches) {
       return;
     }
 
     _setExpanded(!isExpanded);
+  }
+
+  /// Escape closes the open actions and gives the focus back to the trigger.
+  void onMenuKeydown(html.KeyboardEvent event) {
+    if (event.key != 'Escape' || !isExpanded || event.defaultPrevented) {
+      return;
+    }
+    event.preventDefault();
+    _setExpanded(false);
+    triggerElement?.focus();
   }
 
   void handleMouseEnter() {

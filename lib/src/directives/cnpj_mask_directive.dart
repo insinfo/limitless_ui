@@ -8,6 +8,10 @@ import 'package:ngdart/angular.dart';
 /// The mask accepts the Receita Federal alphanumeric CNPJ shape introduced in
 /// `essential_core` 1.4.0: `AA.AAA.AAA/AAAA-00`. Letters are normalized to
 /// uppercase and the cursor is preserved around mask literals.
+///
+/// Because the first twelve positions accept letters, the directive does not
+/// write `inputmode="numeric"`: the numeric keypad of mobile browsers would
+/// hide the letters.
 @Directive(selector: '[liCnpjMask]')
 class LiCnpjMaskDirective implements OnDestroy {
   final InteractiveTextMask _mask = InteractiveTextMask.cnpjAlphanumeric();

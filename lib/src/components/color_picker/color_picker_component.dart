@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:html' as html;
+import '../../core/aria.dart';
 import '../../core/overlay_layers.dart';
 import 'dart:math' as math;
 
@@ -85,12 +86,16 @@ class _LiColorPickerSwatchView {
     required this.color,
     required this.thumbClass,
     required this.swatchStyle,
+    this.active = false,
   });
 
   final String id;
   final String colorText;
   final _LiColorValue color;
   String thumbClass;
+
+  /// Whether the swatch is the draft color, exposed as `aria-pressed`.
+  bool active;
   final String swatchStyle;
 }
 
@@ -239,7 +244,12 @@ class LiColorPickerComponent
   late final LiOverlayResizeWatch _resizeWatch =
       LiOverlayResizeWatch(() => _overlay?.update());
   StreamSubscription<html.Event>? _documentClickSubscription;
-  StreamSubscription<html.KeyboardEvent>? _documentKeySubscription;
+  void Function()? _removeKeydown;
+
+  static int _nextId = 0;
+
+  /// Id of the panel, referenced by the trigger's `aria-controls`.
+  final String panelId = 'li-color-picker-panel-${_nextId++}';
   StreamSubscription<html.MouseEvent>? _dragMouseMoveSubscription;
   StreamSubscription<html.MouseEvent>? _dragMouseUpSubscription;
   StreamSubscription<html.TouchEvent>? _dragTouchMoveSubscription;
@@ -564,6 +574,160 @@ class LiColorPickerComponent
     _syncPaletteActiveStates();
   }
 
+  // --- Accessibility ------------------------------------------------------
+
+  _LiHsvValue get _currentHsv =>
+      _draftHsv ?? _colorToHsv(_draftColor ?? _fallbackColor);
+
+  String get panelAriaLabel => resolvedTitleText;
+
+  String get hueLabel => _isEnglishLocale ? 'Hue' : 'Matiz';
+
+  String get alphaLabel => _isEnglishLocale ? 'Opacity' : 'Opacidade';
+
+  String get colorAreaLabel =>
+      _isEnglishLocale ? 'Saturation and brightness' : 'Saturação e brilho';
+
+  String get inputAriaLabel => _isEnglishLocale ? 'Color code' : 'Código da cor';
+
+  /// Hue in degrees, 0 to 359.
+  int get hueValueNow => (_currentHsv.hue * 360).round().clamp(0, 359);
+
+  String get hueValueText => '$hueValueNow°';
+
+  int get alphaValueNow => (_currentHsv.alpha * 100).round();
+
+  String get alphaValueText => '$alphaValueNow%';
+
+  int get saturationValueNow => (_currentHsv.saturation * 100).round();
+
+  int get brightnessValueNow => (_currentHsv.value * 100).round();
+
+  String get colorAreaValueText => _isEnglishLocale
+      ? 'saturation $saturationValueNow%, brightness $brightnessValueNow%'
+      : 'saturação $saturationValueNow%, brilho $brightnessValueNow%';
+
+  /// Enter or Space on a palette swatch picks its color.
+  void onSwatchKeydown(html.KeyboardEvent event, String colorText) {
+    if (!_isActivationKey(event)) return;
+    event.preventDefault();
+    onPaletteSelect(colorText);
+    _markForCheck();
+  }
+
+  /// Enter or Space on the clear control empties the color.
+  void onClearKeydown(html.KeyboardEvent event) {
+    if (!_isActivationKey(event)) return;
+    event.preventDefault();
+    clear();
+  }
+
+  /// Arrow keys, PageUp/PageDown, Home and End on the hue slider.
+  void onHueKeydown(html.KeyboardEvent event) {
+    final next = _sliderStep(event, hueValueNow, small: 1, large: 10, max: 359);
+    if (next == null) return;
+    final hsv = _currentHsv;
+    _applyKeyboardHsv(
+        hsv.copyWith(hue: next / 360, alpha: showAlpha ? hsv.alpha : 1),
+        'hue');
+  }
+
+  /// Arrow keys, PageUp/PageDown, Home and End on the opacity slider.
+  void onAlphaKeydown(html.KeyboardEvent event) {
+    if (!showAlpha) return;
+    final next =
+        _sliderStep(event, alphaValueNow, small: 1, large: 10, max: 100);
+    if (next == null) return;
+    _applyKeyboardHsv(_currentHsv.copyWith(alpha: next / 100), 'alpha');
+  }
+
+  /// Left/Right change the saturation, Up/Down and PageUp/PageDown the
+  /// brightness, Home/End jump the saturation to its ends.
+  void onColorAreaKeydown(html.KeyboardEvent event) {
+    final hsv = _currentHsv;
+    var saturation = saturationValueNow;
+    var brightness = brightnessValueNow;
+    switch (event.key) {
+      case 'ArrowLeft':
+        saturation -= 1;
+        break;
+      case 'ArrowRight':
+        saturation += 1;
+        break;
+      case 'ArrowUp':
+        brightness += 1;
+        break;
+      case 'ArrowDown':
+        brightness -= 1;
+        break;
+      case 'PageUp':
+        brightness += 10;
+        break;
+      case 'PageDown':
+        brightness -= 10;
+        break;
+      case 'Home':
+        saturation = 0;
+        break;
+      case 'End':
+        saturation = 100;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    _applyKeyboardHsv(
+      hsv.copyWith(
+        saturation: saturation.clamp(0, 100) / 100,
+        value: brightness.clamp(0, 100) / 100,
+        alpha: showAlpha ? hsv.alpha : 1,
+      ),
+      'color',
+    );
+  }
+
+  int? _sliderStep(html.KeyboardEvent event, int current,
+      {required int small, required int large, required int max}) {
+    int next;
+    switch (event.key) {
+      case 'ArrowUp':
+      case 'ArrowRight':
+        next = current + small;
+        break;
+      case 'ArrowDown':
+      case 'ArrowLeft':
+        next = current - small;
+        break;
+      case 'PageUp':
+        next = current + large;
+        break;
+      case 'PageDown':
+        next = current - large;
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = max;
+        break;
+      default:
+        return null;
+    }
+    event.preventDefault();
+    return next.clamp(0, max).toInt();
+  }
+
+  void _applyKeyboardHsv(_LiHsvValue hsv, String source) {
+    _setDraftColorFromHsv(hsv);
+    _notifyMove(source);
+    _syncPaletteActiveStates();
+    _autoCommitIfNeeded(source);
+    _markForCheck();
+  }
+
+  bool _isActivationKey(html.KeyboardEvent event) =>
+      event.key == 'Enter' || event.key == ' ' || event.key == 'Spacebar';
+
   void toggleOpen() {
     if (isDisabled || flat) {
       return;
@@ -601,6 +765,47 @@ class LiColorPickerComponent
     _bindDocumentListeners();
     _emitEvent(_pickerShowController, source: 'open');
     _markForCheck();
+    Timer.run(_focusPanel);
+  }
+
+  /// Moves the focus into the open panel: the active swatch, otherwise the
+  /// first control.
+  void _focusPanel() {
+    final panel = panelElement;
+    if (!isOpen || panel == null) return;
+    final active = panel.querySelector(
+        '[data-label="li_cp_swatch"][aria-pressed="true"], '
+        '[data-label="li_cp_sel_swatch"][aria-pressed="true"]');
+    final tabbables = liTabbableElements(panel);
+    final target = active != null && tabbables.contains(active)
+        ? active
+        : (tabbables.isEmpty ? null : tabbables.first);
+    if (target is html.HtmlElement) target.focus();
+  }
+
+  bool _handleOpenKeydown(html.KeyboardEvent event) {
+    if (!isOpen) return false;
+    if (event.key == 'Escape' || event.key == 'Esc') {
+      cancel();
+      return true;
+    }
+    if (usesMobilePresentation && event.key == 'Tab') {
+      final panel = panelElement;
+      if (panel == null) return false;
+      final tabbables = liTabbableElements(panel);
+      if (tabbables.isEmpty) return false;
+      final active = html.document.activeElement;
+      final inside = active != null && panel.contains(active);
+      if (event.shiftKey && (!inside || identical(active, tabbables.first))) {
+        (tabbables.last as html.HtmlElement).focus();
+        return true;
+      }
+      if (!event.shiftKey && (!inside || identical(active, tabbables.last))) {
+        (tabbables.first as html.HtmlElement).focus();
+        return true;
+      }
+    }
+    return false;
   }
 
   void close({bool commit = false, String source = 'close'}) {
@@ -616,9 +821,15 @@ class LiColorPickerComponent
       return;
     }
 
+    final active = html.document.activeElement;
+    final focusWasInPanel = active != null &&
+        (panelElement?.contains(active) ?? false);
     _unbindDocumentListeners();
     _overlay?.stopAutoUpdate();
     _resizeWatch.disconnect();
+    if (focusWasInPanel && triggerElement is html.HtmlElement) {
+      (triggerElement as html.HtmlElement).focus();
+    }
 
     if (commit) {
       _commitDraft(source: source);
@@ -751,6 +962,9 @@ class LiColorPickerComponent
     );
     _syncManualInput();
     _notifyMove('palette');
+    // Keeps the active swatch (class and aria-pressed) in step with the pick.
+    _syncPaletteActiveStates();
+    _markForCheck();
 
     if (hideAfterPaletteSelect) {
       if (flat) {
@@ -1016,23 +1230,16 @@ class LiColorPickerComponent
       }
     });
 
-    _documentKeySubscription ??= html.document.onKeyDown.listen((event) {
-      if (!isOpen) {
-        return;
-      }
-
-      if (event.key == 'Escape') {
-        event.preventDefault();
-        cancel();
-      }
-    });
+    // Window capture phase: Escape closes the picker without reaching a
+    // li-modal that holds it.
+    _removeKeydown ??= liListenKeydownFirst(_handleOpenKeydown);
   }
 
   void _unbindDocumentListeners() {
     _documentClickSubscription?.cancel();
     _documentClickSubscription = null;
-    _documentKeySubscription?.cancel();
-    _documentKeySubscription = null;
+    _removeKeydown?.call();
+    _removeKeydown = null;
     _restoreDocumentTextSelection();
     _ignoreNextDocumentClickTimer?.cancel();
     _ignoreNextDocumentClickTimer = null;
@@ -1449,10 +1656,10 @@ class LiColorPickerComponent
   void _syncSwatchRowActiveStates(List<_LiColorPickerPaletteRowView> rows) {
     for (final row in rows) {
       for (final swatch in row.swatches) {
-        swatch.thumbClass = _swatchThumbClass(
-          swatch.color,
-          isActive: _isPaletteColorActive(swatch.color),
-        );
+        final active = _isPaletteColorActive(swatch.color);
+        swatch
+          ..active = active
+          ..thumbClass = _swatchThumbClass(swatch.color, isActive: active);
       }
     }
   }
@@ -1566,6 +1773,7 @@ class LiColorPickerComponent
             isActive: _isPaletteColorActive(parsed),
           ),
           swatchStyle: 'background-color: ${_colorToCss(parsed)};',
+          active: _isPaletteColorActive(parsed),
         );
       }, growable: false),
     );

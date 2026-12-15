@@ -7,6 +7,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   templateUrl: 'popover_page.html',
   styleUrls: ['popover_page.css'],
   directives: [
+    DemoA11yCardComponent,
     coreDirectives,
     DemoPageBreadcrumbComponent,
     LiHighlightComponent,
@@ -17,6 +18,26 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   ],
 )
 class PopoverPageComponent {
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="dialog" + aria-labelledby', 'Com trigger="click", o painel é um diálogo não modal nomeado pelo título.', 'With trigger="click", the panel is a non-modal dialog named by its title.'),
+    DemoA11yItem('aria-expanded + aria-controls', 'O gatilho de clique diz se o painel está aberto e qual ele controla.', 'The click trigger says whether the panel is open and which one it controls.'),
+    DemoA11yItem('role="tooltip" + aria-describedby', 'Com hover/focus, o conteúdo descreve o gatilho, sem apagar descrições existentes.', 'With hover/focus, the content describes the trigger, without erasing existing descriptions.'),
+    DemoA11yItem('foco', 'Ao fechar com o foco dentro, ele volta ao gatilho.', 'When closing with focus inside, it returns to the trigger.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey('Enter / Espaço', 'No gatilho de clique: abre e fecha.', 'On the click trigger: opens and closes.'),
+    DemoA11yKey('Esc', 'Fecha sempre, mesmo com autoClose desligado, sem fechar um modal por trás.', 'Always closes, even with autoClose off, without closing a modal behind.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('trigger', 'click = diálogo; hover/focus = dica descritiva.', 'click = dialog; hover/focus = descriptive tip.'),
+    DemoA11yItem('popoverTitle', 'Nomeia o diálogo pelo aria-labelledby.', 'Names the dialog through aria-labelledby.'),
+  ];
+
+  bool get a11yIsPt => i18n.isPortuguese;
+
+
   PopoverPageComponent(this.i18n);
 
   static const String componentApiSnippet = '''

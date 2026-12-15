@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:html' as html;
+import '../../core/aria.dart';
+import '../../core/li_locale.dart';
 import '../../core/overlay_layers.dart';
 
 enum SweetAlertType { success, error, warning, info, question }
@@ -111,23 +113,43 @@ class SweetAlertController {
 
 class SweetAlert {
   static final Set<html.Element> _activeRoots = <html.Element>{};
+
+  /// Open alerts in opening order; the last modal one owns Escape and Tab.
+  static final List<_SweetAlertInstance<dynamic>> _openInstances =
+      <_SweetAlertInstance<dynamic>>[];
+
+  /// The alert that answers Escape: the topmost modal, or the newest toast
+  /// when no modal is open.
+  static _SweetAlertInstance<dynamic>? _keyboardOwner() {
+    for (final instance in _openInstances.reversed) {
+      if (!instance.toast) return instance;
+    }
+    return _openInstances.isEmpty ? null : _openInstances.last;
+  }
   static int _sequence = 0;
 
   /// Accessible name of the close button (`showCloseButton`), read by screen
   /// readers in place of its `×`, when a call passes no
   /// `closeButtonAriaLabel`.
   ///
-  /// Mutable so an application in another language can set it once, from
-  /// `main()`:
+  /// `null` (the default) follows [LiLocale.defaultLocale]: `Close` in
+  /// English, `Fechar` in Portuguese. Set it once, from `main()`, to use
+  /// another text everywhere:
   ///
   /// ```dart
-  /// SweetAlert.defaultCloseButtonAriaLabel = 'Close';
+  /// SweetAlert.defaultCloseButtonAriaLabel = 'Dismiss';
   /// ```
-  static String defaultCloseButtonAriaLabel = 'Fechar';
+  static String? defaultCloseButtonAriaLabel;
 
-  static String _resolveCloseButtonAriaLabel(String? closeButtonAriaLabel) {
+  /// The close button label: the call's own text, then
+  /// [defaultCloseButtonAriaLabel], then the text of
+  /// [LiLocale.defaultLocale].
+  static String resolveCloseButtonAriaLabel(String? closeButtonAriaLabel) {
     final own = closeButtonAriaLabel?.trim() ?? '';
-    return own.isNotEmpty ? own : defaultCloseButtonAriaLabel;
+    if (own.isNotEmpty) return own;
+    final global = defaultCloseButtonAriaLabel?.trim() ?? '';
+    if (global.isNotEmpty) return global;
+    return LiA11yTexts.of().close;
   }
 
   static Future<SweetAlertResult<void>> show({
@@ -402,6 +424,9 @@ class SweetAlert {
   }
 
   static void dismissAll() {
+    for (final instance in _openInstances.toList(growable: false)) {
+      instance._forceClose();
+    }
     final roots = _activeRoots.toList(growable: false);
     for (final root in roots) {
       root.remove();
@@ -490,14 +515,22 @@ class SweetAlert {
       ])
       ..tabIndex = -1
       ..style.display = 'grid'
-      ..attributes['role'] = toast ? 'alert' : 'dialog'
-      ..attributes['aria-live'] = toast ? 'polite' : 'assertive'
+      // A modal is a dialog, not a live region: aria-live on it made screen
+      // readers re-read the whole popup on every change. Toasts are live
+      // regions: errors and warnings interrupt, the rest wait their turn.
+      ..attributes['role'] = toast
+          ? (type == SweetAlertType.error || type == SweetAlertType.warning
+              ? 'alert'
+              : 'status')
+          : 'dialog'
       ..setAttribute('data-label', 'li_sa_popup')
       ..setAttribute('data-value', alertId.toString())
       ..setAttribute('data-open', 'true')
       ..setAttribute('data-toast', toast ? 'true' : 'false');
     if (!toast) {
       popup.attributes['aria-modal'] = 'true';
+    } else {
+      popup.attributes['aria-atomic'] = 'true';
     }
     popup.classes.addAll(_classNames(popupClass));
     if (type != null) {
@@ -532,7 +565,7 @@ class SweetAlert {
         ..type = 'button'
         ..classes.add('swal2-close')
         ..attributes['aria-label'] =
-            _resolveCloseButtonAriaLabel(closeButtonAriaLabel)
+            resolveCloseButtonAriaLabel(closeButtonAriaLabel)
         ..setAttribute('data-label', 'li_sa_close')
         ..setAttribute('data-value', alertId.toString())
         ..text = '×';
@@ -541,8 +574,10 @@ class SweetAlert {
 
     final titleId = 'swal2-title-$alertId';
     final htmlContainerId = 'swal2-html-container-$alertId';
-    popup.attributes['aria-labelledby'] = titleId;
-    popup.attributes['aria-describedby'] = htmlContainerId;
+    final hasTitle = title != null && title.trim().isNotEmpty;
+    if (hasTitle) {
+      popup.attributes['aria-labelledby'] = titleId;
+    }
 
     if (type != null) {
       popup.append(_createIcon(type));
@@ -591,11 +626,16 @@ class SweetAlert {
 
     htmlContainer.style.display =
         htmlContainer.children.isNotEmpty ? 'block' : 'none';
+    if (htmlContainer.children.isNotEmpty) {
+      popup.attributes['aria-describedby'] = htmlContainerId;
+    }
     popup.append(htmlContainer);
 
     html.Element? inputElement;
     final validationMessage = html.DivElement()
       ..classes.add('swal2-validation-message')
+      ..id = 'swal2-validation-message-$alertId'
+      ..setAttribute('role', 'alert')
       ..setAttribute('data-label', 'li_sa_validation')
       ..setAttribute('data-value', alertId.toString())
       ..style.display = 'none';
@@ -611,6 +651,13 @@ class SweetAlert {
         inputMax: inputMax,
         inputStep: inputStep,
         inputConfig: inputConfig,
+        radioName: 'swal2-radio-$alertId',
+      );
+      _nameInput(
+        inputElement,
+        inputType,
+        inputLabel: inputLabel,
+        titleId: hasTitle ? titleId : null,
       );
       popup
         ..append(inputElement)
@@ -726,6 +773,8 @@ class SweetAlert {
           <String>['swal2-icon', 'swal2-${_iconName(type)}', 'swal2-icon-show'])
       ..setAttribute('data-label', 'li_sa_icon')
       ..setAttribute('data-value', _iconName(type))
+      // The glyph (!, i, ?) means nothing read aloud; the title says it.
+      ..setAttribute('aria-hidden', 'true')
       ..style.display = 'flex';
 
     switch (type) {
@@ -780,6 +829,7 @@ class SweetAlert {
     num? inputMax,
     num? inputStep,
     SweetAlertInputConfig? inputConfig,
+    String radioName = 'swal2-radio',
   }) {
     switch (inputType) {
       case SweetAlertInputType.select:
@@ -816,6 +866,7 @@ class SweetAlert {
       case SweetAlertInputType.radio:
         final container = html.DivElement()
           ..classes.add('swal2-radio')
+          ..setAttribute('role', 'radiogroup')
           ..setAttribute('data-label', 'li_sa_input')
           ..setAttribute('data-value', _inputAutomationTypeName(inputType))
           ..style.display = 'flex'
@@ -831,7 +882,7 @@ class SweetAlert {
             ..setAttribute('data-label', 'li_sa_input_radio_label')
             ..setAttribute('data-value', entry.key);
           final input = html.RadioButtonInputElement()
-            ..name = 'swal2-radio'
+            ..name = radioName
             ..value = entry.key
             ..setAttribute('data-label', 'li_sa_input_radio')
             ..setAttribute('data-value', entry.key)
@@ -913,6 +964,38 @@ class SweetAlert {
           ..autocomplete = inputConfig?.autocomplete ?? 'off';
         _applyInputConfig(input, inputConfig);
         return input;
+    }
+  }
+
+  /// Gives the prompt field an accessible name: [inputLabel] when there is
+  /// one, otherwise the title. The checkbox already has its label around it,
+  /// and a name set through [SweetAlertInputConfig.attributes] wins.
+  static void _nameInput(
+    html.Element inputElement,
+    SweetAlertInputType inputType, {
+    String? inputLabel,
+    String? titleId,
+  }) {
+    if (inputType == SweetAlertInputType.checkbox) return;
+    final html.Element target;
+    if (inputType == SweetAlertInputType.radio ||
+        inputElement is html.InputElement ||
+        inputElement is html.SelectElement ||
+        inputElement is html.TextAreaElement) {
+      target = inputElement;
+    } else {
+      target = inputElement.querySelector('input, select, textarea') ??
+          inputElement;
+    }
+    if (target.getAttribute('aria-label') != null ||
+        target.getAttribute('aria-labelledby') != null) {
+      return;
+    }
+    final label = inputLabel?.trim() ?? '';
+    if (label.isNotEmpty) {
+      target.setAttribute('aria-label', label);
+    } else if (titleId != null) {
+      target.setAttribute('aria-labelledby', titleId);
     }
   }
 
@@ -1178,11 +1261,17 @@ class _SweetAlertInstance<T> {
   Timer? _timer;
   Timer? _progressTimer;
   bool _closed = false;
+  void Function()? _removeKeydown;
+
+  /// Where the focus was when the modal opened, to give it back on close.
+  html.Element? _previousFocus;
   late final SweetAlertController controller;
 
   Future<SweetAlertResult<T>> get result => _resultCompleter.future;
 
   void attach() {
+    _previousFocus = html.document.activeElement;
+    SweetAlert._openInstances.add(this);
     controller = SweetAlertController._(
       () => dismiss(SweetAlertDismissReason.programmatic),
       _closedCompleter.future,
@@ -1229,22 +1318,9 @@ class _SweetAlertInstance<T> {
       event.stopPropagation();
     }));
 
-    if (allowEscapeKey) {
-      _subscriptions.add(html.document.onKeyDown.listen((event) async {
-        if (event.key == 'Escape' || event.keyCode == 27) {
-          event.preventDefault();
-          dismiss(SweetAlertDismissReason.escape);
-          return;
-        }
-
-        if (inputElement != null &&
-            (event.key == 'Enter' || event.keyCode == 13) &&
-            event.target == inputElement) {
-          event.preventDefault();
-          await confirm();
-        }
-      }));
-    }
+    // Window capture phase: the alert answers before a li-modal behind it,
+    // and only the topmost alert answers Escape and Tab.
+    _removeKeydown = liListenKeydownFirst(_handleKeydown);
 
     if (timer != null) {
       final totalMilliseconds = timer!.inMilliseconds;
@@ -1285,6 +1361,86 @@ class _SweetAlertInstance<T> {
     });
   }
 
+  bool _handleKeydown(html.KeyboardEvent event) {
+    if (_closed) return false;
+    final key = event.key;
+    final isEnter = key == 'Enter' || event.keyCode == 13;
+    if (isEnter && inputElement != null) {
+      final target = event.target;
+      // Enter submits the prompt from its field, whatever allowEscapeKey
+      // says; in a textarea it keeps inserting a line break.
+      if (target is html.Element &&
+          target is! html.TextAreaElement &&
+          (identical(target, inputElement) ||
+              identical(target, _resolveInputFocusTarget()))) {
+        confirm();
+        return true;
+      }
+      return false;
+    }
+
+    if (!identical(SweetAlert._keyboardOwner(), this)) return false;
+
+    if (key == 'Escape' || key == 'Esc' || event.keyCode == 27) {
+      if (toast) {
+        // A toast is not modal: it closes, and the page still hears the key.
+        if (allowEscapeKey) dismiss(SweetAlertDismissReason.escape);
+        return false;
+      }
+      if (allowEscapeKey) dismiss(SweetAlertDismissReason.escape);
+      // Swallowed even when not allowed: the page behind a modal is out of
+      // reach, so its own modal must not close either.
+      return true;
+    }
+
+    if (!toast && (key == 'Tab' || event.keyCode == 9)) {
+      return _trapTab(event.shiftKey);
+    }
+    return false;
+  }
+
+  /// Keeps Tab inside the modal popup; `true` when it moved the focus.
+  bool _trapTab(bool backwards) {
+    final tabbables = liTabbableElements(popup);
+    if (tabbables.isEmpty) {
+      popup.focus();
+      return true;
+    }
+    final active = html.document.activeElement;
+    final inside = active != null && popup.contains(active);
+    if (backwards && (!inside || identical(active, tabbables.first))) {
+      (tabbables.last as html.HtmlElement).focus();
+      return true;
+    }
+    if (!backwards && (!inside || identical(active, tabbables.last))) {
+      (tabbables.first as html.HtmlElement).focus();
+      return true;
+    }
+    return false;
+  }
+
+  void _markInvalid() {
+    final target = _resolveInputFocusTarget() ?? inputElement;
+    if (target == null) return;
+    target.setAttribute('aria-invalid', 'true');
+    liAddDescribedBy(target, validationMessage.id);
+  }
+
+  void _clearInvalid() {
+    final target = _resolveInputFocusTarget() ?? inputElement;
+    if (target == null) return;
+    target.attributes.remove('aria-invalid');
+    liRemoveDescribedBy(target, validationMessage.id);
+  }
+
+  /// Closes without callbacks, for [SweetAlert.dismissAll].
+  void _forceClose() {
+    _close(
+      SweetAlertResult<T>.dismissed(SweetAlertDismissReason.programmatic),
+      reason: SweetAlertDismissReason.programmatic,
+    );
+  }
+
   Future<void> confirm() async {
     if (_closed) {
       return;
@@ -1298,12 +1454,14 @@ class _SweetAlertInstance<T> {
           validationMessage
             ..text = validation
             ..style.display = 'flex';
+          _markInvalid();
           return;
         }
       }
       validationMessage
         ..text = ''
         ..style.display = 'none';
+      _clearInvalid();
     }
 
     final value = await onConfirm(this);
@@ -1416,11 +1574,26 @@ class _SweetAlertInstance<T> {
       subscription.cancel();
     }
     _subscriptions.clear();
+    _removeKeydown?.call();
+    _removeKeydown = null;
     _timer?.cancel();
     _progressTimer?.cancel();
     onClose?.call(popup);
+    final active = html.document.activeElement;
+    final focusWasInside =
+        active == null || active == html.document.body || root.contains(active);
     root.remove();
     SweetAlert._activeRoots.remove(root);
+    SweetAlert._openInstances.remove(this);
+    final previous = _previousFocus;
+    _previousFocus = null;
+    if (!toast &&
+        focusWasInside &&
+        previous is html.HtmlElement &&
+        previous != html.document.body &&
+        html.document.contains(previous)) {
+      previous.focus();
+    }
     SweetAlert._syncBodyClasses();
     if (!_resultCompleter.isCompleted) {
       _resultCompleter.complete(result);

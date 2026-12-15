@@ -235,7 +235,7 @@ void main() {
       viewer.openGoToPageModal();
       await _settle(fixture);
       final input =
-          await _waitForElement('#pdfGoToPageInput') as html.InputElement;
+          await _waitForElement('#${viewer.goToPageInputId}') as html.InputElement;
 
       final header = input
           .closest('.modal-content')!
@@ -261,7 +261,7 @@ void main() {
       viewer.openGoToPageModal();
       await _settle(fixture);
       final input =
-          await _waitForElement('#pdfGoToPageInput') as html.InputElement;
+          await _waitForElement('#${viewer.goToPageInputId}') as html.InputElement;
 
       for (final value in <String>['', '0', '4', '1.5']) {
         input.value = value;

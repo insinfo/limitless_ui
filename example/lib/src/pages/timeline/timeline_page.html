@@ -183,6 +183,28 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Lista (estrutura)"
+                patternEn="List (structure)"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/practices/structural-roles/"
+                [aria]="a11yAria"
+                [keyboard]="a11yKeyboard"
+                [options]="a11yOptions"
+                [showLocaleSwitch]="false">
+
+              <li-timeline>
+                <li-timeline-date>{{ i18n.isPortuguese ? 'Hoje' : 'Today' }}</li-timeline-date>
+                <li-timeline-item iconClass="ph-file-plus" [title]="i18n.isPortuguese ? 'Processo criado' : 'Process created'"
+                    timeLabel="09:00"></li-timeline-item>
+                <li-timeline-item iconClass="ph-paper-plane-tilt" [title]="i18n.isPortuguese ? 'Encaminhado' : 'Forwarded'"
+                    timeLabel="10:30"></li-timeline-item>
+              </li-timeline>
+              <p a11y-state>role: <code>list</code> / <code>listitem</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

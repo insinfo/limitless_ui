@@ -108,6 +108,7 @@ export 'src/components/treeview/tree_view_base.dart';
 export 'src/components/treeview/treeview_settings.dart';
 export 'src/components/treeview/treeview_select_component.dart';
 export 'src/core/li_before_open_event.dart';
+export 'src/core/li_locale.dart';
 export 'src/components/target_alert/li_target_alert.dart';
 export 'src/core/overlay_layers.dart';
 export 'src/core/overlay_positioning.dart';

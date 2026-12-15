@@ -110,6 +110,36 @@
             <li-highlight [code]="containerApiSnippet" language="html"></li-highlight>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Navegação na página (landmark)"
+                patternEn="In-page navigation (landmark)"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/"
+                [aria]="a11yAria"
+                [keyboard]="a11yKeyboard"
+                [options]="a11yOptions"
+                [showLocaleSwitch]="false">
+
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <nav [liScrollSpyMenu]="a11ySpy" class="nav nav-pills flex-column gap-1"
+                      [attr.aria-label]="i18n.isPortuguese ? 'Seções' : 'Sections'">
+                    <a class="nav-link" href="#a11y-spy-one" liScrollSpyItem="a11y-one">{{ i18n.isPortuguese ? 'Primeira' : 'First' }}</a>
+                    <a class="nav-link" href="#a11y-spy-two" liScrollSpyItem="a11y-two">{{ i18n.isPortuguese ? 'Segunda' : 'Second' }}</a>
+                  </nav>
+                </div>
+                <div class="col-md-8">
+                  <div style="height:140px;overflow-y:auto;" liScrollSpy #a11ySpy="liScrollSpy" (activeChange)="a11yActive = $event">
+                    <section id="a11y-spy-one" style="height:120px;" liScrollSpyFragment="a11y-one">{{ i18n.isPortuguese ? 'Primeira seção.' : 'First section.' }}</section>
+                    <section id="a11y-spy-two" style="height:160px;" liScrollSpyFragment="a11y-two">{{ i18n.isPortuguese ? 'Segunda seção.' : 'Second section.' }}</section>
+                  </div>
+                </div>
+              </div>
+              <p a11y-state>aria-current="true": <code>{{ a11yActive }}</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

@@ -518,6 +518,32 @@
 
         </div>
       </li-tabx>
+      <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+        <div class="card-body">
+          <demo-a11y-card
+              patternPt="Botão (Button)"
+              patternEn="Button"
+              apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/button/"
+              [aria]="a11yAria"
+              [keyboard]="a11yKeyboard"
+              [options]="a11yOptions"
+              [locale]="a11yLocale"
+              (localeChange)="a11yLocale = $event">
+
+            <div class="d-flex flex-wrap gap-2">
+              <li-button [iconOnly]="true" iconClass="ph-trash" variant="danger">{{ i18n.isPortuguese ? 'Excluir' : 'Delete' }}</li-button>
+              <li-button [iconOnly]="true" iconClass="ph-gear" [ariaLabel]="i18n.isPortuguese ? 'Configurações' : 'Settings'"></li-button>
+              <li-button [loading]="a11yLoading" [locale]="a11yLocale">
+                {{ i18n.isPortuguese ? 'Salvar' : 'Save' }}
+              </li-button>
+              <button type="button" class="btn btn-light" (click)="a11yLoading = !a11yLoading">
+                {{ i18n.isPortuguese ? 'Alternar carregamento' : 'Toggle loading' }}
+              </button>
+            </div>
+            <p a11y-state>aria-busy: <code>{{ a11yLoading }}</code></p>
+          </demo-a11y-card>
+        </div>
+      </li-tabx>
     </li-tabsx>
   </div>
 </div>

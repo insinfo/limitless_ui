@@ -1,4 +1,5 @@
 import 'package:ngdart/angular.dart';
+import '../../core/aria.dart';
 import 'package:ngforms/ngforms.dart'
     show ChangeFunction, ControlValueAccessor, TouchFunction, ngValueAccessor;
 
@@ -107,8 +108,20 @@ class LiToggleComponent implements ControlValueAccessor<dynamic> {
 
   bool get effectiveValid => !effectiveInvalid && valid;
 
-  String? get resolvedDescribedBy =>
-      describedBy.trim().isEmpty ? null : describedBy.trim();
+  /// Id of the error message under the field, derived from [resolvedId].
+  String get errorTextId => '$resolvedId-invalid-feedback';
+
+  /// Id of the [helperText] under the field, derived from [resolvedId].
+  String get helperTextId => '$resolvedId-helper';
+
+  /// The `aria-describedby` of the native field: the error message and the
+  /// [helperText] while they are on screen, then [describedBy]. `null` when
+  /// there is none, so the attribute is left out.
+  String? get resolvedDescribedBy => liJoinDescribedBy(<String?>[
+        if (showErrorFeedback) errorTextId,
+        if (hasHelperText) helperTextId,
+        describedBy,
+      ]);
 
   String? get resolvedAriaInvalid => effectiveInvalid ? 'true' : null;
 

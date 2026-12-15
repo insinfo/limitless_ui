@@ -5,6 +5,7 @@ import 'package:essential_core/essential_core.dart';
 import 'package:ngdart/angular.dart';
 import 'package:ngforms/ngforms.dart';
 import 'package:popper/popper.dart';
+import '../../core/aria.dart';
 import '../../core/overlay_layers.dart';
 
 import '../../core/li_before_open_event.dart';
@@ -106,7 +107,15 @@ class LiSelectComponent
     final seq = _nextSequence++;
     listboxId = 'li-select-listbox-$seq';
     _idPrefix = 'li-select-opt-$seq';
+    errorTextId = 'li-select-$seq-invalid-feedback';
+    helperTextId = 'li-select-$seq-helper';
   }
+
+  /// Id of the error message under the field, unique per instance.
+  late final String errorTextId;
+
+  /// Id of the [helperText] under the field, unique per instance.
+  late final String helperTextId;
 
   static int _nextSequence = 0;
 
@@ -295,8 +304,14 @@ class LiSelectComponent
 
   bool get hasHelperText => helperText.trim().isNotEmpty;
 
-  String? get resolvedDescribedBy =>
-      describedBy.trim().isEmpty ? null : describedBy.trim();
+  /// The `aria-describedby` of the trigger: the error message and the
+  /// [helperText] while they are on screen, then [describedBy]. `null` when
+  /// there is none, so the attribute is left out.
+  String? get resolvedDescribedBy => liJoinDescribedBy(<String?>[
+        if (showErrorFeedback) errorTextId,
+        if (hasHelperText) helperTextId,
+        describedBy,
+      ]);
 
   String? get resolvedName => name;
 
@@ -856,6 +871,15 @@ class LiSelectComponent
     }
 
     switch (key) {
+      case 'Delete':
+      case 'Backspace':
+        // Keyboard path to the clear button, which sits inside the trigger
+        // and therefore cannot take the focus itself.
+        if (showsClearButton) {
+          event.preventDefault();
+          clearSelection();
+        }
+        return;
       case 'Enter':
       case 'F4':
         event.preventDefault();

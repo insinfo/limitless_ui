@@ -10,6 +10,7 @@ import '../../directives/dropdown_menu_directive.dart';
 import '../../directives/form_directives.dart';
 import '../../directives/css_style_directive.dart';
 import '../../directives/safe_html_directive.dart';
+import '../../core/li_locale.dart';
 import '../popover/popover_component.dart';
 import '../pagination/pagination_component.dart';
 import '../loading/loading.dart';
@@ -504,17 +505,23 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
   @Input()
   bool enableMultiColumnSorting = false;
 
+  /// Accessible name of the search field. Empty uses the [locale] text
+  /// ("Pesquisar" / "Search"); see [resolvedSearchLabel].
   @Input('searchLabel')
-  String searchLabel = 'Busca';
+  String searchLabel = '';
 
   @Input('searchPlaceholder')
   String searchPlaceholder = 'Digite para buscar';
 
+  /// Title and accessible name of the search button. Empty uses the [locale]
+  /// text; see [resolvedSearchButtonTitle].
   @Input()
-  String searchButtonTitle = 'Clique para buscar';
+  String searchButtonTitle = '';
 
+  /// Title and accessible name of the export menu button. Empty uses the
+  /// [locale] text; see [resolvedExportMenuButtonTitle].
   @Input()
-  String exportMenuButtonTitle = 'Exportar para PDF/Excel';
+  String exportMenuButtonTitle = '';
 
   @Input()
   String exportPdfLabel = 'Exportar para PDF';
@@ -522,17 +529,25 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
   @Input()
   String exportXlsxLabel = 'Exportar para Excel';
 
+  /// Title and accessible name of the list/grid button. Empty uses the
+  /// [locale] text; see [resolvedToggleViewModeButtonTitle].
   @Input()
-  String toggleViewModeButtonTitle = 'Modo lista ou grade';
+  String toggleViewModeButtonTitle = '';
 
+  /// Title and accessible name of the column visibility button. Empty uses
+  /// the [locale] text; see [resolvedToggleColumnsButtonTitle].
   @Input()
-  String toggleColumnsButtonTitle = 'Clique para exibir ou ocultar uma coluna';
+  String toggleColumnsButtonTitle = '';
 
+  /// Accessible name of the control that opens the responsive row details.
+  /// Empty uses the [locale] text.
   @Input()
-  String expandRowDetailsLabel = 'Mostrar os demais dados da linha';
+  String expandRowDetailsLabel = '';
 
+  /// Accessible name of the control that closes the responsive row details.
+  /// Empty uses the [locale] text.
   @Input()
-  String collapseRowDetailsLabel = 'Ocultar os demais dados da linha';
+  String collapseRowDetailsLabel = '';
 
   @Input()
   String showAllColumnsLabel = 'Exibir tudo';
@@ -1751,6 +1766,113 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
 
   bool get isEnglishLocale => locale.toLowerCase().startsWith('en');
 
+  /// Shared accessibility texts for [locale].
+  LiA11yTexts get a11yTexts => LiA11yTexts.of(locale);
+
+  String _localized(String custom, String english, String portuguese) {
+    final own = custom.trim();
+    if (own.isNotEmpty) {
+      return own;
+    }
+    return isEnglishLocale ? english : portuguese;
+  }
+
+  /// Accessible name of the search field: [searchLabel] or the [locale] text.
+  String get resolvedSearchLabel =>
+      _localized(searchLabel, a11yTexts.search, a11yTexts.search);
+
+  /// [searchButtonTitle] or the [locale] text.
+  String get resolvedSearchButtonTitle =>
+      _localized(searchButtonTitle, 'Search', 'Clique para buscar');
+
+  /// [exportMenuButtonTitle] or the [locale] text.
+  String get resolvedExportMenuButtonTitle => _localized(exportMenuButtonTitle,
+      'Export to PDF or Excel', 'Exportar para PDF/Excel');
+
+  /// [toggleViewModeButtonTitle] or the [locale] text.
+  String get resolvedToggleViewModeButtonTitle => _localized(
+      toggleViewModeButtonTitle,
+      'Switch between list and grid',
+      'Modo lista ou grade');
+
+  /// [toggleColumnsButtonTitle] or the [locale] text.
+  String get resolvedToggleColumnsButtonTitle => _localized(
+      toggleColumnsButtonTitle,
+      'Show or hide columns',
+      'Clique para exibir ou ocultar uma coluna');
+
+  /// [expandRowDetailsLabel] or the [locale] text.
+  String get resolvedExpandRowDetailsLabel => _localized(expandRowDetailsLabel,
+      'Show the rest of the row', 'Mostrar os demais dados da linha');
+
+  /// [collapseRowDetailsLabel] or the [locale] text.
+  String get resolvedCollapseRowDetailsLabel => _localized(
+      collapseRowDetailsLabel,
+      'Hide the rest of the row',
+      'Ocultar os demais dados da linha');
+
+  /// Accessible name of the select that picks the searched field.
+  String get searchFieldSelectLabel =>
+      isEnglishLocale ? 'Search field' : 'Campo de busca';
+
+  /// Accessible name of the page size select.
+  String get itemsPerPageSelectLabel =>
+      isEnglishLocale ? 'Rows per page' : 'Itens por página';
+
+  /// Accessible name of the "select all rows" checkbox.
+  String get selectAllRowsLabel => a11yTexts.selectAllRows;
+
+  /// Accessible name of the selection checkbox of [row], counted from 1.
+  String selectRowLabel(DatatableRow row) => a11yTexts.selectRow(row.index + 1);
+
+  /// Text of the visually hidden live region (`role="status"`).
+  ///
+  /// Announces "loading" while a [dataRequest] is pending and "no records"
+  /// when the answer is empty. With a custom footer, which may not announce
+  /// anything, it also reports the number of records found; the default
+  /// footer already announces its own summary.
+  String get liveStatusText {
+    if (isLoading) {
+      return a11yTexts.loading;
+    }
+    if (rows.isEmpty) {
+      return a11yTexts.noRecords;
+    }
+    if (hasCustomFooter) {
+      return a11yTexts.resultsCount(totalRecords);
+    }
+    return '';
+  }
+
+  /// Whether a column header sorts on click, Enter and Space.
+  bool isSortableColumn(DatatableCol column) =>
+      enableGlobalSorting &&
+      column.enableSorting == true &&
+      column.sortingBy != null;
+
+  /// Keyboard of a sortable header: Enter and Space sort like a click.
+  ///
+  /// Keys pressed on the help buttons inside the header are left alone.
+  void onHeaderCellKeydown(Event event, DatatableCol colDefinition) {
+    if (event is! KeyboardEvent) {
+      return;
+    }
+    final key = event.key;
+    if (key != 'Enter' && key != ' ' && key != 'Spacebar') {
+      return;
+    }
+    final target = event.target;
+    if (target is Element &&
+        target.closest('.datatable-header-help-control') != null) {
+      return;
+    }
+    if (!isSortableColumn(colDefinition)) {
+      return;
+    }
+    event.preventDefault();
+    onOrder(colDefinition);
+  }
+
   String get resolvedEmptyStateLabel {
     final customLabel = emptyStateLabel.trim();
     if (customLabel.isNotEmpty) {
@@ -1930,6 +2052,12 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
   Stream<dynamic> get select => _selectStreamController.stream;
 
   bool isSelectAll = false;
+
+  /// Whether some, but not all, rows are selected: the "select all" checkbox
+  /// shows the mixed state, which screen readers announce as "partially
+  /// checked".
+  bool get isSelectAllIndeterminate =>
+      !isSelectAll && _selectableRows.any((row) => row.selected);
 
   Iterable<DatatableRow> get _selectableRows =>
       rows.where((row) => row.type == DatatableRowType.normal);
@@ -2139,6 +2267,15 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
 
       element.classes.removeAll(<String>['sorting_asc', 'sorting_desc']);
       final sortKey = element.getAttribute('data-sort-key');
+      final sortable = enableGlobalSorting &&
+          element.classes.contains('sorting') &&
+          sortKey != null &&
+          sortKey.isNotEmpty;
+      if (sortable) {
+        element.setAttribute('aria-sort', 'none');
+      } else {
+        element.attributes.remove('aria-sort');
+      }
       if (sortKey == null || sortKey.isEmpty) {
         element.attributes.remove('title');
         continue;
@@ -2162,6 +2299,12 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
       element.classes.add(
         currentOrder.direction == 'asc' ? 'sorting_asc' : 'sorting_desc',
       );
+      if (sortable) {
+        element.setAttribute(
+          'aria-sort',
+          currentOrder.direction == 'asc' ? 'ascending' : 'descending',
+        );
+      }
       if (enableMultiColumnSorting && orderFields.length > 1) {
         final title = element.text?.trim() ?? '';
         element.title = '$title (${sortIndex + 1}o criterio)';
@@ -2335,7 +2478,7 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
       ..searchInFields = searchInFields
       ..limitPerPageOptions = limitPerPageOptions
       ..exportMenuActions = exportMenuActions
-      ..searchLabel = searchLabel
+      ..searchLabel = resolvedSearchLabel
       ..searchPlaceholder = searchPlaceholder
       ..gridMode = gridMode
       ..enableGridMode = enableGridMode
@@ -2702,8 +2845,8 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
 
   String resolveResponsiveControlLabel(DatatableRenderedRow view) {
     return view.row.isExpanded
-        ? collapseRowDetailsLabel
-        : expandRowDetailsLabel;
+        ? resolvedCollapseRowDetailsLabel
+        : resolvedExpandRowDetailsLabel;
   }
 
   /// Whether a click on the row body opens the responsive details instead of

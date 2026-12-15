@@ -133,6 +133,18 @@
           </div>
         </div>
       </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Slider (avaliação por estrelas)" patternEn="Slider (star rating)"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/slider/examples/slider-rating/"
+                [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOpts"
+                [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+              <li-rating [locale]="a11yLocale" [max]="5" [(ngModel)]="a11yScore"></li-rating>
+              <p a11y-state class="mb-0">aria-valuetext: <code>{{ a11yValueText }}</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
     </li-tabsx>
   </div>
 </div>

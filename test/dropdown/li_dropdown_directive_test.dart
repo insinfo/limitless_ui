@@ -877,13 +877,14 @@ void main() {
     expect(html.document.activeElement, same(toggle));
   });
 
-  test('Tab closes the menu without pulling the focus to the toggle',
+  test('Tab keeps the menu open; leaving it closes without pulling the focus',
       () async {
     final fixture = await testBed.create();
     await _settle(fixture);
     final toggle = fixture.rootElement.querySelector('#basic-toggle')!;
     final menu = fixture.rootElement.querySelector('#basic-menu')!;
     final firstItem = fixture.rootElement.querySelector('#basic-item-1')!;
+    final outside = fixture.rootElement.querySelector('#outside-target')!;
 
     await fixture.update((_) {
       toggle.focus();
@@ -894,9 +895,17 @@ void main() {
     await fixture.update((_) => _dispatchKey(firstItem, 'Tab'));
     await _settle(fixture);
 
-    expect(menu.classes.contains('show'), isFalse);
+    expect(menu.classes.contains('show'), isTrue,
+        reason: 'Tab walks through the items, like any disclosure content');
     expect(html.document.activeElement, same(firstItem),
         reason: 'the browser moves the focus on Tab, not the directive');
+
+    // Where a real Tab past the last item lands.
+    await fixture.update((_) => outside.focus());
+    await _settle(fixture);
+
+    expect(menu.classes.contains('show'), isFalse);
+    expect(html.document.activeElement, same(outside));
   });
 
   test('an outside click does not take the focus from where it went',

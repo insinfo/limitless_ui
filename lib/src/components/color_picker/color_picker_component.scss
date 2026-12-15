@@ -194,3 +194,16 @@
     max-width: min(100vw - 1rem, 18rem);
   }
 }
+
+// Keyboard focus on the swatches, the sliders and the clear control, which
+// had no focus at all before they became reachable by Tab.
+.sp-container {
+  .sp-thumb-el:focus-visible,
+  .sp-color:focus-visible,
+  .sp-hue:focus-visible,
+  .sp-alpha:focus-visible,
+  .sp-clear:focus-visible {
+    outline: 2px solid var(--focus-ring-color, currentColor);
+    outline-offset: 2px;
+  }
+}

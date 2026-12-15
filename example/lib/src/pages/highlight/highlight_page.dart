@@ -9,6 +9,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     LiTabsComponent,
     LiTabxDirective,
     LiHighlightComponent,
+    DemoA11yCardComponent,
   ],
 )
 class HighlightPageComponent {
@@ -20,6 +21,47 @@ class HighlightPageComponent {
   bool get _isPt => i18n.isPortuguese;
 
   String selectedSnippet = 'dart';
+
+  /// Idioma do exemplo vivo do card de acessibilidade.
+  String a11yLocale = 'pt_BR';
+
+  static const String a11yWideSnippet =
+      '// Linha larga de propósito: role com as setas depois de focar o bloco com Tab.\n'
+      'final resultado = await servico.carregarProcessosDoSetor(setor: setorAtual, exercicio: 2026, pagina: 1, limite: 50);';
+
+  static const String a11yNotePt =
+      'O bloco rola na horizontal; sem tabindex, quem usa só teclado não '
+      'conseguia ver o fim das linhas. Os comentários passaram de #5c6370 '
+      '(2,3:1) para #9198a4 (4,8:1) e as tags de #e06c75 (4,4:1) para #e5737c '
+      '(4,7:1) sobre o fundo #282c34.';
+  static const String a11yNoteEn =
+      'The block scrolls sideways; without a tabindex, keyboard-only users '
+      'could not see the end of the lines. Comments went from #5c6370 (2.3:1) '
+      'to #9198a4 (4.8:1) and tags from #e06c75 (4.4:1) to #e5737c (4.7:1) on '
+      'the #282c34 background.';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('tabindex="0"', 'o bloco entra no Tab para poder ser rolado.',
+        'the block is in the Tab order so it can be scrolled.'),
+    DemoA11yItem('role="region"', 'região nomeada, listada entre os pontos de referência.',
+        'named region, listed among the landmarks.'),
+    DemoA11yItem('aria-label', '"Código <linguagem>" / "<language> code".',
+        '"Código <linguagem>" / "<language> code".'),
+    DemoA11yItem(':focus-visible', 'contorno de foco usando --focus-ring-color.',
+        'focus outline using --focus-ring-color.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[
+    DemoA11yKey('Tab', 'Foca o bloco de código.', 'Focuses the code block.'),
+    DemoA11yKey('← / →', 'Rolam o código na horizontal.', 'Scroll the code sideways.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'idioma do nome da região (pt_BR padrão; en*).',
+        'language of the region name (pt_BR default; en*).'),
+    DemoA11yItem('ariaLabel', 'nome próprio da região; vazio usa o texto do locale.',
+        'own name of the region; empty uses the locale text.'),
+  ];
 
   final String dartSnippet = '''@Component(
   selector: 'review-card',

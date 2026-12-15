@@ -8,6 +8,10 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     coreDirectives,
     DemoPageBreadcrumbComponent,
     formDirectives,
+    DemoA11yCardComponent,
+    LiTokenFieldComponent,
+    LiEditableTextDirective,
+    LiOnlyNumberDirective,
     LiHighlightComponent,
     LiTabsComponent,
     LiTabxDirective,
@@ -23,6 +27,112 @@ class InputsPageComponent {
   InputsPageComponent(this.i18n);
 
   final DemoI18nService i18n;
+
+  String a11yLocale = 'pt_BR';
+  String a11yName = '';
+  String a11yPassword = '';
+  List<String> a11yTokens = <String>['123/2024'];
+
+  @ViewChild('a11yInput')
+  LiInputComponent? a11yInput;
+
+  /// `aria-describedby` atual do li-input do exemplo de acessibilidade.
+  String get a11yDescribedBy => a11yInput?.resolvedDescribedBy ?? '-';
+
+  /// `aria-invalid` atual do li-input do exemplo de acessibilidade.
+  String get a11yInvalidState => a11yInput?.resolvedAriaInvalid ?? '-';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem(
+        'aria-describedby',
+        'li-input liga a mensagem de erro (<id>-invalid-feedback), a de válido (<id>-valid-feedback) e o helperText (<id>-helper) enquanto estão na tela, e depois describedBy.',
+        'li-input links the error message (<id>-invalid-feedback), the valid message (<id>-valid-feedback) and the helperText (<id>-helper) while they are on screen, then describedBy.'),
+    DemoA11yItem(
+        'aria-invalid="true"',
+        'Enquanto a mensagem de erro está visível.',
+        'While the error message is visible.'),
+    DemoA11yItem(
+        'aria-label (mostrar senha)',
+        'O botão do olho se chama "Mostrar senha"/"Ocultar senha" ou "Show password"/"Hide password", pelo locale.',
+        'The eye button is named "Mostrar senha"/"Ocultar senha" or "Show password"/"Hide password", by the locale.'),
+    DemoA11yItem(
+        'li-token-field: aria-label nos botões ×',
+        'Cada botão de remover se chama "Remover <token>" / "Remove <token>"; o × fica aria-hidden.',
+        'Each remove button is named "Remover <token>" / "Remove <token>"; the × is aria-hidden.'),
+  ];
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey(
+        'Tab',
+        'Entra no campo; as mensagens ligadas são lidas junto com o rótulo.',
+        'Enters the field; the linked messages are read with the label.'),
+    DemoA11yKey(
+        'Enter / , (token-field)',
+        'Transforma o texto digitado em token.',
+        'Turns the typed text into a token.'),
+    DemoA11yKey(
+        'Backspace (token-field)',
+        'Com o campo vazio, remove o último token.',
+        'With the field empty, removes the last token.'),
+  ];
+  static const List<DemoA11yItem> a11yOpts = <DemoA11yItem>[
+    DemoA11yItem(
+        'locale',
+        'Idioma dos textos de leitor de tela (pt_BR por padrão; en usa inglês).',
+        'Language of the screen reader texts (pt_BR by default; en uses English).'),
+    DemoA11yItem(
+        'describedBy',
+        'Ids de outros elementos que descrevem o campo, somados depois da mensagem de erro e do helperText.',
+        'Ids of other elements that describe the field, appended after the error message and the helperText.'),
+    DemoA11yItem(
+        'showPasswordLabel, hidePasswordLabel',
+        'Nome do botão de mostrar/ocultar senha; vazio usa o texto do locale.',
+        'Name of the show/hide password button; empty uses the locale text.'),
+    DemoA11yItem(
+        'ariaLabel, describedBy, actionMenuAriaLabel (token-field)',
+        'Nome do campo de tokens, descrição extra e nome do menu de ações.',
+        'Name of the token field, extra description and name of the action menu.'),
+  ];
+
+  static const List<DemoA11yItem> a11yNumAria = <DemoA11yItem>[
+    DemoA11yItem('inputmode="numeric"', 'Teclado numérico no celular, sem trocar o type do campo.', 'Numeric keyboard on mobile, without changing the field type.'),
+    DemoA11yItem('colar', 'Valor com máscara (123.456.789-09) é colado só com os dígitos, em vez de recusado.', 'A masked value (123.456.789-09) is pasted with its digits only, instead of refused.'),
+  ];
+
+  static const List<DemoA11yKey> a11yNumKeys = <DemoA11yKey>[
+    DemoA11yKey('0–9', 'Aceitos; letras e símbolos são recusados.', 'Accepted; letters and symbols are refused.'),
+    DemoA11yKey('Ctrl/Cmd + C, V, A', 'Atalhos continuam valendo.', 'Shortcuts keep working.'),
+  ];
+
+  static const List<DemoA11yItem> a11yNumOptions = <DemoA11yItem>[
+    DemoA11yItem('liOnlyNumber', 'Liga/desliga a restrição a qualquer momento.', 'Turns the restriction on/off at any time.'),
+  ];
+
+  String a11yDigits = '';
+
+
+  static const List<DemoA11yItem> a11yEditAria = <DemoA11yItem>[
+    DemoA11yItem('role="textbox"', 'O texto editável é anunciado como campo enquanto pode ser editado.', 'The editable text is announced as a field while it can be edited.'),
+    DemoA11yItem('aria-multiline', 'false quando Enter confirma; true quando Enter quebra linha.', 'false when Enter submits; true when Enter breaks the line.'),
+    DemoA11yItem('aria-disabled', 'Campo de formulário desabilitado continua visível como campo, desabilitado.', 'A disabled form field stays visible as a field, disabled.'),
+  ];
+
+  static const List<DemoA11yKey> a11yEditKeys = <DemoA11yKey>[
+    DemoA11yKey('Enter', 'Confirma (liEditableTextSubmit).', 'Submits (liEditableTextSubmit).'),
+    DemoA11yKey('Esc', 'Com liEditableTextCancelOnEscape: desfaz a edição.', 'With liEditableTextCancelOnEscape: discards the edit.'),
+    DemoA11yKey('Tab', 'Sai do campo mesmo no limite de caracteres.', 'Leaves the field even at the character limit.'),
+  ];
+
+  static const List<DemoA11yItem> a11yEditOptions = <DemoA11yItem>[
+    DemoA11yItem('liEditableTextCancelOnEscape', 'Esc cancela em vez de confirmar (padrão false, por compatibilidade).', 'Escape cancels instead of submitting (default false, for compatibility).'),
+    DemoA11yItem('liEditableTextMaxLength', 'Recusa só caracteres novos; atalhos e Tab continuam.', 'Refuses only new characters; shortcuts and Tab keep working.'),
+  ];
+
+  /// Estado do exemplo de texto editável no card de acessibilidade.
+  String a11yEditableLog = '-';
+
+  bool get a11yIsPt => i18n.isPortuguese;
+
+
   Messages get t => i18n.t;
 
   static const String inputSnippet = '''

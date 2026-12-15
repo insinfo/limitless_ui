@@ -5,6 +5,7 @@ import 'package:essential_core/essential_core.dart';
 import 'package:ngdart/angular.dart';
 import 'package:ngforms/ngforms.dart';
 
+import '../../core/aria.dart';
 import '../../directives/li_form_directive.dart';
 import '../../validation/li_validated_field.dart';
 import '../datatable/datatable_col.dart';
@@ -266,9 +267,18 @@ class LiDatatableSelectComponent
   LiDatatableSelectComponent(
     this._changeDetectorRef, [
     @Optional() this._formDirective,
-  ]) {
+  ]) : _idPrefix = 'li-datatable-select-${_nextId++}' {
     connectValidationForm(_formDirective);
   }
+
+  static int _nextId = 0;
+  final String _idPrefix;
+
+  /// Id of the error message under the field, unique per instance.
+  String get errorTextId => '$_idPrefix-invalid-feedback';
+
+  /// Id of the [helperText] under the field, unique per instance.
+  String get helperTextId => '$_idPrefix-helper';
 
   // ---------------------------------------------------------------------------
   // ControlValueAccessor
@@ -655,8 +665,14 @@ class LiDatatableSelectComponent
 
   bool get hasHelperText => helperText.trim().isNotEmpty;
 
-  String? get resolvedDescribedBy =>
-      describedBy.trim().isEmpty ? null : describedBy.trim();
+  /// The `aria-describedby` of the trigger: the error message and the
+  /// [helperText] while they are on screen, then [describedBy]. `null` when
+  /// there is none, so the attribute is left out.
+  String? get resolvedDescribedBy => liJoinDescribedBy(<String?>[
+        if (showErrorFeedback) errorTextId,
+        if (hasHelperText) helperTextId,
+        describedBy,
+      ]);
 
   String? get resolvedName => name;
 
@@ -674,7 +690,7 @@ class LiDatatableSelectComponent
 
   String get resolvedClearButtonLabel => clearButtonLabel.trim().isNotEmpty
       ? clearButtonLabel
-      : (_isEnglishLocale ? 'Clear selection' : 'Limpar selecao');
+      : (_isEnglishLocale ? 'Clear selection' : 'Limpar seleção');
 
   String get resolvedConfirmButtonLabel =>
       confirmButtonLabel.trim().isNotEmpty ? confirmButtonLabel : 'OK';

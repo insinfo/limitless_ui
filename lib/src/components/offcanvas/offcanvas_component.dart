@@ -3,6 +3,8 @@ import 'dart:html' as html;
 
 import 'package:ngdart/angular.dart';
 
+import '../../core/aria.dart';
+import '../../core/li_locale.dart';
 import '../../core/overlay_layers.dart';
 import '../../core/overlay_positioning.dart';
 
@@ -130,9 +132,19 @@ class LiOffcanvasFooterDirective {}
 )
 class LiOffcanvasComponent
     implements OnInit, AfterChanges, AfterViewChecked, OnDestroy {
-  LiOffcanvasComponent(this.rootElement, this._changeDetectorRef);
+  LiOffcanvasComponent(this.rootElement, this._changeDetectorRef)
+      : _generatedId = 'li-offcanvas-${_nextSequence++}';
 
   static const Duration _transitionDuration = Duration(milliseconds: 300);
+
+  static int _nextSequence = 0;
+
+  /// Offcanvases currently open, oldest first: only the last one answers
+  /// Escape and traps Tab.
+  static final List<LiOffcanvasComponent> _openStack =
+      <LiOffcanvasComponent>[];
+
+  final String _generatedId;
 
   static int _bodyScrollLockCount = 0;
   static String? _previousBodyOverflow;
@@ -146,7 +158,7 @@ class LiOffcanvasComponent
   final _onHiddenCtrl = StreamController<void>.broadcast();
   final _onDismissCtrl = StreamController<LiOffcanvasDismissReason>.broadcast();
 
-  StreamSubscription<html.KeyboardEvent>? _keydownSubscription;
+  StreamSubscription<html.Event>? _keydownSubscription;
   Timer? _shownTimer;
   Timer? _hiddenTimer;
   html.Element? _previouslyFocusedElement;
@@ -202,8 +214,21 @@ class LiOffcanvasComponent
   @Input('title-text')
   String titleText = '';
 
+  /// Language of the texts written for screen readers: English when it
+  /// starts with `en`, Brazilian Portuguese otherwise.
   @Input()
-  String closeButtonAriaLabel = 'Fechar';
+  String locale = 'pt_BR';
+
+  /// Accessible name of the close button of the default header, which shows
+  /// only an `×`. Blank uses the text of [locale] (`Fechar` / `Close`).
+  @Input()
+  String closeButtonAriaLabel = '';
+
+  /// Keeps Tab and Shift+Tab inside the panel while it is open with a
+  /// backdrop (`aria-modal="true"`), as a modal dialog requires. Has no
+  /// effect without the backdrop, when the page behind stays usable.
+  @Input()
+  bool trapFocus = true;
 
   @Input()
   String? offcanvasId;
@@ -245,6 +270,33 @@ class LiOffcanvasComponent
   html.DivElement? panelElement;
 
   bool get hasCustomHeader => customHeader != null;
+
+  /// [closeButtonAriaLabel] when set, otherwise the text of [locale].
+  String get resolvedCloseButtonAriaLabel {
+    final own = closeButtonAriaLabel.trim();
+    return own.isNotEmpty ? own : LiA11yTexts.of(locale).close;
+  }
+
+  /// Id of the `h5.offcanvas-title` of the default header.
+  String get titleId {
+    final own = offcanvasId?.trim();
+    final base = (own == null || own.isEmpty) ? _generatedId : own;
+    return '$base-title';
+  }
+
+  /// [ariaLabelledBy] when set; otherwise the title of the default header,
+  /// so the dialog is announced by its title. A custom header
+  /// (`[liOffcanvasHeader]`) names the dialog through [ariaLabelledBy].
+  String? get resolvedAriaLabelledBy {
+    final own = ariaLabelledBy?.trim();
+    if (own != null && own.isNotEmpty) {
+      return own;
+    }
+    if (!hasCustomHeader && enableHeader && titleText.trim().isNotEmpty) {
+      return titleId;
+    }
+    return null;
+  }
 
   bool get shouldRenderContent => !lazyContent || isRendered;
 
@@ -379,6 +431,9 @@ class LiOffcanvasComponent
     isRendered = true;
     isOpen = true;
     _pendingFocus = true;
+    _openStack
+      ..remove(this)
+      ..add(this);
     _lockBodyScrollIfNeeded();
     _bindKeyboardListener();
     _changeDetectorRef.markForCheck();
@@ -460,6 +515,7 @@ class LiOffcanvasComponent
     _shownTimer?.cancel();
     _pendingFocus = false;
     isOpen = false;
+    _openStack.remove(this);
     _unbindKeyboardListener();
     _changeDetectorRef.markForCheck();
 
@@ -473,15 +529,96 @@ class LiOffcanvasComponent
     });
   }
 
+  bool get _isTopmost =>
+      _openStack.isNotEmpty && identical(_openStack.last, this);
+
   void _bindKeyboardListener() {
     _keydownSubscription?.cancel();
-    _keydownSubscription = html.document.onKeyDown.listen((event) {
-      if (!isOpen || !keyboard || event.key != 'Escape') {
-        return;
-      }
+    // `document.on['keydown']` instead of `document.onKeyDown`: the typed
+    // stream casts every event to `KeyboardEvent` on delivery, and a
+    // synthetic `Event('keydown')` (autofill, extensions) would throw there.
+    _keydownSubscription =
+        html.document.on['keydown'].listen(_handleDocumentKeydown);
+  }
+
+  void _handleDocumentKeydown(html.Event event) {
+    if (event is! html.KeyboardEvent || !isOpen || !_isTopmost) {
+      return;
+    }
+    if (event.key == 'Tab' || event.keyCode == html.KeyCode.TAB) {
+      _handleFocusTrapKey(event);
+      return;
+    }
+    if (event.key != 'Escape' && event.keyCode != html.KeyCode.ESC) {
+      return;
+    }
+    // An Escape that another layer already handled, or that was pressed
+    // inside a dialog opened over this panel (a modal opened from inside it,
+    // for instance), belongs to that layer: one key press closes one layer.
+    if (!keyboard || event.defaultPrevented || _isInsideAnotherDialog(event)) {
+      return;
+    }
+    event.preventDefault();
+    dismiss(LiOffcanvasDismissReason.escape);
+  }
+
+  bool _isInsideAnotherDialog(html.Event event) {
+    final target = event.target;
+    if (target is! html.Element) {
+      return false;
+    }
+    final dialog = target.closest(
+        '[role="dialog"], [role="alertdialog"], [aria-modal="true"]');
+    return dialog != null && !identical(dialog, panelElement);
+  }
+
+  void _handleFocusTrapKey(html.KeyboardEvent event) {
+    final panel = panelElement;
+    if (panel == null ||
+        !trapFocus ||
+        !enableBackdrop ||
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey) {
+      return;
+    }
+
+    final active = html.document.activeElement;
+    final focusLost = active == null ||
+        identical(active, html.document.body) ||
+        identical(active, html.document.documentElement);
+    final focusInside = active != null && panel.contains(active);
+    if (!focusInside && !focusLost) {
+      return;
+    }
+
+    final tabbables = liTabbableElements(panel);
+    if (tabbables.isEmpty) {
       event.preventDefault();
-      dismiss(LiOffcanvasDismissReason.escape);
-    });
+      panel.focus();
+      return;
+    }
+
+    if (!focusInside) {
+      event.preventDefault();
+      (event.shiftKey ? tabbables.last : tabbables.first).focus();
+      return;
+    }
+
+    final first = tabbables.first;
+    final last = tabbables.last;
+    if (event.shiftKey) {
+      if (identical(active, first) || identical(active, panel)) {
+        event.preventDefault();
+        last.focus();
+      }
+      return;
+    }
+    if (identical(active, last)) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   void _unbindKeyboardListener() {
@@ -573,6 +710,7 @@ class LiOffcanvasComponent
   void ngOnDestroy() {
     _shownTimer?.cancel();
     _hiddenTimer?.cancel();
+    _openStack.remove(this);
     _unbindKeyboardListener();
     _unlockBodyScrollIfNeeded();
     final registeredId = _registeredOffcanvasId;

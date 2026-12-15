@@ -14,6 +14,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     LiTabsComponent,
     LiTabxDirective,
     liWizardDirectives,
+    DemoA11yCardComponent,
   ],
 )
 class WizardPageComponent {
@@ -39,6 +40,31 @@ class WizardPageComponent {
 </li-wizard>''';
 
   final DemoI18nService i18n;
+
+  /// Idioma dos textos de leitor de tela do exemplo de acessibilidade.
+  String a11yLocale = 'pt_BR';
+
+  /// Etapa ativa do exemplo de acessibilidade.
+  int a11yStep = 0;
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('ul[aria-label]', 'lista de etapas nomeada "Etapas" / "Steps".', 'step list named "Etapas" / "Steps".'),
+    DemoA11yItem('aria-current="step"', 'na etapa atual.', 'on the current step.'),
+    DemoA11yItem('aria-disabled + tabindex="-1"', 'nas etapas que ainda não podem ser abertas.', 'on the steps that cannot be opened yet.'),
+    DemoA11yItem('.visually-hidden', 'diz "concluída" / "com erro", que os ícones mostram só visualmente.',
+        'says "completed" / "with error", which the icons show only visually.'),
+    DemoA11yItem('role="status"', 'anuncia "Etapa X de N: título" quando a etapa muda.', 'announces "Step X of N: title" when the step changes.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[
+    DemoA11yKey('Tab', 'Percorre só as etapas que podem ser abertas e os botões.', 'Goes only through the steps that can be opened and the buttons.'),
+    DemoA11yKey('Enter', 'Abre a etapa focada.', 'Opens the focused step.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'idioma dos textos de leitor de tela (pt_BR padrão; en*); os rótulos visíveis seguem previousLabel/nextLabel/finishLabel.',
+        'language of the screen reader texts (pt_BR default; en*); the visible labels follow previousLabel/nextLabel/finishLabel.'),
+  ];
 
   // --- stable option lists (never rebuilt) ---
 

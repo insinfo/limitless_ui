@@ -87,6 +87,30 @@
           <li-highlight [code]="apiSnippet" language="html"></li-highlight>
         </div>
       </li-tabx>
+      <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+        <div class="card-body">
+          <demo-a11y-card
+              patternPt="Barra de progresso (progressbar)"
+              patternEn="Progress bar (progressbar)"
+              apgUrl="https://www.w3.org/WAI/ARIA/apg/practices/range-related-properties/"
+              [aria]="a11yAria"
+              [keyboard]="a11yKeyboard"
+              [options]="a11yOptions"
+              [locale]="a11yLocale"
+              (localeChange)="a11yLocale = $event">
+
+            <li-progress class="mb-2">
+              <li-progress-bar [value]="a11yValue" [max]="5" [locale]="a11yLocale"
+                  [ariaLabel]="i18n.isPortuguese ? 'Envio dos arquivos' : 'File upload'"
+                  [label]="a11yProgressLabel"></li-progress-bar>
+            </li-progress>
+            <button type="button" class="btn btn-light btn-sm" (click)="a11yValue = a11yValue >= 5 ? 0 : a11yValue + 1">
+              {{ i18n.isPortuguese ? 'Avançar' : 'Advance' }}
+            </button>
+            <p a11y-state>aria-valuenow: <code>{{ a11yValue }}</code></p>
+          </demo-a11y-card>
+        </div>
+      </li-tabx>
     </li-tabsx>
   </div>
 </div>

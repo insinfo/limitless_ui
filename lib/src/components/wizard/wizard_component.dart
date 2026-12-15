@@ -3,6 +3,8 @@ import 'dart:html' show Event;
 
 import 'package:ngdart/angular.dart';
 
+import '../../core/li_locale.dart';
+
 const liWizardDirectives = <Object>[
   LiWizardComponent,
   LiWizardStepComponent,
@@ -186,6 +188,46 @@ class LiWizardComponent implements AfterContentInit, OnDestroy {
 
   @Input()
   String finishLabel = 'Finish';
+
+  /// Language of the texts written for screen readers (the name of the step
+  /// list, the "completed" / "with error" states and the step change
+  /// announcement): English when it starts with `en`, Brazilian Portuguese
+  /// otherwise. The visible button labels keep their own inputs.
+  @Input()
+  String locale = 'pt_BR';
+
+  /// Text of the polite live region, set when the user moves to another step
+  /// (`Etapa 2 de 4: Dados` / `Step 2 of 4: Data`). Empty until then, so
+  /// nothing is announced when the page loads.
+  String liveAnnouncement = '';
+
+  LiA11yTexts get _texts => LiA11yTexts.of(locale);
+
+  /// Name of the step list (`Etapas` / `Steps`).
+  String get stepsAriaLabel => _texts.steps;
+
+  /// Whether the header link of step [index] can be used: it leaves the
+  /// tab order and is announced as unavailable otherwise.
+  bool isStepReachable(int index) =>
+      index == _activeIndex || (allowStepClick && _canOpenStep(index));
+
+  /// State of step [index] for screen readers, which do not see the done
+  /// and error icons: `concluída` / `completed`, `com erro` / `with error`.
+  String stepStatusText(int index) {
+    final parts = <String>[];
+    if (index < 0 || index >= steps.length) {
+      return '';
+    }
+    final context =
+        index < _stepHeaderContexts.length ? _stepHeaderContexts[index] : null;
+    if (context?.isDone ?? index < _activeIndex) {
+      parts.add(_texts.completed);
+    }
+    if (steps[index].error) {
+      parts.add(_texts.withError);
+    }
+    return parts.join(', ');
+  }
 
   @Input()
   String previousButtonClass = 'btn btn-light';
@@ -396,6 +438,8 @@ class LiWizardComponent implements AfterContentInit, OnDestroy {
     }
 
     final currentStep = steps[nextIndex];
+    liveAnnouncement =
+        _texts.stepOf(nextIndex + 1, steps.length, currentStep.title.trim());
     _activeIndexChangeController.add(nextIndex);
     _stepChangeController.add(
       LiWizardStepChange(

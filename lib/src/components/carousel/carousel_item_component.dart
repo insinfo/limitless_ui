@@ -52,6 +52,27 @@ class LiCarouselItemComponent {
   @HostBinding('attr.aria-hidden')
   String get ariaHidden => (!_active).toString();
 
+  @HostBinding('attr.role')
+  String get hostRole => 'group';
+
+  /// `slide` / `slide`, set by the parent carousel from its `locale`.
+  @HostBinding('attr.aria-roledescription')
+  String slideRoleDescription = 'slide';
+
+  /// `Slide N de M` / `Slide N of M`, set by the parent carousel.
+  @HostBinding('attr.aria-label')
+  String? slideAriaLabel;
+
+  /// Called by the parent carousel to name this slide for screen readers.
+  void setSlideLabel(String label, String roleDescription) {
+    if (slideAriaLabel == label && slideRoleDescription == roleDescription) {
+      return;
+    }
+    slideAriaLabel = label;
+    slideRoleDescription = roleDescription;
+    _changeDetectorRef.markForCheck();
+  }
+
   bool _active = false;
 
   void forceReflow() {

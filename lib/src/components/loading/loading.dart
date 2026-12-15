@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:html';
 import 'dart:math' as math;
 
+import '../../core/li_locale.dart';
 import '../../core/overlay_layers.dart';
 
 String _resolveLoadingOverlayColor() {
@@ -14,19 +15,21 @@ class LiSimpleLoading {
   /// `show`/`hide` pair.
   ///
   /// [label] is the text screen readers announce while the curtain is up;
-  /// `null` or blank uses [defaultLabel].
+  /// `null` or blank uses [defaultLabel] or the text of
+  /// [LiLocale.defaultLocale].
   LiSimpleLoading({this.label});
 
   /// Text announced by screen readers while a curtain is up, when the
   /// instance has no [label] of its own.
   ///
-  /// Mutable so an application in another language can set it once, from
-  /// `main()`:
+  /// `null` (the default) follows [LiLocale.defaultLocale]: `Loading` in
+  /// English, `Carregando` in Portuguese. Set it once, from `main()`, to use
+  /// another text everywhere:
   ///
   /// ```dart
-  /// LiSimpleLoading.defaultLabel = 'Loading';
+  /// LiSimpleLoading.defaultLabel = 'Please wait';
   /// ```
-  static String defaultLabel = 'Carregando';
+  static String? defaultLabel;
 
   /// Delay between mounting the curtain and writing [resolvedLabel] into it.
   ///
@@ -40,10 +43,14 @@ class LiSimpleLoading {
   /// Text screen readers announce for this instance; see [resolvedLabel].
   final String? label;
 
-  /// [label] when it is not blank, otherwise [defaultLabel].
+  /// [label] when it is not blank, otherwise [defaultLabel], otherwise the
+  /// text of [LiLocale.defaultLocale].
   String get resolvedLabel {
     final own = label?.trim() ?? '';
-    return own.isNotEmpty ? own : defaultLabel;
+    if (own.isNotEmpty) return own;
+    final global = defaultLabel?.trim() ?? '';
+    if (global.isNotEmpty) return global;
+    return LiA11yTexts.of().loading;
   }
 
   /// Stacking order of a full-screen overlay (`show` with no target).

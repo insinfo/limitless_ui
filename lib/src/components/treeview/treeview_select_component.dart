@@ -14,6 +14,7 @@ import '../../validation/li_validated_field.dart';
 import 'tree_view_base.dart';
 import 'treeview_settings.dart';
 import '../../core/outside_click.dart';
+import '../../core/aria.dart';
 
 typedef LiTreeViewPageLoader = FutureOr<TreeViewLoadResult> Function(
   TreeViewLoadRequest request,
@@ -113,7 +114,7 @@ class LiTreeviewSelectComponent
   late final LiOverlayResizeWatch _resizeWatch =
       LiOverlayResizeWatch(() => _overlay?.update());
   StreamSubscription<html.Event>? _documentClickSubscription;
-  StreamSubscription<html.KeyboardEvent>? _documentKeySubscription;
+  void Function()? _removeEscapeListener;
   Timer? _searchDebounceTimer;
   bool _destroyed = false;
   bool _overlayRelayoutPending = false;
@@ -352,7 +353,7 @@ class LiTreeviewSelectComponent
 
   String get resolvedSearchPlaceholder => searchPlaceholder.trim().isNotEmpty
       ? searchPlaceholder
-      : (_isEnglishLocale ? 'Search node' : 'Buscar no');
+      : (_isEnglishLocale ? 'Search node' : 'Buscar nó');
 
   String get resolvedEmptyLabel => emptyLabel.trim().isNotEmpty
       ? emptyLabel
@@ -425,7 +426,42 @@ class LiTreeviewSelectComponent
       : (_isEnglishLocale ? 'items' : 'itens');
 
   String get searchAriaLabel =>
-      _isEnglishLocale ? 'Search nodes' : 'Buscar nos';
+      _isEnglishLocale ? 'Search nodes' : 'Buscar nós';
+
+  /// Accessible name of the expand/collapse button of [node].
+  String expanderLabel(TreeViewNode node) {
+    final label = resolvedNodeLabel(node);
+    if (node.treeViewNodeIsCollapse) {
+      return _isEnglishLocale ? 'Expand $label' : 'Expandir $label';
+    }
+    return _isEnglishLocale ? 'Collapse $label' : 'Recolher $label';
+  }
+
+  /// Accessible name of the checkbox of [node] in multiple mode.
+  String checkboxLabel(TreeViewNode node) {
+    final label = resolvedNodeLabel(node);
+    return _isEnglishLocale ? 'Select $label' : 'Selecionar $label';
+  }
+
+  /// `aria-selected` of the tree item of [node].
+  String nodeAriaSelected(TreeViewNode node) =>
+      (isNodeSelected(node) || identical(selectedNode, node)).toString();
+
+  /// `aria-level` of the tree item of [node] (1 for the roots).
+  String nodeAriaLevel(TreeViewNode node) =>
+      (node.treeViewNodeLevel + 1).toString();
+
+  /// Delete and Backspace on the trigger clear the selection: the clear icon
+  /// inside the trigger button cannot take the focus itself.
+  void onTriggerKeydown(html.KeyboardEvent event) {
+    if ((event.key == 'Delete' || event.key == 'Backspace') &&
+        showClearButton &&
+        hasSelection &&
+        !isDisabled) {
+      event.preventDefault();
+      clearSelection(event);
+    }
+  }
 
   String get resolvedTriggerClass => _joinClasses(<String>[
         'form-select',
@@ -1358,23 +1394,31 @@ class LiTreeviewSelectComponent
       }
     });
 
-    _documentKeySubscription ??= html.document.onKeyDown.listen((event) {
-      if (!dropdownOpen) {
-        return;
+    // On the window, in the capture phase: the Escape that closes the panel
+    // must not also close an enclosing modal or offcanvas. The focus goes back
+    // to the trigger when it was in the panel, instead of being lost with it.
+    _removeEscapeListener ??= liListenKeydownFirst((event) {
+      if (!dropdownOpen || event.key != 'Escape') {
+        return false;
       }
-
-      if (event.key == 'Escape') {
-        event.preventDefault();
-        closeDropdown();
+      final active = html.document.activeElement;
+      final focusWasHere = active == null ||
+          identical(active, html.document.body) ||
+          (triggerButtonElement?.contains(active) ?? false) ||
+          (dropdownPanelElement?.contains(active) ?? false);
+      closeDropdown();
+      if (focusWasHere) {
+        triggerButtonElement?.focus();
       }
+      return true;
     });
   }
 
   void _unbindDocumentListeners() {
     _documentClickSubscription?.cancel();
     _documentClickSubscription = null;
-    _documentKeySubscription?.cancel();
-    _documentKeySubscription = null;
+    _removeEscapeListener?.call();
+    _removeEscapeListener = null;
   }
 
   void _markForCheck() {

@@ -10,6 +10,8 @@ import 'package:popper/popper.dart';
 
 import '../../core/overlay_positioning.dart';
 import '../../core/outside_click.dart';
+import '../../core/aria.dart';
+import '../date_picker/li_calendar_a11y.dart';
 
 enum DateRangePickerViewMode { day, month, year }
 
@@ -409,8 +411,232 @@ class LiDateRangePickerComponent
   TouchFunction _onTouched = () {};
   bool _touched = false;
 
-  LiDateRangePickerComponent(this._changeDetectorRef) {
+  LiDateRangePickerComponent(this._changeDetectorRef)
+      : _baseId = 'li-date-range-picker-${_nextId++}' {
     _refreshCalendars();
+  }
+
+  static int _nextId = 0;
+
+  final String _baseId;
+
+  /// Id of the native text field (or of the custom trigger), so a `<label
+  /// for>` outside the component can name it. Empty uses a generated id.
+  @Input()
+  String inputId = '';
+
+  /// Accessible name of the field when there is no visible `<label>`.
+  @Input()
+  String ariaLabel = '';
+
+  /// Id of the native field or custom trigger.
+  String get resolvedInputId =>
+      inputId.trim().isEmpty ? '$_baseId-input' : inputId.trim();
+
+  /// Id of the error message under the field.
+  String get errorFeedbackId => '$resolvedInputId-invalid-feedback';
+
+  /// Id of the [helperText] under the field.
+  String get helperTextId => '$resolvedInputId-helper';
+
+  /// Id of the dialog, referenced by `aria-controls`.
+  String get panelId => '$_baseId-panel';
+
+  /// Id of the hidden heading that names the left calendar grid.
+  String get leftHeadingId => '$_baseId-left-heading';
+
+  /// Id of the hidden heading that names the right calendar grid.
+  String get rightHeadingId => '$_baseId-right-heading';
+
+  String? get resolvedAriaLabel =>
+      ariaLabel.trim().isEmpty ? null : ariaLabel.trim();
+
+  LiCalendarTexts get _calendarTexts => LiCalendarTexts.of(locale);
+
+  /// Accessible name of the dialog.
+  String get dialogAriaLabel => _calendarTexts.chooseDateRange;
+
+  /// Name of the preset group.
+  String get presetsAriaLabel => _calendarTexts.presets;
+
+  String get leftPreviousAriaLabel => _calendarTexts.previousLabel(
+      monthView: isLeftMonthView, yearView: isLeftYearView);
+
+  String get leftNextAriaLabel => _calendarTexts.nextLabel(
+      monthView: isLeftMonthView, yearView: isLeftYearView);
+
+  String get rightPreviousAriaLabel => _calendarTexts.previousLabel(
+      monthView: isRightMonthView, yearView: isRightYearView);
+
+  String get rightNextAriaLabel => _calendarTexts.nextLabel(
+      monthView: isRightMonthView, yearView: isRightYearView);
+
+  String get leftViewSwitchAriaLabel => _calendarTexts.viewSwitchLabel(
+      leftHeaderLabel,
+      monthView: isLeftMonthView,
+      yearView: isLeftYearView);
+
+  String get rightViewSwitchAriaLabel => _calendarTexts.viewSwitchLabel(
+      rightHeaderLabel,
+      monthView: isRightMonthView,
+      yearView: isRightYearView);
+
+  /// Name of the left grid (month and year in words).
+  String get leftHeadingText =>
+      _calendarTexts.monthYear(leftMonth.month, leftMonth.year);
+
+  /// Name of the right grid (month and year in words).
+  String get rightHeadingText =>
+      _calendarTexts.monthYear(rightMonth.month, rightMonth.year);
+
+  /// Polite live text announced when the visible months change.
+  String get headingLiveText => '$leftHeadingText – $rightHeadingText';
+
+  /// Full weekday names, used as `abbr` of the column headers.
+  List<String> get weekdayFullLabels =>
+      List<String>.generate(7, (int index) => _calendarTexts.weekday(index));
+
+  /// Long date read for a day cell, with the start/end of the range.
+  String dayAriaLabel(DateTime date) {
+    final label = _calendarTexts.longDate(date);
+    if (isStartDate(date)) return '$label, ${_calendarTexts.rangeStart}';
+    if (isEndDate(date)) return '$label, ${_calendarTexts.rangeEnd}';
+    return label;
+  }
+
+  /// `aria-selected` of a day cell: the start, the end and the days between.
+  String dayAriaSelected(DateTime date) =>
+      (isStartDate(date) || isEndDate(date) || isInRange(date))
+          ? 'true'
+          : 'false';
+
+  /// Full month name and year read for a month button.
+  String monthAriaLabel(int month, int year) =>
+      _calendarTexts.monthYear(month, year);
+
+  /// Day that keyboard navigation moves; the only cell with `tabindex=0`.
+  DateTime? focusedDate;
+
+  bool _isVisibleDate(DateTime? date) =>
+      date != null &&
+      ((date.year == leftMonth.year && date.month == leftMonth.month) ||
+          (date.year == rightMonth.year && date.month == rightMonth.month));
+
+  /// The cell with `tabindex=0`: [focusedDate] when it is visible, else the
+  /// start of the range, its end, today or the first day of the left month.
+  DateTime get activeDate {
+    if (_isVisibleDate(focusedDate)) return _normalize(focusedDate)!;
+    if (_isVisibleDate(draftInicio)) return _normalize(draftInicio)!;
+    if (_isVisibleDate(draftFim)) return _normalize(draftFim)!;
+    final today = _normalize(DateTime.now())!;
+    if (_isVisibleDate(today)) return today;
+    return leftMonth;
+  }
+
+  /// `tabindex` of a day cell (roving tabindex). Days of the neighbouring
+  /// months shown in a calendar never take the focus, so the same date is
+  /// never tabbable twice.
+  String dayTabIndex(CalendarCell cell) =>
+      cell.isCurrentMonth && _isSameDate(cell.date, activeDate) ? '0' : '-1';
+
+  /// Keyboard of the calendar grids (APG "Date Picker Dialog"): arrows,
+  /// Home/End, PageUp/PageDown (Shift = year) move the focused day across
+  /// both calendars; Enter and Space pick the start or the end of the range.
+  void handleGridKeydown(html.Event event) {
+    if (event is! html.KeyboardEvent) {
+      return;
+    }
+
+    if (liIsActivationKey(event)) {
+      event.preventDefault();
+      selectDay(activeDate);
+      _focusActiveDayLater();
+      return;
+    }
+
+    final target = liCalendarKeyTarget(activeDate, event);
+    if (target == null) {
+      return;
+    }
+
+    event.preventDefault();
+    focusedDate = target;
+    if (!_isVisibleDate(target)) {
+      if (target.isBefore(leftMonth)) {
+        _setVisibleMonths(target);
+      } else {
+        _setVisibleMonths(DateTime(target.year, target.month - 1, 1));
+      }
+    }
+    hoverDay(target);
+    _markForCheck();
+    _focusActiveDayLater();
+  }
+
+  /// Escape closes the dialog without reaching other Escape handlers (such
+  /// as an enclosing modal); Tab stays inside the dialog.
+  void handlePanelKeydown(html.Event event) {
+    if (event is! html.KeyboardEvent || !isOpen) {
+      return;
+    }
+
+    if (event.key == 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      return;
+    }
+
+    if (event.key == 'Tab') {
+      final panel = panelElement;
+      if (panel == null) return;
+      final tabbables = liTabbableElements(panel);
+      if (tabbables.isEmpty) {
+        event.preventDefault();
+        return;
+      }
+      final active = html.document.activeElement;
+      final index = active == null ? -1 : tabbables.indexOf(active);
+      if (event.shiftKey && index <= 0) {
+        event.preventDefault();
+        (tabbables.last as html.HtmlElement).focus();
+      } else if (!event.shiftKey &&
+          (index == -1 || index == tabbables.length - 1)) {
+        event.preventDefault();
+        (tabbables.first as html.HtmlElement).focus();
+      }
+    }
+  }
+
+  void _focusActiveDayLater() {
+    Timer.run(() {
+      if (!isOpen) return;
+      final panel = panelElement;
+      if (panel == null) return;
+      final target = panel.querySelector('td[tabindex="0"]') ??
+          panel.querySelector('.date-range-preset.active') ??
+          panel.querySelector('.date-range-preset:not([disabled])');
+      if (target is html.HtmlElement) {
+        target.focus();
+      }
+    });
+  }
+
+  /// Gives the focus back to the field when it was inside the dialog.
+  void _restoreFocusToTrigger() {
+    final panel = panelElement;
+    final active = html.document.activeElement;
+    if (panel == null || active == null || !panel.contains(active)) {
+      return;
+    }
+    final trigger = triggerElement;
+    if (trigger == null) return;
+    final target = trigger.hasAttribute('data-li-form-focus-target')
+        ? trigger
+        : trigger.querySelector('[data-li-form-focus-target]');
+    if (target is html.HtmlElement) {
+      target.focus();
+    }
   }
 
   bool get _isEnglishLocale => locale.toLowerCase().startsWith('en');
@@ -428,8 +654,13 @@ class LiDateRangePickerComponent
 
   bool get showErrorFeedback => errorText.trim().isNotEmpty && effectiveInvalid;
 
-  String? get resolvedDescribedBy =>
-      describedBy.trim().isEmpty ? null : describedBy.trim();
+  /// The `aria-describedby` of the field: the messages on screen right now,
+  /// then [describedBy]. `null` when there is none.
+  String? get resolvedDescribedBy => liJoinDescribedBy(<String>[
+        if (showErrorFeedback) errorFeedbackId,
+        if (hasHelperText) helperTextId,
+        describedBy,
+      ]);
 
   String? get resolvedName => name;
 
@@ -590,6 +821,7 @@ class LiDateRangePickerComponent
       return;
     }
     _open();
+    _focusActiveDayLater();
   }
 
   void open() {
@@ -611,6 +843,19 @@ class LiDateRangePickerComponent
         event.key == ' ') {
       event.preventDefault();
       toggleOpen();
+      return;
+    }
+
+    if (event.key == 'ArrowDown' && !isOpen) {
+      event.preventDefault();
+      toggleOpen();
+      return;
+    }
+
+    if (event.key == 'Escape' && isOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
     }
   }
 
@@ -620,6 +865,7 @@ class LiDateRangePickerComponent
     draftInicio = _normalize(inicio);
     draftFim = _normalize(fim);
     hoverDateValue = null;
+    focusedDate = null;
     isSelectingEnd = draftInicio != null && draftFim == null;
     _customRangeActive = !alwaysShowCalendars &&
         showCalendarsForCustomRange &&
@@ -946,6 +1192,7 @@ class LiDateRangePickerComponent
 
     if (isOpen) {
       _markTouched();
+      _restoreFocusToTrigger();
     }
     _unbindDocumentListeners();
     _overlay?.stopAutoUpdate();
@@ -1076,7 +1323,7 @@ class LiDateRangePickerComponent
     });
 
     _documentKeySubscription ??= html.document.onKeyDown.listen((event) {
-      if (isOpen && event.key == 'Escape') {
+      if (isOpen && event.key == 'Escape' && !event.defaultPrevented) {
         event.preventDefault();
         close();
         _markForCheck();

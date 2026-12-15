@@ -8,6 +8,7 @@ import 'package:popper/popper.dart';
 import '../../core/overlay_positioning.dart';
 import 'tooltip_config.dart';
 import '../../core/outside_click.dart';
+import '../../core/aria.dart';
 
 /// Public directives used by tooltip APIs.
 const liTooltipDirectives = <Object>[
@@ -292,6 +293,13 @@ class _LiTooltipOverlay implements OnDestroy {
   html.DivElement? _tooltipInnerElement;
   StreamSubscription<html.MouseEvent>? _documentClickSubscription;
   StreamSubscription<html.KeyboardEvent>? _documentKeySubscription;
+
+  /// Removes the capture-phase Escape listener while the tooltip is open.
+  void Function()? _removeEscapeListener;
+
+  /// Element that got the tooltip id in `aria-describedby`: the host, or the
+  /// first focusable element inside a `<li-tooltip>` wrapper.
+  html.Element? _describedElement;
   StreamSubscription<html.MouseEvent>? _tooltipMouseEnterSubscription;
   StreamSubscription<html.MouseEvent>? _tooltipMouseLeaveSubscription;
   Timer? _showTimer;
@@ -474,8 +482,6 @@ class _LiTooltipOverlay implements OnDestroy {
     }
   }
 
-  bool get _closeOnEscape => _autoCloseMode != 'false';
-
   bool get _closeOnInsideClick =>
       _autoCloseMode == 'true' || _autoCloseMode == 'inside';
 
@@ -654,7 +660,9 @@ class _LiTooltipOverlay implements OnDestroy {
     _showController.add(null);
     _ensureTooltip();
     _visible = true;
-    _hostElement.setAttribute('aria-describedby', _tooltipId);
+    final described = liFocusTargetOf(_hostElement);
+    _describedElement = described;
+    liAddDescribedBy(described, _tooltipId);
     _overlay?.startAutoUpdate();
     _overlay?.update();
 
@@ -686,7 +694,9 @@ class _LiTooltipOverlay implements OnDestroy {
 
     _hideController.add(null);
     _visible = false;
-    _hostElement.attributes.remove('aria-describedby');
+    final described = _describedElement ?? _hostElement;
+    _describedElement = null;
+    liRemoveDescribedBy(described, _tooltipId);
     _cancelShownTimer();
 
     if (_tooltipElement == null) {
@@ -997,17 +1007,19 @@ class _LiTooltipOverlay implements OnDestroy {
   }
 
   void _bindDocumentListeners() {
-    if (_closeOnEscape) {
-      _documentKeySubscription ??= html.document.onKeyDown.listen((event) {
-        if (event.key == 'Escape' || event.keyCode == 27) {
-          _clickActive = false;
-          _hoverActive = false;
-          _focusActive = false;
-          _tooltipHoverActive = false;
-          close(false);
-        }
-      });
-    }
+    // Escape always dismisses a visible tooltip, whatever autoClose says
+    // (WCAG 1.4.13), and stops there so an enclosing modal stays open.
+    _removeEscapeListener ??= liListenKeydownFirst((event) {
+      if (!_visible || (event.key != 'Escape' && event.keyCode != 27)) {
+        return false;
+      }
+      _clickActive = false;
+      _hoverActive = false;
+      _focusActive = false;
+      _tooltipHoverActive = false;
+      close(false);
+      return true;
+    });
 
     if (_closeOnInsideClick || _closeOnOutsideClick) {
       _documentClickSubscription ??= listenOutsideClick((event) {
@@ -1148,6 +1160,8 @@ class _LiTooltipOverlay implements OnDestroy {
   }
 
   void _unbindDocumentListeners() {
+    _removeEscapeListener?.call();
+    _removeEscapeListener = null;
     _documentClickSubscription?.cancel();
     _documentKeySubscription?.cancel();
     _documentClickSubscription = null;

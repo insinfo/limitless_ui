@@ -70,6 +70,10 @@ class LiScrollSpyItemDirective implements OnInit, OnDestroy {
   @HostBinding('class.active')
   bool get hostActive => _active;
 
+  /// Tells screen readers which menu item matches the visible section.
+  @HostBinding('attr.aria-current')
+  String? get hostAriaCurrent => _active ? 'true' : null;
+
   @override
   void ngOnInit() {
     if (_menu != null) {

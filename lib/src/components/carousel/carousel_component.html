@@ -10,7 +10,7 @@
       (click)="goTo(index)"></button>
 </div>
 
-<div class="carousel-inner" [class.row]="gridMode">
+<div class="carousel-inner" [class.row]="gridMode" [attr.aria-live]="liveMode">
   <ng-content></ng-content>
 </div>
 
@@ -22,7 +22,7 @@
     [attr.data-bs-slide]="'prev'"
     (click)="previous()">
   <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-  <span class="visually-hidden">{{previousLabel}}</span>
+  <span class="visually-hidden">{{resolvedPreviousLabel}}</span>
 </button>
 
 <button
@@ -33,5 +33,16 @@
     [attr.data-bs-slide]="'next'"
     (click)="next()">
   <span class="carousel-control-next-icon" aria-hidden="true"></span>
-  <span class="visually-hidden">{{nextLabel}}</span>
+  <span class="visually-hidden">{{resolvedNextLabel}}</span>
+</button>
+
+<button
+    *ngIf="hasRotationControl"
+    class="li-carousel-rotation btn btn-sm btn-icon btn-light rounded-pill"
+    type="button"
+    [attr.aria-label]="rotationLabel"
+    [attr.aria-pressed]="rotationPressed"
+    [attr.title]="rotationLabel"
+    (click)="toggleRotation()">
+  <i [class]="'ph ' + rotationIconClass" [attr.aria-hidden]="'true'"></i>
 </button>

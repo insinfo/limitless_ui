@@ -3,6 +3,8 @@ import 'dart:html' as html;
 
 import 'package:ngdart/angular.dart';
 
+import '../../core/li_locale.dart';
+
 const liPaginationDirectives = <Object>[
   LiPaginationComponent,
   LiPaginationEllipsisDirective,
@@ -257,20 +259,59 @@ class LiPaginationComponent implements AfterChanges, AfterViewInit, OnDestroy {
   @ViewChild('defaultPreviousTemplate')
   TemplateRef? defaultPreviousTemplate;
 
+  /// Language of the texts written for screen readers: English when it
+  /// starts with `en`, Brazilian Portuguese otherwise.
+  @Input()
+  String locale = 'pt_BR';
+
+  /// Name of the `nav` landmark. Blank uses the text of [locale]
+  /// (`Paginação` / `Pagination`).
   @Input('aria-label')
-  String ariaLabel = 'Pagination';
+  String ariaLabel = '';
 
+  /// Name of the "first page" link. Blank uses the text of [locale].
   @Input()
-  String firstAriaLabel = 'First';
+  String firstAriaLabel = '';
 
+  /// Name of the "previous page" link. Blank uses the text of [locale].
   @Input()
-  String previousAriaLabel = 'Previous';
+  String previousAriaLabel = '';
 
+  /// Name of the "next page" link. Blank uses the text of [locale].
   @Input()
-  String nextAriaLabel = 'Next';
+  String nextAriaLabel = '';
 
+  /// Name of the "last page" link. Blank uses the text of [locale].
   @Input()
-  String lastAriaLabel = 'Last';
+  String lastAriaLabel = '';
+
+  LiA11yTexts get _texts => LiA11yTexts.of(locale);
+
+  String _own(String value, String fallback) {
+    final trimmed = value.trim();
+    return trimmed.isNotEmpty ? trimmed : fallback;
+  }
+
+  /// [ariaLabel] when set, otherwise the text of [locale].
+  String get resolvedAriaLabel => _own(ariaLabel, _texts.pagination);
+
+  /// [firstAriaLabel] when set, otherwise the text of [locale].
+  String get resolvedFirstAriaLabel => _own(firstAriaLabel, _texts.firstPage);
+
+  /// [previousAriaLabel] when set, otherwise the text of [locale].
+  String get resolvedPreviousAriaLabel =>
+      _own(previousAriaLabel, _texts.previousPage);
+
+  /// [nextAriaLabel] when set, otherwise the text of [locale].
+  String get resolvedNextAriaLabel => _own(nextAriaLabel, _texts.nextPage);
+
+  /// [lastAriaLabel] when set, otherwise the text of [locale].
+  String get resolvedLastAriaLabel => _own(lastAriaLabel, _texts.lastPage);
+
+  /// Name of a page number link (`Página 3` / `Page 3`); `null` for the
+  /// ellipsis, which is not a page.
+  String? pageAriaLabel(LiPaginationPageItem item) =>
+      item.ellipsis ? null : _texts.goToPage(item.value);
 
   @Input()
   bool boundaryLinks = false;

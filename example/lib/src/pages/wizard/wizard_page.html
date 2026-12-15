@@ -377,6 +377,36 @@
             <li-highlight [code]="apiSnippet" language="html"></li-highlight>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Etapas (sem padrão APG próprio; segue lista + aria-current)"
+                patternEn="Steps (no APG pattern of its own; list + aria-current)"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/practices/structural-roles/"
+                [aria]="a11yAria"
+                [keyboard]="a11yKeyboard"
+                [options]="a11yOptions"
+                [locale]="a11yLocale"
+                (localeChange)="a11yLocale = $event">
+
+              <li-wizard [locale]="a11yLocale" [(activeIndex)]="a11yStep"
+                  [previousLabel]="i18n.isPortuguese ? 'Anterior' : 'Previous'"
+                  [nextLabel]="i18n.isPortuguese ? 'Próximo' : 'Next'"
+                  [finishLabel]="i18n.isPortuguese ? 'Concluir' : 'Finish'">
+                <li-wizard-step [title]="i18n.isPortuguese ? 'Dados' : 'Data'">
+                  <p>{{ i18n.isPortuguese ? 'Primeira etapa.' : 'First step.' }}</p>
+                </li-wizard-step>
+                <li-wizard-step [title]="i18n.isPortuguese ? 'Anexos' : 'Attachments'" [error]="true">
+                  <p>{{ i18n.isPortuguese ? 'Etapa marcada com erro.' : 'Step marked with an error.' }}</p>
+                </li-wizard-step>
+                <li-wizard-step [title]="i18n.isPortuguese ? 'Revisão' : 'Review'">
+                  <p>{{ i18n.isPortuguese ? 'Última etapa.' : 'Last step.' }}</p>
+                </li-wizard-step>
+              </li-wizard>
+              <p a11y-state>aria-current="step": <code>{{ a11yStep + 1 }}</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

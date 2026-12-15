@@ -49,6 +49,11 @@ class LiTextMaskConfig {
 /// also be a mask string directly, for example `[liTextMask]="'xxxxx-xxx'"`.
 /// Template-only configuration can use scalar inputs such as
 /// `liTextMaskMask`, `liTextMaskEager`, and `liTextMaskEscapeCharacter`.
+///
+/// When every editable position of the mask is a digit (`0`), the directive
+/// writes `inputmode="numeric"` so mobile browsers open the numeric keypad,
+/// and removes it again if the mask changes to accept other characters. An
+/// `inputmode` written by the page is never touched.
 @Directive(selector: '[liTextMask]')
 class LiTextMaskDirective implements OnDestroy {
   Map<String, dynamic> _liTextMask = const <String, dynamic>{};
@@ -96,6 +101,10 @@ class LiTextMaskDirective implements OnDestroy {
   String escapeCharacter = r'\';
   late InputElement inputElement;
   final Element _el;
+
+  /// Whether the `inputmode` attribute was written by this directive (and may
+  /// be removed by it).
+  bool _ownsInputMode = false;
 
   LiTextMaskDirective(this._el) {
     if (_el is! InputElement) {
@@ -190,6 +199,49 @@ class LiTextMaskDirective implements OnDestroy {
       eager: eager,
       escapeCharacter: escapeCharacter,
     );
+    _syncInputMode();
+  }
+
+  /// Whether the mask only accepts digits in its editable positions.
+  bool get acceptsOnlyDigits {
+    var hasToken = false;
+    for (var i = 0; i < mask.length; i++) {
+      final character = mask[i];
+      if (character == escapeCharacter) {
+        i++;
+        continue;
+      }
+      final token = _maskFormatter.tokens[character];
+      if (token == null) {
+        continue;
+      }
+      if (!identical(token, MaskToken.digit)) {
+        return false;
+      }
+      hasToken = true;
+    }
+    return hasToken;
+  }
+
+  void _syncInputMode() {
+    final element = _el;
+    if (element is! InputElement) {
+      return;
+    }
+    final current = element.getAttribute('inputmode');
+    if (_ownsInputMode && current != 'numeric') {
+      // The page replaced the value written here: it is the page's now.
+      _ownsInputMode = false;
+    }
+    if (acceptsOnlyDigits) {
+      if (current == null || _ownsInputMode) {
+        element.setAttribute('inputmode', 'numeric');
+        _ownsInputMode = true;
+      }
+    } else if (_ownsInputMode) {
+      element.attributes.remove('inputmode');
+      _ownsInputMode = false;
+    }
   }
 
   void _applyCurrentValue() {

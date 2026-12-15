@@ -240,11 +240,15 @@ class LiInputComponent
   @Input()
   bool passwordToggleOverlay = false;
 
+  /// Accessible name of the password toggle while the password is hidden.
+  /// Empty uses the [locale] text ("Mostrar senha" / "Show password").
   @Input()
-  String showPasswordLabel = 'Mostrar senha';
+  String showPasswordLabel = '';
 
+  /// Accessible name of the password toggle while the password is visible.
+  /// Empty uses the [locale] text ("Ocultar senha" / "Hide password").
   @Input()
-  String hidePasswordLabel = 'Ocultar senha';
+  String hidePasswordLabel = '';
 
   @Input()
   bool disabled = false;
@@ -555,8 +559,17 @@ class LiInputComponent
   String get passwordToggleIconClass =>
       passwordVisible ? 'ph ph-eye-slash' : 'ph ph-eye';
 
-  String get passwordToggleAriaLabel =>
-      passwordVisible ? hidePasswordLabel : showPasswordLabel;
+  String get passwordToggleAriaLabel {
+    final english = locale.toLowerCase().startsWith('en');
+    if (passwordVisible) {
+      final own = hidePasswordLabel.trim();
+      return own.isNotEmpty
+          ? own
+          : (english ? 'Hide password' : 'Ocultar senha');
+    }
+    final own = showPasswordLabel.trim();
+    return own.isNotEmpty ? own : (english ? 'Show password' : 'Mostrar senha');
+  }
 
   String get resolvedType {
     if (showsPasswordToggle && passwordVisible) {

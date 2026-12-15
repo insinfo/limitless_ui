@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:html' as html;
+import '../../core/aria.dart';
 import '../../core/overlay_layers.dart';
 import 'dart:math' as math;
 
@@ -215,6 +216,27 @@ class LiMultiSelectComponent
     final seq = _nextSequence++;
     listboxId = 'li-multi-select-listbox-$seq';
     _idPrefix = 'li-multi-select-opt-$seq';
+    errorTextId = 'li-multi-select-$seq-invalid-feedback';
+    helperTextId = 'li-multi-select-$seq-helper';
+  }
+
+  /// Id of the error message under the field, unique per instance.
+  late final String errorTextId;
+
+  /// Id of the [helperText] under the field, unique per instance.
+  late final String helperTextId;
+
+  /// Index in [options] of the option highlighted by the keyboard while the
+  /// panel is open, or `-1`.
+  int activeIndex = -1;
+
+  /// The `aria-activedescendant` of the trigger: the highlighted option while
+  /// the panel is open.
+  String? get activeDescendantId {
+    if (!dropdownOpen || activeIndex < 0 || activeIndex >= options.length) {
+      return null;
+    }
+    return optionId(activeIndex);
   }
 
   static int _nextSequence = 0;
@@ -251,8 +273,14 @@ class LiMultiSelectComponent
 
   bool get hasHelperText => helperText.trim().isNotEmpty;
 
-  String? get resolvedDescribedBy =>
-      describedBy.trim().isEmpty ? null : describedBy.trim();
+  /// The `aria-describedby` of the trigger: the error message and the
+  /// [helperText] while they are on screen, then [describedBy]. `null` when
+  /// there is none, so the attribute is left out.
+  String? get resolvedDescribedBy => liJoinDescribedBy(<String?>[
+        if (showErrorFeedback) errorTextId,
+        if (hasHelperText) helperTextId,
+        describedBy,
+      ]);
 
   String? get resolvedName => name;
 
@@ -581,6 +609,7 @@ class LiMultiSelectComponent
     }
 
     dropdownOpen = false;
+    activeIndex = -1;
     _overlayRelayoutPending = false;
 
     for (final option in options) {
@@ -682,17 +711,167 @@ class LiMultiSelectComponent
     }
   }
 
+  /// Keyboard of the trigger, following the WAI-ARIA APG select-only
+  /// combobox with a multi-selectable listbox.
+  ///
+  /// Closed: Enter, Space, F4, ArrowDown and ArrowUp open the panel (the
+  /// arrows also highlight the first/last option); Delete and Backspace clear
+  /// the selection when [showClearButton] is on.
+  ///
+  /// Open: ArrowDown/ArrowUp move the highlight, Home/End go to the ends,
+  /// Enter and Space toggle the highlighted option and keep the panel open,
+  /// Escape closes and Tab closes and moves on. The highlighted option is
+  /// exposed through `aria-activedescendant`, so the focus never leaves the
+  /// trigger.
   void handleTriggerKeydown(html.Event event) {
     if (event is! html.KeyboardEvent) {
       return;
     }
 
-    if (event.code == 'Enter' ||
+    if (dropdownOpen) {
+      _handleOpenKeydown(event, fromSearch: false);
+      return;
+    }
+
+    if (isDisabled || event.ctrlKey || event.metaKey) {
+      return;
+    }
+
+    final key = event.key;
+    if (key == 'Enter' ||
         event.code == 'NumpadEnter' ||
-        event.code == 'Space' ||
-        event.key == ' ') {
+        key == ' ' ||
+        key == 'Spacebar' ||
+        key == 'F4' ||
+        key == 'ArrowDown' ||
+        key == 'ArrowUp') {
       event.preventDefault();
-      toggleDropdown();
+      openDropdown();
+      if (key == 'ArrowDown') {
+        _highlightIndex(_nextVisibleIndex(-1, 1));
+      } else if (key == 'ArrowUp') {
+        _highlightIndex(_nextVisibleIndex(-1, -1));
+      }
+      return;
+    }
+
+    if ((key == 'Delete' || key == 'Backspace') &&
+        showClearButton &&
+        hasSelection) {
+      event.preventDefault();
+      reset(emitUserValueChange: true);
+      _markForCheck();
+    }
+  }
+
+  /// Keyboard of the search field inside the open panel: the arrows, Enter
+  /// and Escape act on the list like on the trigger; Space, Home and End stay
+  /// with the text.
+  void handleSearchKeydown(html.Event event) {
+    if (event is! html.KeyboardEvent || !dropdownOpen) {
+      return;
+    }
+    _handleOpenKeydown(event, fromSearch: true);
+  }
+
+  void _handleOpenKeydown(html.KeyboardEvent event,
+      {required bool fromSearch}) {
+    final key = event.key;
+
+    if (key == 'Escape') {
+      event.preventDefault();
+      closeDropdown(restoreFocus: true);
+      return;
+    }
+
+    if (key == 'Tab') {
+      closeDropdown();
+      return;
+    }
+
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+
+    switch (key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        _highlightIndex(_nextVisibleIndex(activeIndex, 1));
+        return;
+      case 'ArrowUp':
+        event.preventDefault();
+        _highlightIndex(_nextVisibleIndex(activeIndex, -1));
+        return;
+      case 'Home':
+      case 'End':
+        if (fromSearch) {
+          return;
+        }
+        event.preventDefault();
+        _highlightIndex(_nextVisibleIndex(-1, key == 'Home' ? 1 : -1));
+        return;
+      case 'Enter':
+        event.preventDefault();
+        _toggleActiveOptionOrClose();
+        return;
+      case ' ':
+      case 'Spacebar':
+        if (fromSearch) {
+          return;
+        }
+        event.preventDefault();
+        _toggleActiveOptionOrClose();
+        return;
+    }
+  }
+
+  void _toggleActiveOptionOrClose() {
+    if (activeIndex >= 0 &&
+        activeIndex < options.length &&
+        options[activeIndex].visible) {
+      _toggleOptionSelection(options[activeIndex]);
+      return;
+    }
+    closeDropdown(restoreFocus: true);
+  }
+
+  /// The next visible option after [fromIndex] in [direction] (`1` or `-1`),
+  /// or [fromIndex] itself at the end of the list (no wrap). With [fromIndex]
+  /// `-1` the search starts at the first option going down or at the last
+  /// one going up.
+  int _nextVisibleIndex(int fromIndex, int direction) {
+    if (options.isEmpty) {
+      return -1;
+    }
+    var index = fromIndex < 0
+        ? (direction > 0 ? 0 : options.length - 1)
+        : fromIndex + direction;
+    while (index >= 0 && index < options.length) {
+      if (options[index].visible) {
+        return index;
+      }
+      index += direction;
+    }
+    return fromIndex;
+  }
+
+  void _highlightIndex(int index) {
+    if (index < 0 || index >= options.length) {
+      return;
+    }
+    activeIndex = index;
+    _markForCheck();
+    final list = dropdownContainerEle?.querySelector('[role="listbox"]');
+    final item = list?.querySelector('#${optionId(index)}');
+    if (list == null || item == null) {
+      return;
+    }
+    final listRect = list.getBoundingClientRect();
+    final itemRect = item.getBoundingClientRect();
+    if (itemRect.top < listRect.top) {
+      list.scrollTop -= (listRect.top - itemRect.top).ceil();
+    } else if (itemRect.bottom > listRect.bottom) {
+      list.scrollTop += (itemRect.bottom - listRect.bottom).ceil();
     }
   }
 
@@ -794,6 +973,11 @@ class LiMultiSelectComponent
     for (final option in options) {
       option.visible = option.text.containsIgnoreAccents(query) ||
           option.value.toString() == query;
+    }
+    if (activeIndex >= 0 &&
+        activeIndex < options.length &&
+        !options[activeIndex].visible) {
+      activeIndex = -1;
     }
     _markForCheck();
     _scheduleOverlayUpdate();

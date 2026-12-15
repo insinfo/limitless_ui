@@ -171,6 +171,67 @@
             </li-modal>
           </div>
         </li-tabx>
+        <li-tabx [header]="a11yIsPt ? 'Acessibilidade' : 'Accessibility'">
+          <div class="pt-3">
+      <demo-a11y-card patternPt="Diálogo de alerta" patternEn="Alert Dialog"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/"
+          [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions"
+          [locale]="a11yLocale" (localeChange)="setA11yLocale($event)">
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-primary" type="button" (click)="showA11yAlert()">showAlert()</button>
+          <button class="btn btn-warning" type="button" (click)="showA11yConfirm()">showConfirm()</button>
+          <button class="btn btn-info" type="button" (click)="showA11yPrompt()">showPrompt()</button>
+          <button #a11yPopoverTarget class="btn btn-light" type="button"
+              (click)="showA11yPopover(a11yPopoverTarget)">LiSimplePopover</button>
+        </div>
+        <p a11y-state>{{ a11yIsPt ? 'Último resultado' : 'Last result' }}: <code>{{ a11yResult }}</code></p>
+      </demo-a11y-card>
+
+      <demo-a11y-card class="d-block mt-3" patternPt="Região viva (status)" patternEn="Live region (status)"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/"
+          notePt="LiSimpleLoading: o idioma deste card também muda LiLocale.defaultLocale, que volta ao valor original ao sair da página, junto com defaultLabel e labelDelay."
+          noteEn="LiSimpleLoading: this card's language also changes LiLocale.defaultLocale, which goes back to its original value when you leave the page, along with defaultLabel and labelDelay."
+          [aria]="a11yLoadingAria" [options]="a11yLoadingOptions"
+          [locale]="a11yLocale" (localeChange)="setA11yLocale($event)">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-4">
+            <label class="form-label" for="a11y-loading-label">label</label>
+            <input id="a11y-loading-label" class="form-control form-control-sm" type="text"
+                [value]="a11yLoadingLabel" (input)="onLoadingLabelInput($event)"
+                [attr.placeholder]="a11yIsPt ? 'Vazio: usa o estático ou o idioma' : 'Empty: uses the static or the language'">
+          </div>
+          <div class="col-md-3">
+            <div class="form-check">
+              <input id="a11y-loading-default" class="form-check-input" type="checkbox"
+                  [checked]="a11yHasLoadingDefaultLabel" (change)="toggleLoadingDefaultLabel()">
+              <label class="form-check-label" for="a11y-loading-default">LiSimpleLoading.defaultLabel</label>
+            </div>
+          </div>
+          <div class="col-md-5">
+            <div class="btn-group btn-group-sm" [attr.role]="'group'" [attr.aria-label]="'labelDelay'">
+              <button *ngFor="let delay of a11yLoadingDelays" type="button" class="btn"
+                  [class.btn-primary]="a11yLoadingDelayMs == delay"
+                  [class.btn-outline-primary]="a11yLoadingDelayMs != delay"
+                  [attr.aria-pressed]="a11yLoadingDelayMs == delay ? 'true' : 'false'"
+                  (click)="setLoadingDelay(delay)">{{ delay }} ms</button>
+            </div>
+          </div>
+        </div>
+        <div #a11yLoadingBox class="position-relative border rounded mt-3 p-3" style="min-height: 6rem;">
+          <button class="btn btn-primary btn-sm" type="button" (click)="showA11yLoading()">
+            {{ a11yIsPt ? 'show(target:) por 3 s' : 'show(target:) for 3 s' }}
+          </button>
+        </div>
+        <div a11y-state>
+          <div>LiLocale.defaultLocale: <code>{{ a11yCurrentLocale }}</code></div>
+          <div>LiSimpleLoading.defaultLabel: <code>{{ a11yLoadingDefaultLabelState }}</code></div>
+          <div>{{ a11yIsPt ? 'Precedência resolvida' : 'Resolved precedence' }}: <code>{{ a11yLoadingPreview }}</code></div>
+          <div>{{ a11yIsPt ? 'Cortina' : 'Curtain' }}: <code>{{ a11yLoadingState }}</code></div>
+          <div>{{ a11yIsPt ? 'Texto anunciado' : 'Announced text' }}: <code>{{ a11yLoadingText }}</code></div>
+        </div>
+      </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

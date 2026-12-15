@@ -7,6 +7,10 @@ import 'package:ngdart/angular.dart';
 ///
 /// The directive expects to run on an [InputElement] and delegates the
 /// `000.000.000-00` mask and cursor handling to `essential_core`.
+///
+/// A CPF only has digits, so the directive writes `inputmode="numeric"` and
+/// mobile browsers open the numeric keypad. An `inputmode` already written by
+/// the page is kept.
 @Directive(selector: '[liCpfMask]')
 class LiCpfMaskDirective implements OnDestroy {
   final InteractiveTextMask _mask = InteractiveTextMask.cpf();
@@ -21,6 +25,9 @@ class LiCpfMaskDirective implements OnDestroy {
           'LiCpfMaskDirective has to be applied to an InputElement');
     }
     inputElement = _el;
+    if (!inputElement.attributes.containsKey('inputmode')) {
+      inputElement.setAttribute('inputmode', 'numeric');
+    }
     _lastValue = MaskedTextValue.collapsed(inputElement.value ?? '');
     _inputListener = (event) => _onChange();
     inputElement.addEventListener('input', _inputListener, true);

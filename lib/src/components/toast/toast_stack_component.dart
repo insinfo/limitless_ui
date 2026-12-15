@@ -41,6 +41,12 @@ class LiToastStackComponent implements OnDestroy {
   @Input()
   String placement = 'top-end';
 
+  /// Language of the close buttons of the toasts. Blank (the default)
+  /// follows `LiLocale.defaultLocale`, because the toasts come from a
+  /// service.
+  @Input()
+  String locale = '';
+
   String get resolvedContainerClasses {
     final normalized = placement.trim().toLowerCase();
     switch (normalized) {

@@ -5,6 +5,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   templateUrl: 'notification_page.html',
   styleUrls: ['notification_page.css'],
   directives: [
+    DemoA11yCardComponent,
     coreDirectives,
     DemoPageBreadcrumbComponent,
     LiHighlightComponent,
@@ -14,6 +15,45 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   ],
 )
 class NotificationPageComponent {
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="alert" / role="status"', 'Erro e alerta interrompem a leitura; sucesso e informação, não.', 'Error and warning interrupt reading; success and info do not.'),
+    DemoA11yItem('aria-label', 'Botão de fechar com nome em pt/en.', 'Close button with a pt/en name.'),
+    DemoA11yItem('pausa', 'Ponteiro em cima ou foco dentro param a contagem e a barra de progresso.', 'Pointer over it or focus inside stop the countdown and the progress bar.'),
+    DemoA11yItem('aria-hidden="true"', 'O contador visual fica fora da leitura.', 'The visual countdown stays out of the reading.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey('Tab', 'Chega ao botão de fechar e pausa a notificação.', 'Reaches the close button and pauses the notification.'),
+    DemoA11yKey('Enter / Espaço', 'Fecha a notificação.', 'Closes the notification.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'Idioma dos textos lidos pelo leitor de tela (pt_BR padrão, en).', 'Language of the texts read by screen readers (pt_BR default, en).'),
+    DemoA11yItem('closeButtonAriaLabel', 'Nome do botão de fechar, quando a aplicação quer outro texto.', 'Close button name, when the app wants another text.'),
+  ];
+
+  /// Idioma do exemplo do card de acessibilidade.
+  String a11yLocale = 'pt_BR';
+
+  bool get a11yIsPt => i18n.isPortuguese;
+
+  int a11yShown = 0;
+
+  void showA11yNotification(bool error) {
+    a11yShown++;
+    notificationService.notify(
+      error
+          ? (a11yIsPt ? 'Falha ao enviar o arquivo.' : 'The file upload failed.')
+          : (a11yIsPt ? 'Arquivo enviado.' : 'File sent.'),
+      type: error
+          ? LiNotificationToastColor.danger
+          : LiNotificationToastColor.success,
+      title: error ? (a11yIsPt ? 'Erro' : 'Error') : (a11yIsPt ? 'Pronto' : 'Done'),
+      durationSeconds: 6,
+    );
+  }
+
+
   NotificationPageComponent(this.i18n);
 
   static const String apiSnippet = '''

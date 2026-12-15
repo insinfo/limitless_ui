@@ -2,6 +2,7 @@ import 'package:ngrouter/ngrouter.dart';
 
 class DemoRoutePaths {
   static final overview = RoutePath(path: 'overview');
+  static final accessibility = RoutePath(path: 'accessibility');
   static final alerts = RoutePath(path: 'alerts');
   static final progress = RoutePath(path: 'progress');
   static final accordion = RoutePath(path: 'accordion');

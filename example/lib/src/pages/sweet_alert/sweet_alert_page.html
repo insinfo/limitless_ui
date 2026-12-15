@@ -259,6 +259,91 @@
             <li-highlight [code]="directiveSnippet" language="html"></li-highlight>
           </div>
         </li-tabx>
+        <li-tabx [header]="a11yIsPt ? 'Acessibilidade' : 'Accessibility'">
+          <div class="pt-3">
+      <demo-a11y-card patternPt="Diálogo modal" patternEn="Dialog (Modal)"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+          [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions"
+          [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn btn-primary" type="button" (click)="showA11yPrompt()">SweetAlert.prompt()</button>
+          <button class="btn btn-light" type="button" (click)="showA11yStacked()">
+            {{ a11yIsPt ? 'Dois diálogos empilhados' : 'Two stacked dialogs' }}
+          </button>
+        </div>
+        <p a11y-state>{{ a11yIsPt ? 'Último resultado' : 'Last result' }}: <code>{{ a11yResult }}</code></p>
+      </demo-a11y-card>
+
+      <demo-a11y-card class="d-block mt-3" patternPt="Alerta (popover ancorado)" patternEn="Alert (anchored popover)"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/alert/"
+          notePt="SweetAlertPopover.showPopover: escolha o papel, abra o popover e veja o aria-describedby do alvo mudar."
+          noteEn="SweetAlertPopover.showPopover: pick the role, open the popover and watch the target aria-describedby change."
+          [aria]="a11yPopoverAria" [keyboard]="a11yPopoverKeys" [options]="a11yPopoverOptions"
+          [locale]="a11yPopoverLocale" (localeChange)="a11yPopoverLocale = $event">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <div class="btn-group btn-group-sm" [attr.role]="'group'"
+              [attr.aria-label]="a11yIsPt ? 'Papel do popover' : 'Popover role'">
+            <button type="button" class="btn"
+                [class.btn-primary]="a11yPopoverRole == 'alert'"
+                [class.btn-outline-primary]="a11yPopoverRole != 'alert'"
+                [attr.aria-pressed]="a11yPopoverRole == 'alert' ? 'true' : 'false'"
+                (click)="a11yPopoverRole = 'alert'">role: 'alert'</button>
+            <button type="button" class="btn"
+                [class.btn-primary]="a11yPopoverRole == 'status'"
+                [class.btn-outline-primary]="a11yPopoverRole != 'status'"
+                [attr.aria-pressed]="a11yPopoverRole == 'status' ? 'true' : 'false'"
+                (click)="a11yPopoverRole = 'status'">role: 'status'</button>
+          </div>
+          <button #a11yPopoverTarget class="btn btn-light" type="button"
+              [attr.aria-describedby]="'a11y-popover-hint'"
+              (click)="showA11yRolePopover()">
+            {{ a11yIsPt ? 'Despachar selecionados' : 'Dispatch selected' }}
+          </button>
+        </div>
+        <p id="a11y-popover-hint" class="form-text mb-0 mt-2">
+          {{ a11yIsPt ? 'O botão já é descrito por este texto; o id do popover entra ao lado dele.' : 'The button is already described by this text; the popover id joins it.' }}
+        </p>
+        <div a11y-state>
+          <div>aria-describedby: <code>{{ a11yPopoverDescribedBy }}</code></div>
+          <div>role: <code>{{ a11yPopoverLiveRole }}</code></div>
+        </div>
+      </demo-a11y-card>
+
+      <demo-a11y-card class="d-block mt-3" patternPt="Diálogo modal — botão de fechar" patternEn="Dialog (Modal) — close button"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+          notePt="Este card troca LiLocale.defaultLocale de verdade; o valor original volta ao sair da página."
+          noteEn="This card really changes LiLocale.defaultLocale; the original value comes back when you leave the page."
+          [aria]="a11yCloseAria" [options]="a11yCloseOptions"
+          [locale]="a11yCloseLocale" (localeChange)="setA11yCloseLocale($event)">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-5">
+            <label class="form-label" for="a11y-close-param">closeButtonAriaLabel</label>
+            <input id="a11y-close-param" class="form-control form-control-sm" type="text"
+                [value]="a11yCloseParam" (input)="onCloseParamInput($event)"
+                [attr.placeholder]="a11yIsPt ? 'Vazio: usa o estático ou o idioma' : 'Empty: uses the static or the language'">
+          </div>
+          <div class="col-md-4">
+            <div class="form-check">
+              <input id="a11y-close-default" class="form-check-input" type="checkbox"
+                  [checked]="a11yHasDefaultCloseLabel" (change)="toggleDefaultCloseLabel()">
+              <label class="form-check-label" for="a11y-close-default">SweetAlert.defaultCloseButtonAriaLabel</label>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <button class="btn btn-primary btn-sm" type="button" (click)="showA11yCloseButton()">
+              SweetAlert.show(showCloseButton: true)
+            </button>
+          </div>
+        </div>
+        <div a11y-state>
+          <div>LiLocale.defaultLocale: <code>{{ a11yCurrentLocale }}</code></div>
+          <div>SweetAlert.defaultCloseButtonAriaLabel: <code>{{ a11yDefaultCloseLabelState }}</code></div>
+          <div>{{ a11yIsPt ? 'Precedência resolvida' : 'Resolved precedence' }}: <code>{{ a11yClosePreview }}</code></div>
+          <div>{{ a11yIsPt ? 'aria-label no último diálogo' : 'aria-label in the last dialog' }}: <code>{{ a11yCloseRendered }}</code></div>
+        </div>
+      </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

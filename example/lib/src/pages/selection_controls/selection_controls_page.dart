@@ -8,6 +8,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     coreDirectives,
     DemoPageBreadcrumbComponent,
     formDirectives,
+    DemoA11yCardComponent,
     LiCheckboxComponent,
     LiCheckboxGroupComponent,
     LiFormDirective,
@@ -23,6 +24,68 @@ class SelectionControlsPageComponent {
   SelectionControlsPageComponent(this.i18n);
 
   final DemoI18nService i18n;
+
+  String a11yLocale = 'pt_BR';
+  bool a11yInvalid = false;
+  bool a11yTerms = false;
+  bool a11yAlerts = true;
+  String? a11yShift;
+  bool a11yEmail = false;
+  bool a11ySms = false;
+
+  /// Estado atual do switch do exemplo de acessibilidade.
+  String get a11ySwitchState => a11yAlerts ? 'true' : 'false';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem(
+        '<input type="checkbox">',
+        'li-checkbox usa o checkbox nativo: nome pelo label, estado pelo checked.',
+        'li-checkbox uses the native checkbox: name from the label, state from checked.'),
+    DemoA11yItem(
+        'role="switch"',
+        'li-toggle é um checkbox nativo com papel de switch: o leitor diz "ligado/desligado".',
+        'li-toggle is a native checkbox with the switch role: the screen reader says "on/off".'),
+    DemoA11yItem(
+        '<fieldset> + <legend> / ariaLabel',
+        'Os grupos são fieldset nomeados pela legenda ou por ariaLabel; o de radio tem role="radiogroup".',
+        'The groups are fieldsets named by the legend or by ariaLabel; the radio one has role="radiogroup".'),
+    DemoA11yItem(
+        'aria-describedby',
+        'Aponta para a mensagem de erro e o helperText enquanto estão na tela (ids estáveis), e depois para describedBy.',
+        'Points at the error message and the helperText while they are on screen (stable ids), then at describedBy.'),
+    DemoA11yItem(
+        'aria-invalid="true"',
+        'Marca o campo enquanto o erro está visível.',
+        'Marks the field while the error is visible.'),
+  ];
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey(
+        'Tab',
+        'Vai ao checkbox, ao switch e ao radio marcado do grupo.',
+        'Goes to the checkbox, to the switch and to the checked radio of the group.'),
+    DemoA11yKey(
+        'Espaço',
+        'Marca ou desmarca o checkbox e liga ou desliga o switch.',
+        'Checks or clears the checkbox and turns the switch on or off.'),
+    DemoA11yKey(
+        '↓ / ↑ / ← / →',
+        'No grupo de radio, troca a opção marcada (comportamento nativo).',
+        'In the radio group, changes the checked option (native behavior).'),
+  ];
+  static const List<DemoA11yItem> a11yOpts = <DemoA11yItem>[
+    DemoA11yItem(
+        'describedBy',
+        'Ids de outros elementos que descrevem o campo, somados depois da mensagem de erro e do helperText.',
+        'Ids of other elements that describe the field, appended after the error message and the helperText.'),
+    DemoA11yItem(
+        'ariaLabel (grupos)',
+        'Nome do li-checkbox-group / li-radio-group quando não há legend.',
+        'Name of li-checkbox-group / li-radio-group when there is no legend.'),
+    DemoA11yItem(
+        'helperText, errorText',
+        'Mensagens com id estável, ligadas ao input ou ao fieldset.',
+        'Messages with stable ids, linked to the input or the fieldset.'),
+  ];
   Messages get t => i18n.t;
 
   bool get isPt => i18n.isPortuguese;

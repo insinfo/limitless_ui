@@ -5,6 +5,8 @@ import 'package:ngdart/angular.dart';
 import 'package:ngforms/ngforms.dart'
     show ChangeFunction, ControlValueAccessor, TouchFunction, ngValueAccessor;
 
+import '../../core/aria.dart';
+import '../../core/li_locale.dart';
 import '../dropdown_menu/dropdown_menu_component.dart';
 
 class LiTokenFieldItemView {
@@ -187,6 +189,39 @@ class LiTokenFieldComponent
     }
     return _isEnglishLocale ? 'Paste' : 'Colar';
   }
+
+  /// Accessible name of the text field, for pages without a visible
+  /// `<label>`.
+  @Input()
+  String ariaLabel = '';
+
+  /// Ids of other elements that describe the field, separated by spaces,
+  /// added to the `aria-describedby` of the text field.
+  @Input()
+  String describedBy = '';
+
+  /// Accessible name of the action menu button. Empty uses the [locale]
+  /// text ("Abrir opções" / "Open options").
+  @Input()
+  String actionMenuAriaLabel = '';
+
+  /// [ariaLabel], or `null` when it is blank.
+  String? get resolvedAriaLabel =>
+      ariaLabel.trim().isEmpty ? null : ariaLabel.trim();
+
+  /// [describedBy] cleaned up, or `null` when it is blank.
+  String? get resolvedDescribedBy => liJoinDescribedBy(<String?>[describedBy]);
+
+  /// [actionMenuAriaLabel] or the [locale] text.
+  String get resolvedActionMenuAriaLabel {
+    final value = actionMenuAriaLabel.trim();
+    return value.isNotEmpty ? value : LiA11yTexts.of(locale).openOptions;
+  }
+
+  /// Accessible name of the remove button of [item]: `Remover <token>` /
+  /// `Remove <token>`.
+  String removeTokenAriaLabel(LiTokenFieldItemView item) =>
+      LiA11yTexts.of(locale).removeItem(item.value);
 
   String get resolvedClearButtonLabel {
     final value = clearButtonLabel.trim();

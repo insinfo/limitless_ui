@@ -8,7 +8,11 @@
         [attr.data-label]="'li_drp_trigger'"
         [attr.data-value]="displayValue"
         role="button"
+        [attr.id]="resolvedInputId"
+        [attr.aria-label]="resolvedAriaLabel"
+        [attr.aria-haspopup]="'dialog'"
         [attr.aria-expanded]="isOpen.toString()"
+        [attr.aria-controls]="panelId"
         [attr.aria-describedby]="resolvedDescribedBy"
         [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
         [attr.data-invalid]="effectiveInvalid ? 'true' : null"
@@ -27,15 +31,22 @@
             readonly [disabled]="isDisabled" [required]="required"
             [attr.name]="resolvedName"
             [attr.data-label]="'li_drp_input'"
+            [attr.id]="resolvedInputId"
+            [attr.role]="'combobox'"
+            [attr.aria-label]="resolvedAriaLabel"
+            [attr.aria-haspopup]="'dialog'"
+            [attr.aria-expanded]="isOpen.toString()"
+            [attr.aria-controls]="panelId"
             [attr.aria-describedby]="resolvedDescribedBy"
             [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
-            [attr.data-invalid]="effectiveInvalid ? 'true' : null">
+            [attr.data-invalid]="effectiveInvalid ? 'true' : null"
+            (keydown)="handleTriggerKeydown($event)">
         <div *ngIf="showsClearButton || showsTriggerIcon" class="date-range-overlay-actions">
             <button *ngIf="showsClearButton" type="button" class="btn date-range-overlay-button" [disabled]="isDisabled"
                 [attr.aria-label]="clearAriaLabel" [attr.data-label]="'li_drp_clear_trigger'" (click)="clearFromTrigger($event)">
-                <i class="ph ph-x"></i>
+                <i class="ph ph-x" [attr.aria-hidden]="'true'"></i>
             </button>
-            <button *ngIf="showsTriggerIcon" type="button" class="btn date-range-overlay-button" tabindex="-1" [disabled]="isDisabled">
+            <button *ngIf="showsTriggerIcon" type="button" class="btn date-range-overlay-button" tabindex="-1" [disabled]="isDisabled" [attr.aria-hidden]="'true'">
                 <i [class]="resolvedTriggerIconClass"></i>
             </button>
         </div>
@@ -47,30 +58,42 @@
             readonly [disabled]="isDisabled" [required]="required"
             [attr.name]="resolvedName"
             [attr.data-label]="'li_drp_input'"
+            [attr.id]="resolvedInputId"
+            [attr.role]="'combobox'"
+            [attr.aria-label]="resolvedAriaLabel"
+            [attr.aria-haspopup]="'dialog'"
+            [attr.aria-expanded]="isOpen.toString()"
+            [attr.aria-controls]="panelId"
             [attr.aria-describedby]="resolvedDescribedBy"
             [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
-            [attr.data-invalid]="effectiveInvalid ? 'true' : null">
+            [attr.data-invalid]="effectiveInvalid ? 'true' : null"
+            (keydown)="handleTriggerKeydown($event)">
         <button *ngIf="showsClearButton" type="button" class="btn date-range-trigger-button" [disabled]="isDisabled"
             [attr.aria-label]="clearAriaLabel" [attr.data-label]="'li_drp_clear_trigger'" (click)="clearFromTrigger($event)">
-            <i class="ph ph-x"></i>
+            <i class="ph ph-x" [attr.aria-hidden]="'true'"></i>
         </button>
-        <button *ngIf="showsTriggerIcon" type="button" class="btn date-range-trigger-button" tabindex="-1" [disabled]="isDisabled">
+        <button *ngIf="showsTriggerIcon" type="button" class="btn date-range-trigger-button" tabindex="-1" [disabled]="isDisabled" [attr.aria-hidden]="'true'">
             <i [class]="resolvedTriggerIconClass"></i>
         </button>
     </div>
-    <div *ngIf="showErrorFeedback" [class]="resolvedFeedbackClass">{{ errorText }}</div>
-    <div *ngIf="hasHelperText" class="form-text mt-1">{{ helperText }}</div>
+    <div *ngIf="showErrorFeedback" [attr.id]="errorFeedbackId" [class]="resolvedFeedbackClass">{{ errorText }}</div>
+    <div *ngIf="hasHelperText" [attr.id]="helperTextId" class="form-text mt-1">{{ helperText }}</div>
 
     <div #panelElement class="daterangepicker date-range-open ltr show-calendar opensright"
         (click)="onPanelClick($event)"
+        (keydown)="handlePanelKeydown($event)"
+        [attr.id]="panelId"
+        [attr.aria-label]="dialogAriaLabel"
         [attr.data-label]="'li_drp_panel'"
         [class.date-range-open--mobile-modal]="usesMobileModal"
         [class.date-range-open--mobile-sheet]="usesMobileSheet"
         [class.date-range-open--with-presets]="showPresetList"
         [class.date-range-open--with-preset-calendars]="showPresetList && showCalendars"
         [class.is-open]="isOpen"
-        [attr.role]="usesMobilePresentation ? 'dialog' : null"
-        [attr.aria-modal]="usesMobilePresentation ? 'true' : null">
+        [attr.role]="'dialog'"
+        [attr.aria-modal]="isOpen ? 'true' : null"
+        [attr.aria-hidden]="isOpen ? null : 'true'">
+        <span class="visually-hidden" [attr.aria-live]="'polite'" [attr.data-label]="'li_drp_heading'">{{ showCalendars ? headingLiveText : '' }}</span>
         <div *ngIf="usesMobilePresentation" class="date-range-mobile-header">
             <span class="date-range-mobile-title">
                 {{ draftDisplayValue.isEmpty ? emptySelectionLabel : draftDisplayValue }}
@@ -79,16 +102,17 @@
                 [attr.aria-label]="cancelLabel"
                 [attr.data-label]="'li_drp_mobile_close'"
                 (click)="close()">
-                <i class="ph ph-x"></i>
+                <i class="ph ph-x" [attr.aria-hidden]="'true'"></i>
             </button>
         </div>
         <div class="date-range-panel-content" [class.date-range-panel-content--presets-only]="showPresetList && !showCalendars">
-            <div *ngIf="showPresetList" class="date-range-presets">
+            <div *ngIf="showPresetList" class="date-range-presets" [attr.role]="'group'" [attr.aria-label]="presetsAriaLabel">
                 <button type="button" *ngFor="let preset of presets; let idx = index; trackBy: trackByPreset"
                     class="date-range-preset"
                     [class.active]="isPresetActive(preset)"
                     [class.disabled]="isPresetDisabled(preset)"
                     [disabled]="isPresetDisabled(preset)"
+                    [attr.aria-pressed]="isPresetActive(preset) ? 'true' : 'false'"
                     [attr.data-label]="'li_drp_preset'"
                     [attr.data-value]="presetDataValue(preset, idx)"
                     (click)="selectPreset(preset)">
@@ -97,6 +121,7 @@
                 <button *ngIf="showCustomRangePreset" type="button"
                     class="date-range-preset"
                     [class.active]="isCustomRangePresetActive()"
+                    [attr.aria-pressed]="isCustomRangePresetActive() ? 'true' : 'false'"
                     [attr.data-label]="'li_drp_range'"
                     [attr.data-value]="'custom'"
                     (click)="showCustomRange()">
@@ -107,22 +132,28 @@
             <div *ngIf="showCalendars" class="drp-calendars">
                 <div class="drp-calendar left">
                     <div class="date-range-panel-header">
-                        <button type="button" class="calendar-nav prev available" [attr.data-label]="'li_drp_left_prev'" (click)="prevMonth()">
-                            <span></span>
+                        <button type="button" class="calendar-nav prev available" [attr.data-label]="'li_drp_left_prev'"
+                            [attr.aria-label]="leftPreviousAriaLabel" (click)="prevMonth()">
+                            <span [attr.aria-hidden]="'true'"></span>
                         </button>
-                        <button type="button" class="date-range-view-switch" [attr.data-label]="'li_drp_left_view_switch'" (click)="toggleLeftViewMode()">
+                        <button type="button" class="date-range-view-switch" [attr.data-label]="'li_drp_left_view_switch'"
+                            [attr.aria-label]="leftViewSwitchAriaLabel" (click)="toggleLeftViewMode()">
                             {{ leftHeaderLabel }}
                         </button>
-                        <button type="button" class="calendar-nav next available" [attr.data-label]="'li_drp_left_next'" (click)="nextMonth()">
-                            <span></span>
+                        <button type="button" class="calendar-nav next available" [attr.data-label]="'li_drp_left_next'"
+                            [attr.aria-label]="leftNextAriaLabel" (click)="nextMonth()">
+                            <span [attr.aria-hidden]="'true'"></span>
                         </button>
                     </div>
+                    <span class="visually-hidden" [attr.id]="leftHeadingId">{{ leftHeadingText }}</span>
 
                     <div class="calendar-table" *ngIf="isLeftDayView">
-                        <table class="table-condensed date-range-calendar-table">
+                        <table class="table-condensed date-range-calendar-table" [attr.role]="'grid'"
+                            [attr.aria-labelledby]="leftHeadingId" (keydown)="handleGridKeydown($event)">
                             <thead>
                                 <tr>
-                                    <th *ngFor="let weekday of weekdayLabels; trackBy: trackByYear">{{ weekday }}</th>
+                                    <th *ngFor="let weekday of weekdayLabels; let i = index; trackBy: trackByYear"
+                                        scope="col" [attr.abbr]="weekdayFullLabels[i]">{{ weekday }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -136,6 +167,11 @@
                                         [attr.data-label]="'li_drp_day'"
                                         [attr.data-calendar]="'left'"
                                         [attr.data-value]="dateDataValue(cell.date)"
+                                        [attr.tabindex]="dayTabIndex(cell)"
+                                        [attr.aria-label]="dayAriaLabel(cell.date)"
+                                        [attr.aria-selected]="dayAriaSelected(cell.date)"
+                                        [attr.aria-current]="isToday(cell.date) ? 'date' : null"
+                                        [attr.aria-disabled]="isDisabledDate(cell.date) ? 'true' : null"
                                         (click)="selectDay(cell.date)">
                                         {{ cell.date.day }}
                                     </td>
@@ -148,6 +184,9 @@
                         <button type="button" *ngFor="let option of monthOptions; trackBy: trackByMonthOption"
                             class="date-range-selection-item" [class.active]="option.month == leftMonth.month"
                             [class.disabled]="isMonthDisabled(leftMonth.year, option.month)"
+                            [attr.aria-label]="monthAriaLabel(option.month, leftMonth.year)"
+                            [attr.aria-current]="option.month == leftMonth.month ? 'true' : null"
+                            [attr.aria-disabled]="isMonthDisabled(leftMonth.year, option.month) ? 'true' : null"
                             [attr.data-label]="'li_drp_month'"
                             [attr.data-calendar]="'left'"
                             [attr.data-value]="option.month.toString()"
@@ -160,6 +199,8 @@
                         <button type="button" *ngFor="let year of leftVisibleYears; trackBy: trackByYear"
                             class="date-range-selection-item" [class.active]="year == leftMonth.year"
                             [class.disabled]="isYearDisabled(year)" [attr.data-label]="'li_drp_year'"
+                            [attr.aria-current]="year == leftMonth.year ? 'true' : null"
+                            [attr.aria-disabled]="isYearDisabled(year) ? 'true' : null"
                             [attr.data-calendar]="'left'" [attr.data-value]="year.toString()" (click)="selectLeftYear(year)">
                             {{ year }}
                         </button>
@@ -168,22 +209,28 @@
 
                 <div class="drp-calendar right">
                     <div class="date-range-panel-header">
-                        <button type="button" class="calendar-nav prev available" [attr.data-label]="'li_drp_right_prev'" (click)="prevMonth()">
-                            <span></span>
+                        <button type="button" class="calendar-nav prev available" [attr.data-label]="'li_drp_right_prev'"
+                            [attr.aria-label]="rightPreviousAriaLabel" (click)="prevMonth()">
+                            <span [attr.aria-hidden]="'true'"></span>
                         </button>
-                        <button type="button" class="date-range-view-switch" [attr.data-label]="'li_drp_right_view_switch'" (click)="toggleRightViewMode()">
+                        <button type="button" class="date-range-view-switch" [attr.data-label]="'li_drp_right_view_switch'"
+                            [attr.aria-label]="rightViewSwitchAriaLabel" (click)="toggleRightViewMode()">
                             {{ rightHeaderLabel }}
                         </button>
-                        <button type="button" class="calendar-nav next available" [attr.data-label]="'li_drp_right_next'" (click)="nextMonth()">
-                            <span></span>
+                        <button type="button" class="calendar-nav next available" [attr.data-label]="'li_drp_right_next'"
+                            [attr.aria-label]="rightNextAriaLabel" (click)="nextMonth()">
+                            <span [attr.aria-hidden]="'true'"></span>
                         </button>
                     </div>
+                    <span class="visually-hidden" [attr.id]="rightHeadingId">{{ rightHeadingText }}</span>
 
                     <div class="calendar-table" *ngIf="isRightDayView">
-                        <table class="table-condensed date-range-calendar-table">
+                        <table class="table-condensed date-range-calendar-table" [attr.role]="'grid'"
+                            [attr.aria-labelledby]="rightHeadingId" (keydown)="handleGridKeydown($event)">
                             <thead>
                                 <tr>
-                                    <th *ngFor="let weekday of weekdayLabels; trackBy: trackByYear">{{ weekday }}</th>
+                                    <th *ngFor="let weekday of weekdayLabels; let i = index; trackBy: trackByYear"
+                                        scope="col" [attr.abbr]="weekdayFullLabels[i]">{{ weekday }}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -197,6 +244,11 @@
                                         [attr.data-label]="'li_drp_day'"
                                         [attr.data-calendar]="'right'"
                                         [attr.data-value]="dateDataValue(cell.date)"
+                                        [attr.tabindex]="dayTabIndex(cell)"
+                                        [attr.aria-label]="dayAriaLabel(cell.date)"
+                                        [attr.aria-selected]="dayAriaSelected(cell.date)"
+                                        [attr.aria-current]="isToday(cell.date) ? 'date' : null"
+                                        [attr.aria-disabled]="isDisabledDate(cell.date) ? 'true' : null"
                                         (click)="selectDay(cell.date)">
                                         {{ cell.date.day }}
                                     </td>
@@ -209,6 +261,9 @@
                         <button type="button" *ngFor="let option of monthOptions; trackBy: trackByMonthOption"
                             class="date-range-selection-item" [class.active]="option.month == rightMonth.month"
                             [class.disabled]="isMonthDisabled(rightMonth.year, option.month)"
+                            [attr.aria-label]="monthAriaLabel(option.month, rightMonth.year)"
+                            [attr.aria-current]="option.month == rightMonth.month ? 'true' : null"
+                            [attr.aria-disabled]="isMonthDisabled(rightMonth.year, option.month) ? 'true' : null"
                             [attr.data-label]="'li_drp_month'"
                             [attr.data-calendar]="'right'"
                             [attr.data-value]="option.month.toString()"
@@ -221,6 +276,8 @@
                         <button type="button" *ngFor="let year of rightVisibleYears; trackBy: trackByYear"
                             class="date-range-selection-item" [class.active]="year == rightMonth.year"
                             [class.disabled]="isYearDisabled(year)" [attr.data-label]="'li_drp_year'"
+                            [attr.aria-current]="year == rightMonth.year ? 'true' : null"
+                            [attr.aria-disabled]="isYearDisabled(year) ? 'true' : null"
                             [attr.data-calendar]="'right'" [attr.data-value]="year.toString()" (click)="selectRightYear(year)">
                             {{ year }}
                         </button>
@@ -230,7 +287,7 @@
         </div>
 
         <div *ngIf="showCalendars" class="drp-buttons">
-            <span class="drp-selected">
+            <span class="drp-selected" [attr.aria-live]="'polite'">
                 {{ draftDisplayValue.isEmpty ? emptySelectionLabel : draftDisplayValue }}
             </span>
             <button *ngIf="showClearButton" type="button" class="btn btn-light btn-sm" [attr.data-label]="'li_drp_clear'" (click)="clear()">

@@ -1,5 +1,5 @@
 <div class="demo-page">
-  <li-toast-stack [service]="toastService" placement="top-end"></li-toast-stack>
+  <li-toast-stack [service]="toastService" placement="top-end" [locale]="a11yLocale"></li-toast-stack>
 
   <div class="page-header page-header-light shadow-sm rounded-0 border">
     <div class="page-header-content d-lg-flex">
@@ -128,6 +128,22 @@
             </div>
 
             <li-highlight [code]="apiSnippet" language="dart"></li-highlight>
+          </div>
+        </li-tabx>
+        <li-tabx [header]="a11yIsPt ? 'Acessibilidade' : 'Accessibility'">
+          <div class="pt-3">
+      <demo-a11y-card patternPt="Alerta (região viva)" patternEn="Alert (live region)"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/alert/"
+          [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions"
+          [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+        <button class="btn btn-primary" type="button" (click)="showA11yToast()">
+          {{ a11yIsPt ? 'Mostrar toast' : 'Show toast' }}
+        </button>
+        <li-toast class="d-block mt-3" [locale]="a11yLocale" [autohide]="false"
+            [header]="a11yIsPt ? 'Toast fixo' : 'Pinned toast'"
+            [body]="a11yIsPt ? 'O botão de fechar diz Fechar.' : 'The close button says Close.'"></li-toast>
+        <p a11y-state>{{ a11yIsPt ? 'Toasts emitidos' : 'Toasts shown' }}: <code>{{ a11yShown }}</code></p>
+      </demo-a11y-card>
           </div>
         </li-tabx>
       </li-tabsx>

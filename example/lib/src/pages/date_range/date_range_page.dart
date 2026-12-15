@@ -5,6 +5,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   templateUrl: 'date_range_page.html',
   styleUrls: ['date_range_page.css'],
   directives: [
+    DemoA11yCardComponent,
     coreDirectives,
     DemoPageBreadcrumbComponent,
     LiHighlightComponent,
@@ -15,6 +16,47 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   ],
 )
 class DateRangePageComponent {
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="combobox" + aria-haspopup="dialog"', 'O campo anuncia que abre um diálogo; aria-expanded e aria-controls apontam o painel.', 'The field announces that it opens a dialog; aria-expanded and aria-controls point to the panel.'),
+    DemoA11yItem('aria-describedby / aria-invalid', 'Mensagem de erro e texto de ajuda ligados ao campo pelos ids.', 'Error message and helper text linked to the field by their ids.'),
+    DemoA11yItem('role="dialog" + aria-modal', 'O painel é um diálogo nomeado ("Escolher período"); Tab não sai dele.', 'The panel is a named dialog ("Choose date range"); Tab does not leave it.'),
+    DemoA11yItem('role="grid" × 2', 'Cada calendário é uma grade nomeada pelo seu mês; as setas passam de um para o outro.', 'Each calendar is a grid named by its month; the arrows move from one to the other.'),
+    DemoA11yItem('aria-selected', 'Início, fim e os dias entre eles; início e fim são ditos por extenso.', 'Start, end and the days between; start and end are spoken.'),
+    DemoA11yItem('aria-live="polite"', 'O período em rascunho é anunciado a cada escolha.', 'The draft range is announced on every pick.'),
+    DemoA11yItem('aria-pressed', 'Períodos predefinidos dizem qual está ativo.', 'Preset ranges say which one is active.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey('Enter / Espaço / ↓', 'No campo: abre com o foco no início do período.', 'On the field: opens with focus on the start of the range.'),
+    DemoA11yKey('← / →', 'Dia anterior / seguinte.', 'Previous / next day.'),
+    DemoA11yKey('↑ / ↓', 'Mesmo dia da semana anterior / seguinte.', 'Same day of the previous / next week.'),
+    DemoA11yKey('Home / End', 'Início / fim da semana.', 'Start / end of the week.'),
+    DemoA11yKey('PageUp / PageDown', 'Mês anterior / seguinte (com Shift: ano).', 'Previous / next month (with Shift: year).'),
+    DemoA11yKey('Esc', 'Fecha sem aplicar e devolve o foco ao campo.', 'Closes without applying and returns focus to the field.'),
+    DemoA11yKey('Tab / Shift+Tab', 'Circula dentro do diálogo.', 'Cycles inside the dialog.'),
+    DemoA11yKey('Enter / Espaço', 'No dia: marca o início e, depois, o fim do período.', 'On a day: marks the start and then the end of the range.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'Idioma dos nomes lidos pelo leitor de tela (pt_BR padrão, en).', 'Language of the names read by screen readers (pt_BR default, en).'),
+    DemoA11yItem('inputId / ariaLabel', 'Id do campo para um <label for> externo e nome acessível quando não há rótulo visível.', 'Field id for an external <label for> and accessible name when there is no visible label.'),
+    DemoA11yItem('describedBy', 'Ids extras somados ao aria-describedby, depois do erro e da ajuda.', 'Extra ids appended to aria-describedby, after the error and the help.'),
+  ];
+
+  /// Idioma do exemplo do card de acessibilidade.
+  String a11yLocale = 'pt_BR';
+  DateTime? a11yStart = DateTime(2026, 4, 15);
+  DateTime? a11yEnd = DateTime(2026, 4, 20);
+
+  @ViewChild('a11yPicker')
+  LiDateRangePickerComponent? a11yPicker;
+
+  bool get a11yIsPt => i18n.isPortuguese;
+
+  /// Estado exibido no card: o painel está aberto?
+  String get a11yExpanded => (a11yPicker?.isOpen ?? false) ? 'true' : 'false';
+
+
   DateRangePageComponent(this.i18n) {
     final today = _dateOnly(DateTime.now());
     presetRangeStart = _monthStart(today);

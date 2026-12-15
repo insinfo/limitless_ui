@@ -108,3 +108,9 @@
   margin-top: 0.75rem;
   border-top: 1px solid color-mix(in srgb, var(--body-color) 12%, transparent);
 }
+// The selectable row is a checkbox reached by Tab.
+.li-tag-manager__item-main:focus-visible {
+  outline: 2px solid var(--focus-ring-color, rgba(13, 110, 253, 0.5));
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}

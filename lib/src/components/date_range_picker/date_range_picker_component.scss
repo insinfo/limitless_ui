@@ -587,3 +587,9 @@
         display: block;
     }
 }
+
+// Day cells take the focus (roving tabindex); keep the ring visible.
+.daterangepicker.date-range-open td[tabindex]:focus-visible {
+    outline: 2px solid var(--focus-ring-color, currentColor);
+    outline-offset: -2px;
+}

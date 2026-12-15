@@ -3,22 +3,37 @@ import 'dart:html' as html;
 import '../../core/overlay_positioning.dart';
 import '../../core/overlay_layers.dart';
 import '../../core/outside_click.dart';
+import '../../core/aria.dart';
+import '../../core/li_locale.dart';
 
 /// Lightweight DOM-based popover helper for quick warning messages.
 class LiSimplePopover {
   static const _popoverId = 'simple-popover-root';
 
+  /// Closes the popover that is open, if any, with its listeners and the
+  /// `aria-describedby` it added to its target.
+  static void Function()? _closeCurrent;
+
   /// Shows a warning popover anchored to [target].
+  ///
+  /// Accessibility: the popover is an `alert` live region (announced as soon
+  /// as it appears) and [target] gets its id in `aria-describedby` while it
+  /// is open, keeping any id already there. [title] defaults to "Atenção" /
+  /// "Warning" following `LiLocale.defaultLocale`. The countdown stops while
+  /// the pointer is over the popover (WCAG 2.2.1); a `null` [timeout] keeps
+  /// it open until a click on it, a click outside or Escape.
   static void showWarning(
     html.Element target,
     String message, {
-    String title = 'Warning',
-    Duration timeout = const Duration(seconds: 3),
+    String? title,
+    Duration? timeout = const Duration(seconds: 3),
   }) {
     _showPopover(
       target,
       message,
-      title: title,
+      title: (title == null || title.trim().isEmpty)
+          ? LiA11yTexts.of(LiLocale.defaultLocale).warning
+          : title,
       timeout: timeout,
     );
   }
@@ -27,8 +42,9 @@ class LiSimplePopover {
     html.Element target,
     String message, {
     required String title,
-    required Duration timeout,
+    required Duration? timeout,
   }) {
+    _closeCurrent?.call();
     html.document.querySelector('#$_popoverId')?.remove();
 
     final body = html.document.body;
@@ -48,9 +64,13 @@ class LiSimplePopover {
         referenceElement: target,
         baseZIndex: LiOverlayLayers.anchoredMenu,
       )}'
-      ..style.visibility = 'hidden';
+      ..style.visibility = 'hidden'
+      ..setAttribute('role', 'alert')
+      ..setAttribute('aria-atomic', 'true');
 
-    final arrow = html.DivElement()..classes.add('popover-arrow');
+    final arrow = html.DivElement()
+      ..classes.add('popover-arrow')
+      ..setAttribute('aria-hidden', 'true');
     final header = html.HeadingElement.h3()
       ..classes.add('popover-header')
       ..text = title;
@@ -71,13 +91,43 @@ class LiSimplePopover {
     StreamSubscription<html.MouseEvent>? clickSub;
     StreamSubscription<html.KeyboardEvent>? keySub;
     Timer? timer;
+    var closed = false;
+    var hovered = false;
 
     void close() {
+      if (closed) {
+        return;
+      }
+      closed = true;
+      if (identical(_closeCurrent, close)) {
+        _closeCurrent = null;
+      }
       clickSub?.cancel();
       keySub?.cancel();
       timer?.cancel();
+      liRemoveDescribedBy(target, _popoverId);
       root.remove();
     }
+
+    void startTimer() {
+      timer?.cancel();
+      timer = null;
+      if (timeout != null && !hovered && !closed) {
+        timer = Timer(timeout, close);
+      }
+    }
+
+    root.onMouseEnter.listen((_) {
+      hovered = true;
+      timer?.cancel();
+    });
+    root.onMouseLeave.listen((_) {
+      hovered = false;
+      startTimer();
+    });
+
+    liAddDescribedBy(target, _popoverId);
+    _closeCurrent = close;
 
     root.onClick.listen((event) {
       event.stopPropagation();
@@ -94,12 +144,12 @@ class LiSimplePopover {
     });
 
     keySub = html.document.onKeyDown.listen((event) {
-      if (event.keyCode == 27) {
+      if (event.keyCode == 27 || event.key == 'Escape') {
         close();
       }
     });
 
-    timer = Timer(timeout, close);
+    startTimer();
   }
 
   static void _positionPopover(

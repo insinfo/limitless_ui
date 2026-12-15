@@ -179,6 +179,49 @@
     </div>
   </div>
 
+  <div class="card mt-3">
+    <div class="card-body">
+      <demo-a11y-card
+          patternPt="Etiquetas: combobox com listbox de seleção múltipla, lista de checkboxes e editor"
+          patternEn="Tags: combobox with a multi-select listbox, checkbox list and editor"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+          [notePt]="a11yNotePt"
+          [noteEn]="a11yNoteEn"
+          [aria]="a11yAria"
+          [keyboard]="a11yKeyboard"
+          [options]="a11yOptions"
+          [locale]="a11yLocale"
+          (localeChange)="a11yLocale = $event">
+        <div class="row g-3">
+          <div class="col-12 col-lg-4">
+            <p class="fw-semibold mb-2">li-tag-filter</p>
+            <li-tag-filter #a11yTagFilter [dataSource]="tagCatalog" labelKey="name" valueKey="id"
+              colorKey="color" [locale]="a11yLocale" [showReloadButton]="true"
+              [(ngModel)]="a11yTagIds">
+            </li-tag-filter>
+          </div>
+          <div class="col-12 col-lg-4">
+            <li-tag-manager [dataSource]="tagCatalog" [selectedValues]="a11yTagIds" labelKey="name"
+              valueKey="id" colorKey="color" [locale]="a11yLocale" [showReloadButton]="true"
+              (currentValueChange)="a11yTagIds = $event">
+            </li-tag-manager>
+          </div>
+          <div class="col-12 col-lg-4">
+            <li-tag-editor [locale]="a11yLocale" [value]="a11yEditorValue"
+              labelKey="name" colorKey="color" [showCancelButton]="false">
+            </li-tag-editor>
+          </div>
+        </div>
+        <p a11y-state class="mb-0">
+          aria-expanded: <code>{{ a11yTagFilter.dropdownOpen }}</code> ·
+          aria-activedescendant: <code>{{ a11yTagFilter.activeDescendantId }}</code> ·
+          {{ a11yLocale == 'en' ? 'selected' : 'selecionadas' }}: <code>{{ a11yTagIds.length }}</code> ·
+          status: <code>{{ a11yTagFilter.statusMessage }}</code>
+        </p>
+      </demo-a11y-card>
+    </div>
+  </div>
+
   <li-modal #tagModal [title-text]="tagModalTitle" size="modal-sm" headerColor="primary"
     [enableModalBodyClass]="false" [compactHeader]="true" [smallHeader]="true">
     <div class="p-3">

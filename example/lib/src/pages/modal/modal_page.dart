@@ -1,3 +1,5 @@
+import 'dart:html' as html;
+
 import 'package:limitless_ui_example/limitless_ui_example.dart';
 
 class ModalSizeShowcaseItem {
@@ -28,6 +30,7 @@ class ModalSizeShowcaseItem {
   styleUrls: ['modal_page.css'],
   directives: [
     coreDirectives,
+    DemoA11yCardComponent,
     DemoPageBreadcrumbComponent,
     formDirectives,
     LiColorPickerComponent,
@@ -43,6 +46,8 @@ class ModalSizeShowcaseItem {
     LiTagFilterComponent,
     LiTimePickerComponent,
     LiTooltipDirective,
+    liOffcanvasDirectives,
+    DemoA11yCardComponent,
   ],
 )
 class ModalPageComponent {
@@ -246,6 +251,36 @@ void closeReviewModal() {
 </li-modal>''';
 
   final DemoI18nService i18n;
+
+  /// Idioma do exemplo vivo do card de acessibilidade.
+  String a11yNestedLocale = 'pt_BR';
+
+  static const String a11yNestedNotePt =
+      'Um offcanvas aberto de dentro do modal recebe o Esc primeiro: o modal '
+      'ignora a tecla quando ela já foi tratada (defaultPrevented) ou quando '
+      'veio de dentro de outro diálogo. Antes, os dois fechavam juntos.';
+  static const String a11yNestedNoteEn =
+      'An offcanvas opened from inside the modal gets Escape first: the modal '
+      'ignores the key when it was already handled (defaultPrevented) or came '
+      'from inside another dialog. Both used to close together.';
+
+  static const List<DemoA11yItem> a11yNestedAria = <DemoA11yItem>[
+    DemoA11yItem('role="dialog" + aria-modal', 'no contêiner do modal.', 'on the modal container.'),
+    DemoA11yItem('aria-label', 'no botão fechar: "Fechar" / "Close" conforme o locale.',
+        'on the close button: "Fechar" / "Close" by locale.'),
+  ];
+
+  static const List<DemoA11yKey> a11yNestedKeyboard = <DemoA11yKey>[
+    DemoA11yKey('Esc', 'Fecha o modal do topo; com um offcanvas aberto de dentro dele, fecha só o offcanvas.',
+        'Closes the topmost modal; with an offcanvas opened from inside it, closes only the offcanvas.'),
+    DemoA11yKey('Tab / Shift+Tab', 'Circulam dentro do modal (trapFocus).', 'Cycle inside the modal (trapFocus).'),
+  ];
+
+  static const List<DemoA11yItem> a11yNestedOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'idioma dos textos de leitor de tela (pt_BR padrão; en*).',
+        'language of the screen reader texts (pt_BR default; en*).'),
+    DemoA11yItem('closeOnEscape', 'false impede o Esc de fechar o modal.', 'false keeps Escape from closing the modal.'),
+  ];
   final List<ModalSizeShowcaseItem> modalSizeShowcaseItems = _sizeShowcaseItems;
 
   Messages get t => i18n.t;
@@ -253,6 +288,64 @@ void closeReviewModal() {
   bool get isPortuguese => _isPt;
 
   late ModalSizeShowcaseItem activeSizeShowcase = modalSizeShowcaseItems.first;
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="dialog" + aria-modal="true"', 'O leitor de tela ignora a página atrás do modal.', 'The screen reader ignores the page behind the modal.'),
+    DemoA11yItem('aria-labelledby', 'O diálogo é nomeado pelo título.', 'The dialog is named by its title.'),
+    DemoA11yItem('aria-label (botão ×)', 'O botão de fechar, que só mostra ×, tem nome no idioma do locale ou o texto de closeButtonAriaLabel.', 'The close button, which only shows ×, is named in the locale language or by closeButtonAriaLabel.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey('Tab', 'Do último campo volta ao primeiro (com trapFocus).', 'From the last field goes back to the first (with trapFocus).'),
+    DemoA11yKey('Shift+Tab', 'Do primeiro campo vai ao último (com trapFocus).', 'From the first field goes to the last (with trapFocus).'),
+    DemoA11yKey('Esc', 'Fecha o modal (closeOnEscape).', 'Closes the modal (closeOnEscape).'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('[trapFocus]', 'true (padrão): Tab e Shift+Tab não saem do modal aberto. false: o Tab escapa para a página coberta pelo backdrop.', 'true (default): Tab and Shift+Tab do not leave the open modal. false: Tab escapes to the page covered by the backdrop.'),
+    DemoA11yItem('locale', 'Idioma do nome do botão de fechar: Fechar (pt_BR) ou Close (en).', 'Language of the close button name: Fechar (pt_BR) or Close (en).'),
+    DemoA11yItem('closeButtonAriaLabel', 'Texto próprio para o botão de fechar; vazio usa o locale.', 'Own text for the close button; empty uses the locale.'),
+  ];
+
+  /// Idioma do modal do card de acessibilidade.
+  String a11yLocale = 'pt_BR';
+
+  /// Valor de `[trapFocus]` do modal do card de acessibilidade.
+  bool a11yTrapFocus = true;
+
+  /// Valor de `closeButtonAriaLabel` do modal do card de acessibilidade.
+  String a11yCloseLabel = '';
+
+  /// Elemento que tem o foco dentro do modal, para ver o Tab dar a volta.
+  String a11yFocused = '-';
+
+  @ViewChild('a11yModal')
+  LiModalComponent? a11yModal;
+
+  String get a11yResolvedCloseLabel =>
+      a11yModal?.resolvedCloseButtonAriaLabel ?? '-';
+
+  void onA11yCloseLabelInput(html.Event event) {
+    final target = event.target;
+    if (target is html.InputElement) {
+      a11yCloseLabel = target.value ?? '';
+    }
+  }
+
+  void onA11yFocusIn(html.Event event) {
+    final target = event.target;
+    if (target is! html.Element) {
+      return;
+    }
+    final label = target.getAttribute('aria-label');
+    if (label != null && label.isNotEmpty) {
+      a11yFocused = label;
+    } else if (target.id.isNotEmpty) {
+      a11yFocused = '#${target.id}';
+    } else {
+      a11yFocused = target.tagName.toLowerCase();
+    }
+  }
 
   @ViewChild('demoModal')
   LiModalComponent? demoModal;

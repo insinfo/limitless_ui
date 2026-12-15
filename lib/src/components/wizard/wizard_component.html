@@ -1,5 +1,5 @@
 <div class="steps" *ngIf="hasSteps">
-  <ul>
+  <ul [attr.aria-label]="stepsAriaLabel">
     <li *ngFor="let step of steps; let i = index"
         [class.current]="i == activeIndex"
         [class.done]="i < activeIndex || (actionsContext.isLastStep && i == activeIndex && stepHeaderContexts[i].isDone)"
@@ -7,7 +7,8 @@
         [class.disabled]="step.disabled">
       <a href
          [attr.aria-current]="i == activeIndex ? 'step' : null"
-         [attr.aria-disabled]="step.disabled ? 'true' : null"
+         [attr.aria-disabled]="isStepReachable(i) ? null : 'true'"
+         [attr.tabindex]="isStepReachable(i) ? null : '-1'"
          (click)="handleStepClick(i, $event)">
         <span class="number">{{ i + 1 }}</span>
         <span *ngIf="step.headerTemplate != null">
@@ -20,10 +21,13 @@
           <small *ngIf="step.hasSubtitle"
                  class="d-block text-muted">{{ step.subtitle }}</small>
         </span>
+        <span *ngIf="stepStatusText(i).isNotEmpty" class="visually-hidden">, {{ stepStatusText(i) }}</span>
       </a>
     </li>
   </ul>
 </div>
+
+<div class="visually-hidden" [attr.role]="'status'" [attr.aria-live]="'polite'">{{ liveAnnouncement }}</div>
 
 <div class="content" [ngClass]="contentClass" *ngIf="hasSteps">
   <ng-content></ng-content>

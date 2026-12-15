@@ -38,6 +38,17 @@ class LiTreeViewNodeDirective {
   ],
 )
 class LiTreeViewComponent {
+  LiTreeViewComponent(this._host);
+
+  final html.Element _host;
+
+  static int _nextNodeId = 0;
+  static final Expando<String> _nodeIds = Expando<String>('liTreeviewNodeId');
+
+  /// Node that holds the tab stop of the tree (roving `tabindex`); `null`
+  /// means the first visible node.
+  TreeViewNode? _focusedNode;
+
   @ViewChild('treeContainer')
   html.DivElement? treeContainer;
 
@@ -49,6 +60,10 @@ class LiTreeViewComponent {
 
   @Input()
   String expandCollapseAllTitle = 'Expandir ou Colapsar tudo';
+
+  /// Accessible name of the tree (`role="tree"`).
+  @Input()
+  String? ariaLabel;
 
   dynamic _sourceData;
   TreeViewSettings _settings = const TreeViewSettings();
@@ -256,6 +271,169 @@ class LiTreeViewComponent {
   Stream get onSelect => onSelectStreamController.stream;
 
   bool isSelectable(TreeViewNode node) => node.enabled;
+
+  /// Stable DOM id of the tree item of [node].
+  String nodeDomId(TreeViewNode node) =>
+      _nodeIds[node] ??= 'li-treeview-node-${_nextNodeId++}';
+
+  /// `aria-level` of [node] (1 for the roots).
+  String nodeAriaLevel(TreeViewNode node) =>
+      (node.treeViewNodeLevel + 1).toString();
+
+  /// `aria-expanded` of [node]; `null` for a leaf, which is neither.
+  String? nodeAriaExpanded(TreeViewNode node) => node.treeViewNodes.isEmpty
+      ? null
+      : (!node.treeViewNodeIsCollapse).toString();
+
+  /// `aria-selected` of [node].
+  String nodeAriaSelected(TreeViewNode node) =>
+      node.treeViewNodeIsSelected.toString();
+
+  /// `aria-disabled` of [node].
+  String? nodeAriaDisabled(TreeViewNode node) =>
+      isSelectable(node) ? null : 'true';
+
+  /// Roving tabindex: only one tree item is in the Tab sequence — the last
+  /// focused one while it is visible, the first visible root otherwise.
+  String nodeTabIndex(TreeViewNode node) {
+    var stop = _focusedNode;
+    if (stop == null || !_isVisible(stop)) {
+      stop = null;
+      for (final root in list) {
+        if (root.treeViewNodeFilter) {
+          stop = root;
+          break;
+        }
+      }
+    }
+    return identical(stop, node) ? '0' : '-1';
+  }
+
+  /// Id of the label of the tree item of [node], which names it: the item
+  /// also contains its children, and they must not be read as its name.
+  String nodeLabelId(TreeViewNode node) => '${nodeDomId(node)}-label';
+
+  bool _isVisible(TreeViewNode node) {
+    if (!node.treeViewNodeFilter) {
+      return false;
+    }
+    var parent = node.parent;
+    while (parent != null) {
+      if (parent.treeViewNodeIsCollapse || !parent.treeViewNodeFilter) {
+        return false;
+      }
+      parent = parent.parent;
+    }
+    return true;
+  }
+
+  /// Tree items the user can reach, in reading order: hidden by the search
+  /// filter or inside a collapsed parent are left out.
+  List<TreeViewNode> _visibleNodes() {
+    final result = <TreeViewNode>[];
+    void walk(List<TreeViewNode> nodes) {
+      for (final node in nodes) {
+        if (!node.treeViewNodeFilter) {
+          continue;
+        }
+        result.add(node);
+        if (node.treeViewNodes.isNotEmpty && !node.treeViewNodeIsCollapse) {
+          walk(node.treeViewNodes);
+        }
+      }
+    }
+
+    walk(list);
+    return result;
+  }
+
+  void onNodeFocus(TreeViewNode node) {
+    _focusedNode = node;
+  }
+
+  /// Keyboard support of the WAI-ARIA tree pattern: Up/Down move between the
+  /// visible items, Right opens a closed parent or enters an open one, Left
+  /// closes an open parent or goes to the parent, Home/End go to the first
+  /// and last item, Enter/Space toggle the selection and `*` opens every
+  /// sibling of the focused item.
+  void onNodeKeydown(html.KeyboardEvent event, TreeViewNode node) {
+    if (!identical(event.currentTarget, event.target)) {
+      // The key was pressed on a descendant item; that item handles it.
+      return;
+    }
+    final visible = _visibleNodes();
+    final index = visible.indexOf(node);
+    final hasChildren = node.treeViewNodes.isNotEmpty;
+    TreeViewNode? target;
+
+    switch (event.key) {
+      case 'ArrowDown':
+        if (index >= 0 && index < visible.length - 1) {
+          target = visible[index + 1];
+        }
+        break;
+      case 'ArrowUp':
+        if (index > 0) {
+          target = visible[index - 1];
+        }
+        break;
+      case 'ArrowRight':
+        if (!hasChildren) {
+          break;
+        }
+        if (node.treeViewNodeIsCollapse) {
+          node.treeViewNodeIsCollapse = false;
+        } else {
+          target = node.treeViewNodes.firstWhere(
+            (child) => child.treeViewNodeFilter,
+            orElse: () => node.treeViewNodes.first,
+          );
+        }
+        break;
+      case 'ArrowLeft':
+        if (hasChildren && !node.treeViewNodeIsCollapse) {
+          node.treeViewNodeIsCollapse = true;
+        } else {
+          target = node.parent;
+        }
+        break;
+      case 'Home':
+        target = visible.isEmpty ? null : visible.first;
+        break;
+      case 'End':
+        target = visible.isEmpty ? null : visible.last;
+        break;
+      case 'Enter':
+      case ' ':
+      case 'Spacebar':
+        selectItem(node);
+        break;
+      case '*':
+        final siblings = node.parent?.treeViewNodes ?? list;
+        for (final sibling in siblings) {
+          if (sibling.treeViewNodes.isNotEmpty) {
+            sibling.treeViewNodeIsCollapse = false;
+          }
+        }
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    if (target != null) {
+      _focusedNode = target;
+      final id = nodeDomId(target);
+      // The element exists only after change detection when the move opened
+      // a branch, so the focus waits for the next frame.
+      Timer.run(() {
+        final element = _host.querySelector('#$id');
+        if (element is html.HtmlElement) {
+          element.focus();
+        }
+      });
+    }
+  }
 
   String nodeDataValue(TreeViewNode node) {
     final value = node.value ?? node.id;

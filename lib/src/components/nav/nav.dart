@@ -99,6 +99,7 @@ class LiNavDirective implements AfterContentInit, OnDestroy {
   Object? _activeId;
   bool _contentInitialized = false;
   bool _navigatingWithKeyboard = false;
+  LiNavLinkDirective? _keyboardFocusedLink;
 
   @Input()
   set activeId(Object? value) {
@@ -233,6 +234,7 @@ class LiNavDirective implements AfterContentInit, OnDestroy {
       return;
     }
     _navigatingWithKeyboard = false;
+    _keyboardFocusedLink = null;
     _changeDetectorRef.markForCheck();
   }
 
@@ -287,12 +289,27 @@ class LiNavDirective implements AfterContentInit, OnDestroy {
       select(nextLink.item.id);
     }
     _navigatingWithKeyboard = true;
+    _keyboardFocusedLink = nextLink;
     nextLink.focus();
     _changeDetectorRef.markForCheck();
     event.preventDefault();
   }
 
   bool isKeyboardNavigating() => _navigatingWithKeyboard;
+
+  /// Whether [link] is the tab that holds the tab stop while the user moves
+  /// through the list with the arrow keys (roving `tabindex`).
+  bool isKeyboardFocusedLink(LiNavLinkDirective link) =>
+      _navigatingWithKeyboard && identical(_keyboardFocusedLink, link);
+
+  /// Activates [link] from the keyboard (Enter or Space), which is how a tab
+  /// is selected when the arrows only move the focus.
+  void activateFromKeyboard(LiNavLinkDirective link) {
+    _navigatingWithKeyboard = true;
+    _keyboardFocusedLink = link;
+    click(link.item);
+    _changeDetectorRef.markForCheck();
+  }
 
   LiNavItemDirective? getItemById(Object? id) {
     for (final item in _items) {
@@ -502,7 +519,9 @@ class LiNavLinkDirective implements OnInit, OnDestroy {
       return item.disabled ? '-1' : null;
     }
     if (nav.isKeyboardNavigating()) {
-      return '-1';
+      // Roving tabindex: the tab that has the focus keeps the tab stop, so
+      // Shift+Tab and Tab leave and re-enter the list on it.
+      return nav.isKeyboardFocusedLink(this) && !item.disabled ? null : '-1';
     }
     return item.disabled || !item.active ? '-1' : null;
   }
@@ -528,6 +547,22 @@ class LiNavLinkDirective implements OnInit, OnDestroy {
       event.preventDefault();
     }
     nav.click(item);
+  }
+
+  /// Enter and Space select the tab. A link does not turn Space into a click,
+  /// and with `keyboard="true"` the arrows only move the focus, so without
+  /// this a keyboard user could reach a tab but never open it.
+  @HostListener('keydown', ['\$event'])
+  void onKeyDown(html.KeyboardEvent event) {
+    if (!nav.roles || nav.keyboard == false || item.disabled) {
+      return;
+    }
+    final key = event.key;
+    if (key != 'Enter' && key != ' ' && key != 'Spacebar') {
+      return;
+    }
+    event.preventDefault();
+    nav.activateFromKeyboard(this);
   }
 
   void focus() {
@@ -617,6 +652,11 @@ class LiNavOutletDirective implements OnInit, OnDestroy {
       final role = paneRole ?? (nav.roles ? 'tabpanel' : null);
       if (role != null && role.isNotEmpty) {
         pane.setAttribute('role', role);
+      }
+      if (role == 'tabpanel') {
+        // APG: the panel itself is a tab stop, so Tab from the tab list lands
+        // on the content even when it has no focusable element.
+        pane.setAttribute('tabindex', '0');
       }
       if (item.active) {
         pane.classes.add('active');

@@ -17,7 +17,7 @@ class LiToastMessage {
     this.animation = true,
     this.autohide = true,
     this.dismissible = true,
-    this.pauseOnHover = false,
+    this.pauseOnHover = true,
     this.rounded = false,
   });
 
@@ -62,7 +62,7 @@ class LiToastService {
     bool animation = true,
     bool autohide = true,
     bool dismissible = true,
-    bool pauseOnHover = false,
+    bool pauseOnHover = true,
     bool rounded = false,
   }) {
     final toast = LiToastMessage(

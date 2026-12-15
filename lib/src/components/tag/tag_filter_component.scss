@@ -173,3 +173,15 @@
   padding: 0.75rem;
   border-top: 1px solid color-mix(in srgb, var(--body-color) 12%, transparent);
 }
+
+// Option highlighted by the arrow keys (aria-activedescendant).
+.li-tag-filter__option--active {
+  background-color: var(--dropdown-link-hover-bg, rgba(0, 0, 0, 0.06));
+  outline: 2px solid var(--focus-ring-color, rgba(13, 110, 253, 0.5));
+  outline-offset: -2px;
+}
+
+.li-tag-filter__list:focus-visible {
+  outline: 2px solid var(--focus-ring-color, rgba(13, 110, 253, 0.5));
+  outline-offset: -2px;
+}

@@ -98,7 +98,8 @@
       </button>
       <button *ngIf="enablePanModeAction" class="btn btn-light btn-icon btn-sm rounded-pill border-transparent li-pdf-viewer__toolbar-button pdf-pan-mode-toggle"
         [class.is-active]="isPanModeEnabled" (click)="togglePanMode()" type="button"
-        [title]="panModeButtonLabel" [attr.aria-label]="panModeButtonLabel">
+        [title]="panModeButtonLabel" [attr.aria-label]="panModeToggleLabel"
+        [attr.aria-pressed]="panModePressedAttr">
         <i [class]="panModeIconClass"></i>
       </button>
       <button *ngIf="enableFullscreenAction" class="btn btn-light btn-icon btn-sm rounded-pill border-transparent li-pdf-viewer__toolbar-button" (click)="toggleFullscreen()" type="button"
@@ -160,7 +161,9 @@
 
   <div class="li-pdf-viewer__content-shell" [class.has-side-panel]="shouldShowInlineSidePanel">
     <div class="li-pdf-viewer__stack">
-      <div #viewerContainer id="viewerContainer" tabindex="0" [class.pan-mode-enabled]="isPanModeEnabled">
+      <div #viewerContainer id="viewerContainer" tabindex="0" [class.pan-mode-enabled]="isPanModeEnabled"
+        [attr.role]="'region'" [attr.aria-label]="documentRegionLabel"
+        [attr.aria-busy]="documentBusyAttr">
         <div #viewer id="viewer" class="pdfViewer"></div>
       </div>
 
@@ -168,11 +171,12 @@
         {{ labels.emptyState }}
       </div>
 
-      <div *ngIf="isLoading" class="li-pdf-viewer__overlay">
+      <div *ngIf="isLoading" class="li-pdf-viewer__overlay" [attr.role]="'status'">
         {{ labels.loading }}
       </div>
 
-      <div *ngIf="errorMessage != null" class="li-pdf-viewer__overlay li-pdf-viewer__overlay--error">
+      <div *ngIf="errorMessage != null" class="li-pdf-viewer__overlay li-pdf-viewer__overlay--error"
+        [attr.role]="'alert'">
         {{ labels.errorPrefix }} {{ errorMessage }}
       </div>
 
@@ -210,13 +214,13 @@
   <li-modal #goToPageModal [title-text]="labels.goToPageTitle" size="modal-sm" headerColor="primary"
     [compactHeader]="true" [lazyContent]="true" [verticalCenter]="true" [fullScreenOnMobile]="false"
     (close)="onGoToPageModalClose()">
-    <label class="form-label" for="pdfGoToPageInput">{{ labels.page }}</label>
-    <input id="pdfGoToPageInput" class="form-control" type="number" min="1" step="1" [max]="totalPages"
+    <label class="form-label" [attr.for]="goToPageInputId">{{ labels.page }}</label>
+    <input [id]="goToPageInputId" class="form-control" type="number" min="1" step="1" [max]="totalPages"
       [class.is-invalid]="goToPageInvalid" [attr.aria-invalid]="goToPageInvalid ? 'true' : null"
-      aria-describedby="pdfGoToPageHint"
+      [attr.aria-describedby]="goToPageHintId"
       [ngModel]="goToPageValue" (ngModelChange)="onGoToPageValueChange($event)"
       (keydown)="onGoToPageKeyDown($event)" placeholder="1">
-    <div id="pdfGoToPageHint" class="form-text li-pdf-viewer__go-to-page-hint"
+    <div [id]="goToPageHintId" class="form-text li-pdf-viewer__go-to-page-hint"
       [class.text-danger]="goToPageInvalid">
       <span *ngIf="goToPageInvalid">{{ labels.invalidPage }} </span>{{ labels.pageRangeHint(totalPages) }}
     </div>

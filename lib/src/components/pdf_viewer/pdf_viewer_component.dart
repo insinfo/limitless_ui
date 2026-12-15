@@ -8,6 +8,7 @@ import 'package:ngdart/angular.dart';
 import 'package:ngforms/ngforms.dart';
 
 import '../dropdown_menu/dropdown_menu_component.dart';
+import '../../core/li_locale.dart';
 import '../../core/overlay_layers.dart';
 import '../modal/modal_component.dart';
 import 'pdf_viewer_browser_bridge.dart';
@@ -288,9 +289,14 @@ class LiPdfViewerLabels {
     this.downloadFailed = 'Could not download the PDF.',
     this.invalidPage = 'Invalid page.',
     this.dismiss = 'Close',
+    this.documentRegion,
+    this.panMode,
   });
 
-  static const LiPdfViewerLabels english = LiPdfViewerLabels();
+  static const LiPdfViewerLabels english = LiPdfViewerLabels(
+    documentRegion: 'PDF document',
+    panMode: 'Pan mode',
+  );
 
   static const LiPdfViewerLabels portuguese = LiPdfViewerLabels(
     loading: 'Carregando PDF...',
@@ -323,6 +329,8 @@ class LiPdfViewerLabels {
     downloadFailed: 'Não foi possível baixar o PDF.',
     invalidPage: 'Página inválida.',
     dismiss: 'Fechar',
+    documentRegion: 'Documento PDF',
+    panMode: 'Modo pan',
   );
 
   final String loading;
@@ -363,6 +371,15 @@ class LiPdfViewerLabels {
 
   /// Accessible name of the button that closes a notice.
   final String dismiss;
+
+  /// Accessible name of the scrollable area that shows the pages (a
+  /// `role="region"` landmark). `null` follows the viewer's `locale`.
+  final String? documentRegion;
+
+  /// Constant accessible name of the pan mode toggle, whose state is exposed
+  /// by `aria-pressed` (the tooltip keeps [enablePan]/[disablePan]). `null`
+  /// follows the viewer's `locale`.
+  final String? panMode;
 
   String pageRangeHint(int totalPages) {
     return '$pageRangeHintPrefix 1 $pageRangeHintMiddle $totalPages.';
@@ -437,6 +454,43 @@ class LiPdfViewerComponent
 
   @Input()
   LiPdfViewerLabels labels = const LiPdfViewerLabels();
+
+  /// Language of the texts written only for screen readers (the name of the
+  /// document area and of the pan mode toggle) when [labels] does not set
+  /// them. Values starting with `en` select English; anything else selects
+  /// Brazilian Portuguese. The visible texts still come from [labels].
+  @Input()
+  String locale = 'pt_BR';
+
+  static int _nextInstanceId = 0;
+
+  /// Prefix of the ids of this viewer, unique per instance so two viewers on
+  /// the same page do not share the ids their labels point to.
+  final String instanceId = 'li-pdf-viewer-${_nextInstanceId++}';
+
+  /// Id of the "Go to page" field.
+  String get goToPageInputId => '$instanceId-go-to-page-input';
+
+  /// Id of the hint below the "Go to page" field, referenced by its
+  /// `aria-describedby`.
+  String get goToPageHintId => '$instanceId-go-to-page-hint';
+
+  bool get _isEnglishLocale => LiLocale.isEnglish(locale);
+
+  /// Accessible name of the scrollable document area.
+  String get documentRegionLabel =>
+      labels.documentRegion ??
+      (_isEnglishLocale ? 'PDF document' : 'Documento PDF');
+
+  /// Constant accessible name of the pan mode toggle.
+  String get panModeToggleLabel =>
+      labels.panMode ?? (_isEnglishLocale ? 'Pan mode' : 'Modo pan');
+
+  /// `aria-pressed` of the pan mode toggle.
+  String get panModePressedAttr => isPanModeEnabled ? 'true' : 'false';
+
+  /// `aria-busy` of the document area while a document loads.
+  String? get documentBusyAttr => isLoading ? 'true' : null;
 
   @Input()
   bool toolbarVisible = true;
@@ -1052,7 +1106,7 @@ class LiPdfViewerComponent
     Timer.run(() {
       goToPageModal?.open();
       Timer.run(() {
-        final input = html.document.getElementById('pdfGoToPageInput');
+        final input = html.document.getElementById(goToPageInputId);
         if (input is html.InputElement) {
           input.focus();
           input.select();
@@ -2318,11 +2372,10 @@ class LiPdfViewerComponent
   }
 
   void _handleKeyDown(html.KeyboardEvent event) {
-    if (!allowKeyboardShortcuts) {
+    if (!allowKeyboardShortcuts || event.defaultPrevented) {
       return;
     }
-    if (event.target is html.InputElement ||
-        event.target is html.TextAreaElement) {
+    if (_isOwnKeyboardTarget(event.target)) {
       return;
     }
 
@@ -2358,6 +2411,59 @@ class LiPdfViewerComponent
         event.preventDefault();
         break;
     }
+  }
+
+  /// Roles of widgets that use the arrow and page keys themselves.
+  static const List<String> _keyboardWidgetRoles = <String>[
+    'menu',
+    'menubar',
+    'menuitem',
+    'menuitemcheckbox',
+    'menuitemradio',
+    'listbox',
+    'option',
+    'combobox',
+    'textbox',
+    'searchbox',
+    'spinbutton',
+    'slider',
+    'scrollbar',
+    'tablist',
+    'tab',
+    'tree',
+    'treeitem',
+    'grid',
+    'radiogroup',
+    'radio',
+    'dialog',
+  ];
+
+  /// Whether the key belongs to the element that has the focus: form fields,
+  /// editable content, widgets with their own arrow keys (menus, list boxes,
+  /// the zoom dropdown), dialogs and the side panel, whose content is the
+  /// application's.
+  bool _isOwnKeyboardTarget(html.EventTarget? target) {
+    if (target is! html.Element) {
+      return false;
+    }
+    if (target is html.InputElement ||
+        target is html.TextAreaElement ||
+        target is html.SelectElement) {
+      return true;
+    }
+    if (target.isContentEditable == true) {
+      return true;
+    }
+    final roles = _keyboardWidgetRoles.map((role) => '[role="$role"]');
+    final selector = <String>[
+      ...roles,
+      '[contenteditable]:not([contenteditable="false"])',
+      'li-dropdown-menu',
+      'li-modal',
+      '.li-pdf-viewer__side-panel',
+    ].join(', ');
+    final owner = target.closest(selector);
+    return owner != null && _hostElement.contains(owner);
   }
 
   void _handlePointerDown(html.PointerEvent event) {

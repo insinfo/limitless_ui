@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:html' as html;
+import 'dart:js_util' as js_util;
 import 'dart:math';
 
 import 'package:ngdart/angular.dart';
@@ -7,6 +8,8 @@ import 'package:popper/popper.dart';
 import '../../core/overlay_positioning.dart';
 import '../../core/overlay_layers.dart';
 import '../../core/outside_click.dart';
+import '../../core/aria.dart';
+import '../../core/li_locale.dart';
 
 /// Public directives used by the dropdown menu component.
 const liDropdownMenuDirectives = <Object>[
@@ -59,12 +62,29 @@ class LiDropdownMenuComponent implements OnDestroy {
   static final List<LiDropdownMenuComponent> _openDropdownMenus =
       <LiDropdownMenuComponent>[];
 
-  LiDropdownMenuComponent(this._changeDetectorRef);
+  LiDropdownMenuComponent(this._changeDetectorRef) {
+    final sequence = _nextSequence++;
+    menuId = 'li-dropdown-menu-panel-$sequence';
+    mobileTitleId = 'li-dropdown-menu-title-$sequence';
+  }
+
+  static int _nextSequence = 0;
 
   final ChangeDetectorRef _changeDetectorRef;
 
+  /// Id of the menu panel, referenced by the trigger's `aria-controls`.
+  late final String menuId;
+
+  /// Id of the mobile title, which labels the mobile dialog.
+  late final String mobileTitleId;
+
   StreamSubscription<html.Event>? _documentClickSubscription;
-  StreamSubscription<html.KeyboardEvent>? _documentKeySubscription;
+  StreamSubscription<html.Event>? _documentFocusInSubscription;
+  void Function()? _removeEscapeListener;
+
+  /// Set by Enter or Space on the trigger, read by the click that follows:
+  /// a menu opened from the keyboard takes the focus to its first item.
+  bool _keyboardOpenPending = false;
   PopperAnchoredOverlay? _overlay;
 
   /// Re-runs the layout when the menu or the trigger changes size while open.
@@ -121,6 +141,10 @@ class LiDropdownMenuComponent implements OnDestroy {
   @Input()
   String ariaLabel = '';
 
+  /// Language of the texts read by screen readers (`en` or `pt_BR`).
+  @Input()
+  String locale = 'pt_BR';
+
   @Input()
   String triggerLabel = '';
 
@@ -161,8 +185,41 @@ class LiDropdownMenuComponent implements OnDestroy {
   @Input()
   String mobileMenuTitle = '';
 
+  /// Accessible name of the close button of the mobile presentation. Empty
+  /// (the default) uses "Fechar"/"Close" from [locale].
   @Input()
-  String mobileCloseButtonAriaLabel = 'Fechar';
+  String mobileCloseButtonAriaLabel = '';
+
+  String get resolvedMobileCloseButtonAriaLabel {
+    final value = mobileCloseButtonAriaLabel.trim();
+    return value.isNotEmpty ? value : LiA11yTexts.of(locale).close;
+  }
+
+  /// Accessible name of the trigger: [ariaLabel] when given; otherwise, for a
+  /// trigger without a visible label (icon only), "Mais opções"/"More
+  /// options" from [locale]; `null` when the visible label names it.
+  String? get resolvedTriggerAriaLabel {
+    final value = ariaLabel.trim();
+    if (value.isNotEmpty) {
+      return value;
+    }
+    if (triggerLabel.trim().isEmpty) {
+      return LiLocale.isEnglish(locale) ? 'More options' : 'Mais opções';
+    }
+    return null;
+  }
+
+  /// `aria-labelledby` of the mobile dialog: its visible title, if any.
+  String? get resolvedMenuLabelledBy =>
+      showsMobileModalHeader ? mobileTitleId : null;
+
+  /// `aria-label` of the mobile dialog when it has no visible title.
+  String? get resolvedMenuAriaLabel {
+    if (!usesMobilePresentation || showsMobileModalHeader) {
+      return null;
+    }
+    return resolvedTriggerAriaLabel ?? triggerLabel.trim();
+  }
 
   @Input()
   TemplateRef? mobileFooterTemplate;
@@ -435,6 +492,8 @@ class LiDropdownMenuComponent implements OnDestroy {
   void toggleDropdown(html.MouseEvent event) {
     event.preventDefault();
     event.stopPropagation();
+    final fromKeyboard = _keyboardOpenPending;
+    _keyboardOpenPending = false;
 
     if (isOpen) {
       closeDropdown(restoreFocus: true);
@@ -442,6 +501,128 @@ class LiDropdownMenuComponent implements OnDestroy {
     }
 
     openDropdown();
+    if (fromKeyboard || usesMobilePresentation) {
+      _focusItemAfterOpen(last: false);
+    }
+  }
+
+  /// Keyboard of the trigger: ArrowDown/ArrowUp open the menu on the
+  /// first/last item; Enter and Space open it on the first item (through the
+  /// click that follows them); Tab on an open menu portaled to the body goes
+  /// to its first item, which is not next to the trigger in the document.
+  void onTriggerKeydown(html.KeyboardEvent event) {
+    switch (event.key) {
+      case 'Enter':
+      case ' ':
+        _keyboardOpenPending = !isOpen;
+        return;
+      case 'ArrowDown':
+      case 'ArrowUp':
+        event.preventDefault();
+        final last = event.key == 'ArrowUp';
+        if (!isOpen) {
+          openDropdown();
+          _focusItemAfterOpen(last: last);
+        } else {
+          _focusItem(last ? _enabledItems.length - 1 : 0);
+        }
+        return;
+      case 'Tab':
+        if (isOpen && !event.shiftKey && usesBodyDropdownOverlay) {
+          final items = _menuTabbables;
+          if (items.isNotEmpty) {
+            event.preventDefault();
+            items.first.focus();
+          }
+        }
+        return;
+    }
+  }
+
+  /// Keyboard inside the menu: ArrowDown/ArrowUp move between the enabled
+  /// items (wrapping), Home/End go to the first/last one. In a menu portaled
+  /// to the body, Shift+Tab on the first item goes back to the trigger and
+  /// Tab on the last one closes the menu and goes on to what follows the
+  /// trigger in the page.
+  void onMenuKeydown(html.KeyboardEvent event) {
+    final items = _enabledItems;
+    final active = html.document.activeElement;
+    final index = active == null ? -1 : items.indexOf(active);
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        _focusItem(index < 0 || index >= items.length - 1 ? 0 : index + 1);
+        return;
+      case 'ArrowUp':
+        event.preventDefault();
+        _focusItem(index <= 0 ? items.length - 1 : index - 1);
+        return;
+      case 'Home':
+        event.preventDefault();
+        _focusItem(0);
+        return;
+      case 'End':
+        event.preventDefault();
+        _focusItem(items.length - 1);
+        return;
+      case 'Tab':
+        if (!usesBodyDropdownOverlay || usesMobilePresentation) {
+          return;
+        }
+        final tabbables = _menuTabbables;
+        final trigger = triggerButtonElement;
+        if (tabbables.isEmpty || active == null || trigger == null) {
+          return;
+        }
+        if (event.shiftKey && identical(active, tabbables.first)) {
+          event.preventDefault();
+          trigger.focus();
+        } else if (!event.shiftKey && identical(active, tabbables.last)) {
+          event.preventDefault();
+          final next = liTabbableAfter(trigger, skip: menuElement);
+          closeDropdown();
+          (next ?? trigger).focus();
+        }
+        return;
+    }
+  }
+
+  List<html.Element> get _enabledItems {
+    final menu = menuElement;
+    if (menu == null) {
+      return const <html.Element>[];
+    }
+    return menu
+        .querySelectorAll('.li-dropdown-menu__items > .dropdown-item')
+        .where((element) => !element.matches(':disabled'))
+        .toList(growable: false);
+  }
+
+  List<html.Element> get _menuTabbables {
+    final menu = menuElement;
+    return menu == null ? const <html.Element>[] : liTabbableElements(menu);
+  }
+
+  void _focusItem(int index) {
+    final items = _enabledItems;
+    if (index < 0 || index >= items.length) {
+      return;
+    }
+    // Without scrolling the page: a portaled menu may not be in place yet.
+    js_util.callMethod<void>(items[index], 'focus', <Object>[
+      js_util.jsify(<String, Object>{'preventScroll': true}),
+    ]);
+  }
+
+  /// The items are rendered hidden until the change detection that follows
+  /// the opening shows the menu.
+  void _focusItemAfterOpen({required bool last}) {
+    Timer.run(() {
+      if (!isOpen) {
+        return;
+      }
+      _focusItem(last ? _enabledItems.length - 1 : 0);
+    });
   }
 
   void openDropdown() {
@@ -596,23 +777,45 @@ class LiDropdownMenuComponent implements OnDestroy {
       }
     });
 
-    _documentKeySubscription ??= html.document.onKeyDown.listen((event) {
-      if (!isOpen) {
+    // Closes the menu when the focus goes elsewhere (Tab past the last item
+    // of an inline menu, a click on another control), without pulling it.
+    _documentFocusInSubscription ??=
+        html.document.on['focusin'].listen((event) {
+      final target = event.target;
+      if (!isOpen || target is! html.Node) {
         return;
       }
-
-      if (event.key == 'Escape') {
-        event.preventDefault();
-        closeDropdown(restoreFocus: true);
+      final inTrigger = triggerButtonElement?.contains(target) ?? false;
+      final inMenu = menuElement?.contains(target) ?? false;
+      if (!inTrigger && !inMenu) {
+        closeDropdown();
       }
+    });
+
+    // On the window, in the capture phase: the Escape that closes the menu
+    // must not reach an enclosing modal or offcanvas as well.
+    _removeEscapeListener ??= liListenKeydownFirst((event) {
+      if (!isOpen || event.key != 'Escape') {
+        return false;
+      }
+      final active = html.document.activeElement;
+      final focusWasHere = active == null ||
+          identical(active, html.document.body) ||
+          identical(active, html.document.documentElement) ||
+          (triggerButtonElement?.contains(active) ?? false) ||
+          (menuElement?.contains(active) ?? false);
+      closeDropdown(restoreFocus: focusWasHere);
+      return true;
     });
   }
 
   void _unbindDocumentListeners() {
     _documentClickSubscription?.cancel();
     _documentClickSubscription = null;
-    _documentKeySubscription?.cancel();
-    _documentKeySubscription = null;
+    _documentFocusInSubscription?.cancel();
+    _documentFocusInSubscription = null;
+    _removeEscapeListener?.call();
+    _removeEscapeListener = null;
   }
 
   void _scheduleOverlayUpdate() {

@@ -61,6 +61,7 @@ class TypeaheadGlobalConfigDemoComponent {
     coreDirectives,
     DemoPageBreadcrumbComponent,
     formDirectives,
+    DemoA11yCardComponent,
     LiHighlightComponent,
     LiTabsComponent,
     LiTabxDirective,
@@ -171,6 +172,79 @@ final popupId = await waitForAttributeMatching(
 await clickFirstVisible(page, '#\$popupId [data-label^="li_ta_item_"]');''';
 
   final DemoI18nService i18n;
+
+  String a11yLocale = 'pt_BR';
+  dynamic a11yState;
+  static const List<String> a11yStates = <String>[
+    'Acre', 'Alagoas', 'Amapá', 'Amazonas', 'Bahia', 'Ceará', 'Goiás', 'Pará', 'Paraná', 'São Paulo',
+  ];
+
+  @ViewChild('a11yTypeahead')
+  LiTypeaheadComponent? a11yTypeahead;
+
+  /// Texto atual da região viva do exemplo de acessibilidade.
+  String get a11yLiveText {
+    final text = a11yTypeahead?.liveStatusText ?? '';
+    return text.isEmpty ? '-' : text;
+  }
+
+  /// `aria-activedescendant` atual do exemplo de acessibilidade.
+  String get a11yActiveDescendant => a11yTypeahead?.activeDescendantId ?? '-';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem(
+        'role="combobox" + aria-autocomplete="list"',
+        'O campo é um combobox editável com lista de sugestões.',
+        'The field is an editable combobox with a suggestion list.'),
+    DemoA11yItem(
+        'aria-expanded + aria-controls + aria-activedescendant',
+        'Estado do painel e sugestão destacada; o foco fica no campo.',
+        'Panel state and highlighted suggestion; the focus stays in the field.'),
+    DemoA11yItem(
+        'role="status"',
+        'Região oculta anuncia a quantidade de sugestões, "Nenhum resultado" e o carregamento.',
+        'Hidden region announces the number of suggestions, "No results" and loading.'),
+    DemoA11yItem(
+        'tabindex="-1" nas opções',
+        'As sugestões não entram no Tab.',
+        'The suggestions are not in the Tab order.'),
+    DemoA11yItem(
+        'aria-describedby',
+        'Aponta para a mensagem de erro e o helperText enquanto estão na tela (ids estáveis), e depois para describedBy.',
+        'Points at the error message and the helperText while they are on screen (stable ids), then at describedBy.'),
+    DemoA11yItem(
+        'aria-invalid="true"',
+        'Marca o campo enquanto o erro está visível.',
+        'Marks the field while the error is visible.'),
+  ];
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey(
+        '↓ / ↑',
+        'Move o destaque entre as sugestões.',
+        'Moves the highlight through the suggestions.'),
+    DemoA11yKey(
+        'Enter',
+        'Escolhe a sugestão destacada.',
+        'Picks the highlighted suggestion.'),
+    DemoA11yKey(
+        'Esc',
+        'Fecha o painel.',
+        'Closes the panel.'),
+  ];
+  static const List<DemoA11yItem> a11yOpts = <DemoA11yItem>[
+    DemoA11yItem(
+        'locale',
+        'Idioma dos textos de leitor de tela (pt_BR por padrão; en usa inglês).',
+        'Language of the screen reader texts (pt_BR by default; en uses English).'),
+    DemoA11yItem(
+        'describedBy',
+        'Ids de outros elementos que descrevem o campo, somados depois da mensagem de erro e do helperText.',
+        'Ids of other elements that describe the field, appended after the error message and the helperText.'),
+    DemoA11yItem(
+        'ariaLabel',
+        'Nome acessível do campo, para telas sem <label> visível.',
+        'Accessible name of the field, for pages without a visible <label>.'),
+  ];
   bool get _isPt => i18n.isPortuguese;
 
   late final List<String> _statesPt;

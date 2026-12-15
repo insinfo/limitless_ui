@@ -6,6 +6,7 @@ import 'package:ngrouter/ngrouter.dart';
   templateUrl: 'color_picker_page.html',
   styleUrls: ['color_picker_page.css'],
   directives: [
+    DemoA11yCardComponent,
     coreDirectives,
     DemoPageBreadcrumbComponent,
     formDirectives,
@@ -18,6 +19,40 @@ import 'package:ngrouter/ngrouter.dart';
   exports: [DemoRoutePaths],
 )
 class ColorPickerPageComponent {
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('aria-haspopup="dialog" + aria-expanded', 'O botão diz que abre um diálogo e se ele está aberto; aria-controls aponta o painel.', 'The button says it opens a dialog and whether it is open; aria-controls points to the panel.'),
+    DemoA11yItem('role="dialog"', 'O painel é um diálogo nomeado; modal só na apresentação móvel.', 'The panel is a named dialog; modal only in the mobile presentation.'),
+    DemoA11yItem('role="button" + aria-pressed', 'Cada amostra da paleta é um botão com o código da cor e diz se é a cor atual.', 'Each palette swatch is a button with the color code and says whether it is the current color.'),
+    DemoA11yItem('role="slider"', 'Matiz (0–359°), opacidade (0–100%) e a área de saturação/brilho são controles deslizantes.', 'Hue (0–359°), opacity (0–100%) and the saturation/brightness area are sliders.'),
+    DemoA11yItem('aria-label', 'Campo de texto ("Código da cor") e "Limpar" têm nome.', 'Text field ("Color code") and "Clear" have a name.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey('Enter / Espaço', 'No botão: abre, com o foco na cor atual. Na amostra: escolhe.', 'On the button: opens, with focus on the current color. On a swatch: picks it.'),
+    DemoA11yKey('← → ↑ ↓', 'Nos controles deslizantes: ±1. Na área: ←/→ saturação, ↑/↓ brilho.', 'On the sliders: ±1. On the area: ←/→ saturation, ↑/↓ brightness.'),
+    DemoA11yKey('PageUp / PageDown', '±10.', '±10.'),
+    DemoA11yKey('Home / End', 'Mínimo / máximo.', 'Minimum / maximum.'),
+    DemoA11yKey('Esc', 'Cancela, fecha e devolve o foco ao botão, sem fechar um li-modal atrás.', 'Cancels, closes and returns focus to the button, without closing a li-modal behind.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'Idioma dos nomes lidos (pt_BR padrão, en).', 'Language of the spoken names (pt_BR default, en).'),
+    DemoA11yItem('describedBy / helperText / errorText', 'Ligados ao botão por aria-describedby.', 'Linked to the button through aria-describedby.'),
+  ];
+
+  /// Idioma do exemplo do card de acessibilidade.
+  String a11yLocale = 'pt_BR';
+  String? a11yColor = '#20bf7e';
+  static const List<String> a11yPalette = <String>['#20bf7e', '#2196f3', '#f44336', '#ff9800'];
+
+  @ViewChild('a11yPicker')
+  LiColorPickerComponent? a11yPicker;
+
+  bool get a11yIsPt => i18n.isPortuguese;
+
+  String get a11yExpanded => (a11yPicker?.isOpen ?? false) ? 'true' : 'false';
+
+
   ColorPickerPageComponent(this.i18n);
 
   final DemoI18nService i18n;

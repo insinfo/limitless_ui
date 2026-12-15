@@ -374,9 +374,119 @@
             </div>
           </div>
         </li-tabx>
+
+        <li-tabx [header]="isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="pt-3">
+            <demo-a11y-card patternPt="Diálogo modal" patternEn="Dialog (Modal)"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+                [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions"
+                [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                  <div class="form-check form-switch">
+                    <input id="a11y-modal-trap" class="form-check-input" type="checkbox"
+                        [checked]="a11yTrapFocus" (change)="a11yTrapFocus = !a11yTrapFocus">
+                    <label class="form-check-label" for="a11y-modal-trap">[trapFocus]</label>
+                  </div>
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label" for="a11y-modal-close-label">closeButtonAriaLabel</label>
+                  <input id="a11y-modal-close-label" class="form-control form-control-sm" type="text"
+                      [value]="a11yCloseLabel" (input)="onA11yCloseLabelInput($event)"
+                      [attr.placeholder]="isPortuguese ? 'Vazio: usa o locale' : 'Empty: uses the locale'">
+                </div>
+                <div class="col-md-3">
+                  <button class="btn btn-primary btn-sm" type="button" (click)="a11yModal?.open()">
+                    {{ isPortuguese ? 'Abrir modal com campos' : 'Open modal with fields' }}
+                  </button>
+                </div>
+              </div>
+              <div a11y-state>
+                <div>trapFocus: <code>{{ a11yTrapFocus }}</code></div>
+                <div>{{ isPortuguese ? 'Nome do botão de fechar' : 'Close button name' }}: <code>{{ a11yResolvedCloseLabel }}</code></div>
+                <div>{{ isPortuguese ? 'Foco no modal' : 'Focus in the modal' }}: <code>{{ a11yFocused }}</code></div>
+              </div>
+            </demo-a11y-card>
+            <demo-a11y-card class="d-block mt-3"
+                patternPt="Diálogo modal (Dialog)"
+                patternEn="Dialog (Modal)"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+                [notePt]="a11yNestedNotePt"
+                [noteEn]="a11yNestedNoteEn"
+                [aria]="a11yNestedAria"
+                [keyboard]="a11yNestedKeyboard"
+                [options]="a11yNestedOptions"
+                [locale]="a11yNestedLocale"
+                (localeChange)="a11yNestedLocale = $event">
+              <button type="button" class="btn btn-primary" (click)="a11yNestedModal.open()">
+                {{ a11yNestedLocale == 'en' ? 'Open modal' : 'Abrir modal' }}
+              </button>
+              <li-modal #a11yNestedModal [locale]="a11yNestedLocale"
+                  [title-text]="a11yNestedLocale == 'en' ? 'Record' : 'Ficha'">
+                <div class="p-3">
+                  <button type="button" class="btn btn-light" (click)="a11yPanel.open()">
+                    {{ a11yNestedLocale == 'en' ? 'Open filters' : 'Abrir filtros' }}
+                  </button>
+                  <li-offcanvas #a11yPanel [locale]="a11yNestedLocale"
+                      [title-text]="a11yNestedLocale == 'en' ? 'Filters' : 'Filtros'">
+                    <p class="mb-0">
+                      {{ a11yNestedLocale == 'en' ? 'Press Esc: only this panel closes.' : 'Tecle Esc: só este painel fecha.' }}
+                    </p>
+                  </li-offcanvas>
+                </div>
+              </li-modal>
+              <p a11y-state class="mb-0 mt-2">
+                modal open: <code>{{ a11yNestedModal.isOpen }}</code> ·
+                offcanvas open: <code>{{ a11yPanel.isOpen }}</code>
+              </p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>
+
+  <li-modal #a11yModal
+            [title-text]="isPortuguese ? 'Cadastro de interessado' : 'Interested party'"
+            size="large"
+            [trapFocus]="a11yTrapFocus"
+            [locale]="a11yLocale"
+            [closeButtonAriaLabel]="a11yCloseLabel"
+            (focusin)="onA11yFocusIn($event)"
+            (close)="a11yFocused = '-'">
+    <p class="text-muted">
+      {{ isPortuguese ? 'Use Tab e Shift+Tab: com trapFocus o foco dá a volta entre o botão × e Salvar; sem ele, escapa para a página atrás.' : 'Use Tab and Shift+Tab: with trapFocus the focus wraps between the × button and Save; without it, it escapes to the page behind.' }}
+    </p>
+    <form class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label" for="a11y-modal-name">{{ isPortuguese ? 'Nome' : 'Name' }}</label>
+        <input id="a11y-modal-name" class="form-control" type="text">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="a11y-modal-document">CPF</label>
+        <input id="a11y-modal-document" class="form-control" type="text">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="a11y-modal-role">{{ isPortuguese ? 'Papel' : 'Role' }}</label>
+        <select id="a11y-modal-role" class="form-select">
+          <option>{{ isPortuguese ? 'Requerente' : 'Applicant' }}</option>
+          <option>{{ isPortuguese ? 'Procurador' : 'Attorney' }}</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="a11y-modal-email">E-mail</label>
+        <input id="a11y-modal-email" class="form-control" type="email">
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="a11y-modal-notes">{{ isPortuguese ? 'Observações' : 'Notes' }}</label>
+        <textarea id="a11y-modal-notes" class="form-control" rows="3"></textarea>
+      </div>
+    </form>
+    <div class="demo-modal-actions mt-4">
+      <button id="a11y-modal-cancel" class="btn btn-light" type="button" (click)="a11yModal?.close()">{{ cancelLabel }}</button>
+      <button id="a11y-modal-save" class="btn btn-primary" type="button" (click)="a11yModal?.close()">{{ fullScreenSaveLabel }}</button>
+    </div>
+  </li-modal>
 
   <li-modal #sizeShowcaseModal
             [title-text]="activeSizeShowcaseTitle"

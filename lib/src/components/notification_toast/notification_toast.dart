@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:ngdart/angular.dart';
 import 'package:ngrouter/ngrouter.dart';
+
+import '../../core/li_locale.dart';
 import 'notification_toast_service.dart';
 
 /// Top navigation component.
@@ -38,8 +40,28 @@ class LiNotificationOutletComponent implements OnDestroy {
 
   LiNotificationToastService? get service => _service;
 
+  /// Accessible label of the close buttons. Empty (the default) uses the
+  /// text of [locale] ("Close" / "Fechar").
   @Input()
-  String closeButtonAriaLabel = 'Close';
+  String closeButtonAriaLabel = '';
+
+  /// Language of the texts written for screen readers. Blank (the default)
+  /// follows `LiLocale.defaultLocale`, because the toasts come from a
+  /// service; `en*` selects English, anything else Brazilian Portuguese.
+  @Input()
+  String locale = '';
+
+  /// The label of the close buttons, see [closeButtonAriaLabel].
+  String get resolvedCloseButtonAriaLabel {
+    final custom = closeButtonAriaLabel.trim();
+    return custom.isNotEmpty ? custom : LiA11yTexts.of(locale).close;
+  }
+
+  /// Stops the countdown of [toast] (pointer over it or focus inside).
+  void pauseToast(LiNotificationToast toast) => service?.pause(toast);
+
+  /// Restarts the countdown of [toast].
+  void resumeToast(LiNotificationToast toast) => service?.resume(toast);
 
   LiNotificationOutletComponent(this._router, this._changeDetectorRef);
 

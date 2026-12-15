@@ -156,6 +156,43 @@
             <li-highlight [code]="verticalApiSnippet" language="html"></li-highlight>
           </div>
         </li-tabx>
+
+        <li-tabx [header]="a11yTabHeader">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Abas (Tabs)"
+                patternEn="Tabs"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+                notePt="Exemplo com links (elemento a) e ativação manual: as setas só movem o foco; Enter ou Espaço abrem a aba."
+                noteEn="Example with links (a element) and manual activation: the arrows only move the focus; Enter or Space opens the tab."
+                [aria]="a11yAria"
+                [keyboard]="a11yKeyboard"
+                [options]="a11yOptions"
+                [showLocaleSwitch]="false">
+              <ul liNav #a11yNav="liNav" class="nav nav-tabs mb-3"
+                  [activeId]="a11yActiveId" (activeIdChange)="a11yActiveId = $event">
+                <li [liNavItem]="'a'">
+                  <a liNavLink>{{ i18n.isPortuguese ? 'Dados' : 'Data' }}</a>
+                  <template liNavContent>{{ i18n.isPortuguese ? 'Painel de dados.' : 'Data panel.' }}</template>
+                </li>
+                <li [liNavItem]="'b'">
+                  <a liNavLink>{{ i18n.isPortuguese ? 'Anexos' : 'Attachments' }}</a>
+                  <template liNavContent>{{ i18n.isPortuguese ? 'Painel de anexos.' : 'Attachments panel.' }}</template>
+                </li>
+                <li [liNavItem]="'c'" [disabled]="true">
+                  <a liNavLink>{{ i18n.isPortuguese ? 'Bloqueada' : 'Locked' }}</a>
+                  <template liNavContent>-</template>
+                </li>
+                <li [liNavItem]="'d'">
+                  <a liNavLink>{{ i18n.isPortuguese ? 'Histórico' : 'History' }}</a>
+                  <template liNavContent>{{ i18n.isPortuguese ? 'Painel de histórico.' : 'History panel.' }}</template>
+                </li>
+              </ul>
+              <div class="border rounded p-3" [liNavOutlet]="a11yNav"></div>
+              <p a11y-state>activeId: <code>{{ a11yActiveId }}</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

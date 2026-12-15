@@ -8,7 +8,11 @@
         [attr.data-label]="'li_dp_trigger'"
         [attr.data-value]="displayValue"
         role="button"
+        [attr.id]="resolvedInputId"
+        [attr.aria-label]="resolvedAriaLabel"
+        [attr.aria-haspopup]="'dialog'"
         [attr.aria-expanded]="isOpen.toString()"
+        [attr.aria-controls]="panelId"
         [attr.aria-describedby]="resolvedDescribedBy"
         [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
         [attr.data-invalid]="effectiveInvalid ? 'true' : null"
@@ -27,15 +31,22 @@
             readonly [disabled]="isDisabled" [required]="required"
             [attr.name]="resolvedName"
             [attr.data-label]="'li_dp_input'"
+            [attr.id]="resolvedInputId"
+            [attr.role]="'combobox'"
+            [attr.aria-label]="resolvedAriaLabel"
+            [attr.aria-haspopup]="'dialog'"
+            [attr.aria-expanded]="isOpen.toString()"
+            [attr.aria-controls]="panelId"
             [attr.aria-describedby]="resolvedDescribedBy"
             [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
-            [attr.data-invalid]="effectiveInvalid ? 'true' : null">
+            [attr.data-invalid]="effectiveInvalid ? 'true' : null"
+            (keydown)="handleTriggerKeydown($event)">
         <div *ngIf="showsClearButton || showsTriggerIcon" class="date-picker-overlay-actions">
             <button *ngIf="showsClearButton" type="button" class="btn date-picker-overlay-button" [disabled]="isDisabled"
                 [attr.aria-label]="clearAriaLabel" [attr.data-label]="'li_dp_clear_trigger'" (click)="clearFromTrigger($event)">
-                <i class="ph ph-x"></i>
+                <i class="ph ph-x" [attr.aria-hidden]="'true'"></i>
             </button>
-            <button *ngIf="showsTriggerIcon" type="button" class="btn date-picker-overlay-button" tabindex="-1" [disabled]="isDisabled">
+            <button *ngIf="showsTriggerIcon" type="button" class="btn date-picker-overlay-button" tabindex="-1" [disabled]="isDisabled" [attr.aria-hidden]="'true'">
                 <i [class]="resolvedTriggerIconClass"></i>
             </button>
         </div>
@@ -47,46 +58,64 @@
             readonly [disabled]="isDisabled" [required]="required"
             [attr.name]="resolvedName"
             [attr.data-label]="'li_dp_input'"
+            [attr.id]="resolvedInputId"
+            [attr.role]="'combobox'"
+            [attr.aria-label]="resolvedAriaLabel"
+            [attr.aria-haspopup]="'dialog'"
+            [attr.aria-expanded]="isOpen.toString()"
+            [attr.aria-controls]="panelId"
             [attr.aria-describedby]="resolvedDescribedBy"
             [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
-            [attr.data-invalid]="effectiveInvalid ? 'true' : null">
+            [attr.data-invalid]="effectiveInvalid ? 'true' : null"
+            (keydown)="handleTriggerKeydown($event)">
         <button *ngIf="showsClearButton" type="button" class="btn date-picker-trigger-button" [disabled]="isDisabled"
             [attr.aria-label]="clearAriaLabel" [attr.data-label]="'li_dp_clear_trigger'" (click)="clearFromTrigger($event)">
-            <i class="ph ph-x"></i>
+            <i class="ph ph-x" [attr.aria-hidden]="'true'"></i>
         </button>
-        <button *ngIf="showsTriggerIcon" type="button" class="btn date-picker-trigger-button" tabindex="-1" [disabled]="isDisabled">
+        <button *ngIf="showsTriggerIcon" type="button" class="btn date-picker-trigger-button" tabindex="-1" [disabled]="isDisabled" [attr.aria-hidden]="'true'">
             <i [class]="resolvedTriggerIconClass"></i>
         </button>
     </div>
-    <div *ngIf="showErrorFeedback" [class]="resolvedFeedbackClass">{{ effectiveErrorText }}</div>
-    <div *ngIf="hasHelperText" class="form-text mt-1">{{ helperText }}</div>
+    <div *ngIf="showErrorFeedback" [attr.id]="errorFeedbackId" [class]="resolvedFeedbackClass">{{ effectiveErrorText }}</div>
+    <div *ngIf="hasHelperText" [attr.id]="helperTextId" class="form-text mt-1">{{ helperText }}</div>
 
     <div #panelElement class="daterangepicker date-picker-open single ltr show-calendar opensright"
         (click)="onPanelClick($event)"
+        (keydown)="handlePanelKeydown($event)"
+        [attr.id]="panelId"
+        [attr.aria-label]="dialogAriaLabel"
         [attr.data-label]="'li_dp_panel'"
         [class.date-picker-open--mobile-modal]="usesMobileModal"
         [class.date-picker-open--mobile-sheet]="usesMobileSheet"
         [class.is-open]="isOpen"
-        [attr.role]="usesMobilePresentation ? 'dialog' : null"
-        [attr.aria-modal]="usesMobilePresentation ? 'true' : null">
+        [attr.role]="'dialog'"
+        [attr.aria-modal]="isOpen ? 'true' : null"
+        [attr.aria-hidden]="isOpen ? null : 'true'">
         <div class="drp-calendar left single-calendar">
             <div class="date-picker-panel-header">
-                <button type="button" class="calendar-nav prev available" [attr.data-label]="'li_dp_prev'" (click)="navigateBackward()">
-                    <span></span>
+                <button type="button" class="calendar-nav prev available" [attr.data-label]="'li_dp_prev'"
+                    [attr.aria-label]="previousAriaLabel" (click)="navigateBackward()">
+                    <span [attr.aria-hidden]="'true'"></span>
                 </button>
-                <button type="button" class="date-picker-view-switch" [attr.data-label]="'li_dp_view_switch'" (click)="toggleViewMode()">
+                <button type="button" class="date-picker-view-switch" [attr.data-label]="'li_dp_view_switch'"
+                    [attr.aria-label]="viewSwitchAriaLabel" (click)="toggleViewMode()">
                     {{ currentHeaderLabel }}
                 </button>
-                <button type="button" class="calendar-nav next available" [attr.data-label]="'li_dp_next'" (click)="navigateForward()">
-                    <span></span>
+                <button type="button" class="calendar-nav next available" [attr.data-label]="'li_dp_next'"
+                    [attr.aria-label]="nextAriaLabel" (click)="navigateForward()">
+                    <span [attr.aria-hidden]="'true'"></span>
                 </button>
             </div>
+            <span class="visually-hidden" [attr.id]="headingId" [attr.aria-live]="'polite'"
+                [attr.data-label]="'li_dp_heading'">{{ headingLiveText }}</span>
 
             <div class="calendar-table" *ngIf="isDayView">
-                <table class="table-condensed date-picker-calendar-table">
+                <table class="table-condensed date-picker-calendar-table" [attr.role]="'grid'"
+                    [attr.aria-labelledby]="headingId" (keydown)="handleGridKeydown($event)">
                     <thead>
                         <tr>
-                            <th *ngFor="let weekday of weekdayLabels; trackBy: trackByYear">{{ weekday }}</th>
+                            <th *ngFor="let weekday of weekdayLabels; let i = index; trackBy: trackByYear"
+                                scope="col" [attr.abbr]="weekdayFullLabels[i]">{{ weekday }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -96,6 +125,11 @@
                                 [class.today]="isToday(cell.date)" [class.active]="isSelectedDate(cell.date)"
                                 [attr.data-label]="'li_dp_day'"
                                 [attr.data-value]="dateDataValue(cell.date)"
+                                [attr.tabindex]="dayTabIndex(cell.date)"
+                                [attr.aria-label]="dayAriaLabel(cell.date)"
+                                [attr.aria-selected]="isSelectedDate(cell.date) ? 'true' : 'false'"
+                                [attr.aria-current]="isToday(cell.date) ? 'date' : null"
+                                [attr.aria-disabled]="isDisabledDate(cell.date) ? 'true' : null"
                                 (click)="selectDay(cell.date)">
                                 {{ cell.date.day }}
                             </td>
@@ -108,6 +142,9 @@
                 <button type="button" *ngFor="let option of monthOptions; trackBy: trackByMonthOption"
                     class="date-picker-selection-item" [class.active]="option.month == visibleMonth.month"
                     [class.disabled]="isMonthDisabled(visibleMonth.year, option.month)"
+                    [attr.aria-label]="monthAriaLabel(option.month)"
+                    [attr.aria-current]="option.month == visibleMonth.month ? 'true' : null"
+                    [attr.aria-disabled]="isMonthDisabled(visibleMonth.year, option.month) ? 'true' : null"
                     [attr.data-label]="'li_dp_month'"
                     [attr.data-value]="option.month.toString()"
                     (click)="selectMonth(option.month)">
@@ -119,6 +156,8 @@
                 <button type="button" *ngFor="let year of visibleYearRange; trackBy: trackByYear"
                     class="date-picker-selection-item" [class.active]="year == visibleMonth.year"
                     [class.disabled]="isYearDisabled(year)" [attr.data-label]="'li_dp_year'"
+                    [attr.aria-current]="year == visibleMonth.year ? 'true' : null"
+                    [attr.aria-disabled]="isYearDisabled(year) ? 'true' : null"
                     [attr.data-value]="year.toString()" (click)="selectYear(year)">
                     {{ year }}
                 </button>

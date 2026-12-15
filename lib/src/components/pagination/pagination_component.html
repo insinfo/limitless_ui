@@ -23,7 +23,7 @@
 </template>
 
 <nav class="li-pagination"
-    [attr.aria-label]="ariaLabel"
+    [attr.aria-label]="resolvedAriaLabel"
     [attr.data-label]="'li_pagination'"
     [attr.data-value]="page.toString()"
     [attr.data-page-count]="pageCount.toString()">
@@ -35,7 +35,7 @@
         [attr.data-disabled]="previousDisabled ? 'true' : 'false'">
       <a class="{{ pageLinkClasses }}"
          href=""
-         [attr.aria-label]="firstAriaLabel"
+         [attr.aria-label]="resolvedFirstAriaLabel"
          [attr.tabindex]="previousDisabled ? '-1' : null"
          [attr.aria-disabled]="previousDisabled ? 'true' : null"
          [attr.data-label]="'li_pagination_first'"
@@ -55,7 +55,7 @@
         [attr.data-disabled]="previousDisabled ? 'true' : 'false'">
       <a class="{{ pageLinkClasses }}"
          href=""
-         [attr.aria-label]="previousAriaLabel"
+         [attr.aria-label]="resolvedPreviousAriaLabel"
          [attr.tabindex]="previousDisabled ? '-1' : null"
          [attr.aria-disabled]="previousDisabled ? 'true' : null"
          [attr.data-label]="'li_pagination_previous'"
@@ -91,6 +91,8 @@
            [attr.tabindex]="item.disabled ? '-1' : null"
            [attr.aria-disabled]="item.disabled ? 'true' : null"
            [attr.aria-current]="item.active ? 'page' : null"
+           [attr.aria-label]="pageAriaLabel(item)"
+           [attr.aria-hidden]="item.ellipsis ? 'true' : null"
            [attr.data-label]="item.ellipsis ? 'li_pagination_ellipsis' : 'li_pagination_page'"
            [attr.data-value]="item.value.toString()"
            [attr.data-active]="item.active ? 'true' : 'false'"
@@ -121,7 +123,7 @@
         [attr.data-disabled]="nextDisabled ? 'true' : 'false'">
       <a class="{{ pageLinkClasses }}"
          href=""
-         [attr.aria-label]="nextAriaLabel"
+         [attr.aria-label]="resolvedNextAriaLabel"
          [attr.tabindex]="nextDisabled ? '-1' : null"
          [attr.aria-disabled]="nextDisabled ? 'true' : null"
          [attr.data-label]="'li_pagination_next'"
@@ -141,7 +143,7 @@
         [attr.data-disabled]="nextDisabled ? 'true' : 'false'">
       <a class="{{ pageLinkClasses }}"
          href=""
-         [attr.aria-label]="lastAriaLabel"
+         [attr.aria-label]="resolvedLastAriaLabel"
          [attr.tabindex]="nextDisabled ? '-1' : null"
          [attr.aria-disabled]="nextDisabled ? 'true' : null"
          [attr.data-label]="'li_pagination_last'"

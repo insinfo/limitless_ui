@@ -421,6 +421,48 @@
             <li-highlight [code]="collapseApiSnippet" language="html"></li-highlight>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Acordeão (Accordion) e Disclosure"
+                patternEn="Accordion and Disclosure"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/accordion/"
+                [aria]="a11yAria"
+                [keyboard]="a11yKeyboard"
+                [options]="a11yOptions"
+                [showLocaleSwitch]="false">
+              <li-accordion class="mb-3">
+                <li-accordion-item [header]="i18n.isPortuguese ? 'Seção com botão nativo' : 'Section with a native button'"
+                    (expandedChange)="a11yItemExpanded = $event">
+                  <p class="mb-0">{{ i18n.isPortuguese ? 'Painel com role="region".' : 'Panel with role="region".' }}</p>
+                </li-accordion-item>
+              </li-accordion>
+
+              <div liAccordion class="mb-3" [animation]="false">
+                <div liAccordionItem="a11y-div-item" #a11yDivItem="liAccordionItem">
+                  <div liAccordionHeader class="accordion-button" [class.collapsed]="a11yDivItem.collapsed">
+                    <span liAccordionToggle class="flex-fill">{{ i18n.isPortuguese ? 'Cabeçalho em span (use Tab e Enter)' : 'Header on a span (use Tab and Enter)' }}</span>
+                  </div>
+                  <div liAccordionCollapse>
+                    <div liAccordionBody>{{ i18n.isPortuguese ? 'Conteúdo do item declarativo.' : 'Declarative item content.' }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <a href="#a11y-collapse-panel" liCollapseToggle [liCollapseToggleAnimation]="false">
+                {{ i18n.isPortuguese ? 'Mostrar detalhes (link com liCollapseToggle)' : 'Show details (link with liCollapseToggle)' }}
+              </a>
+              <div id="a11y-collapse-panel">
+                <div class="border rounded p-2 mt-2">{{ i18n.isPortuguese ? 'Detalhes revelados.' : 'Revealed details.' }}</div>
+              </div>
+
+              <p a11y-state>
+                li-accordion-item aria-expanded: <code>{{ a11yItemExpanded }}</code> ·
+                liAccordionToggle aria-expanded: <code>{{ !a11yDivItem.collapsed }}</code>
+              </p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

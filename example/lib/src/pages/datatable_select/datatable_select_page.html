@@ -303,6 +303,27 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Combobox com diálogo" patternEn="Combobox with a dialog popup"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/grid-combo/"
+                [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOpts"
+                [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+              <li-datatable-select #a11ySelect [settings]="basicSettings" [dataTableFilter]="a11yFilter"
+                  [data]="basicData" [searchInFields]="basicSearchFields" [labelKey]="'name'" [valueKey]="'id'"
+                  [locale]="a11yLocale"
+                  [helperText]="i18n.isPortuguese ? 'Pessoa responsável' : 'Person in charge'"
+                  [errorText]="i18n.isPortuguese ? 'Escolha uma pessoa' : 'Choose a person'"
+                  [invalid]="a11yInvalid" (dataRequest)="onBasicDataRequest($event)">
+              </li-datatable-select>
+              <button type="button" class="btn btn-light btn-sm mt-2" (click)="a11yInvalid = !a11yInvalid">
+                {{ i18n.isPortuguese ? 'Alternar erro' : 'Toggle error' }}
+              </button>
+              <p a11y-state class="mb-0">aria-describedby: <code>{{ a11yDescribedBy }}</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

@@ -1,19 +1,19 @@
-<div [attr.role]="role" [class]="resolvedAlertClasses" [hidden]="!visible">
+<div [attr.role]="resolvedRole" [class]="resolvedAlertClasses" [hidden]="!visible">
   <span *ngIf="showBlockIcon" [class]="resolvedBlockIconClasses">
-    <i [class]="normalizedIconClass"></i>
+    <i [class]="normalizedIconClass" [attr.aria-hidden]="'true'"></i>
   </span>
 
-  <i *ngIf="showInlineStartIcon" [class]="resolvedInlineStartIconClasses"></i>
+  <i *ngIf="showInlineStartIcon" [class]="resolvedInlineStartIconClasses" [attr.aria-hidden]="'true'"></i>
 
   <ng-content></ng-content>
 
-  <i *ngIf="showInlineEndIcon" [class]="resolvedInlineEndIconClasses"></i>
+  <i *ngIf="showInlineEndIcon" [class]="resolvedInlineEndIconClasses" [attr.aria-hidden]="'true'"></i>
 
   <button
     *ngIf="dismissible"
     (click)="dismiss()"
     type="button"
     [class]="resolvedCloseButtonClasses"
-    [attr.aria-label]="closeButtonAriaLabel">
+    [attr.aria-label]="resolvedCloseButtonAriaLabel">
   </button>
 </div>

@@ -6,6 +6,7 @@ import 'package:popper/popper.dart';
 
 import 'popover_config.dart';
 import '../../core/outside_click.dart';
+import '../../core/aria.dart';
 import '../../core/overlay_layers.dart';
 import '../../core/overlay_positioning.dart';
 
@@ -101,6 +102,15 @@ class LiPopoverComponent implements OnDestroy {
     _enabled = !_config.disablePopover;
     _defaultTemplateContext = _config.popoverContext;
     _popperOptions = _config.popperOptions;
+    Future<void>.microtask(_syncCollapsedTrigger);
+  }
+
+  /// A click popover's trigger says it is collapsed before the first open.
+  void _syncCollapsedTrigger() {
+    if (_visible || !_isDialogMode || !_enabled) {
+      return;
+    }
+    liFocusTargetOf(_referenceElement).setAttribute('aria-expanded', 'false');
   }
 
   static int _nextId = 0;
@@ -126,6 +136,12 @@ class LiPopoverComponent implements OnDestroy {
   html.DivElement? _popoverBodyElement;
   StreamSubscription<html.MouseEvent>? _documentClickSubscription;
   StreamSubscription<html.KeyboardEvent>? _documentKeySubscription;
+
+  /// Removes the capture-phase Escape listener while the popover is open.
+  void Function()? _removeEscapeListener;
+
+  /// Element that got the ARIA link to the popover when it opened.
+  html.Element? _ariaTriggerElement;
   StreamSubscription<html.MouseEvent>? _popoverMouseEnterSubscription;
   StreamSubscription<html.MouseEvent>? _popoverMouseLeaveSubscription;
   Timer? _showTimer;
@@ -209,6 +225,7 @@ class LiPopoverComponent implements OnDestroy {
   @Input()
   set trigger(String value) {
     _trigger = value;
+    Future<void>.microtask(_syncCollapsedTrigger);
   }
 
   String get trigger => _trigger;
@@ -216,6 +233,7 @@ class LiPopoverComponent implements OnDestroy {
   @Input()
   set triggers(String value) {
     _trigger = value;
+    Future<void>.microtask(_syncCollapsedTrigger);
   }
 
   @Input('html')
@@ -371,7 +389,11 @@ class LiPopoverComponent implements OnDestroy {
     }
   }
 
-  bool get _closeOnEscape => _autoCloseMode != 'false';
+  /// A popover opened by click holds content to interact with: it is a
+  /// `dialog` named by its header, and its trigger exposes `aria-expanded`
+  /// and `aria-controls`. Hover and focus popovers stay `tooltip`s that
+  /// describe their trigger.
+  bool get _isDialogMode => _supportsClick && !_supportsHover && !_supportsFocus;
 
   bool get _closeOnInsideClick =>
       _autoCloseMode == 'true' || _autoCloseMode == 'inside';
@@ -619,7 +641,15 @@ class LiPopoverComponent implements OnDestroy {
     _stableAnchorRect = null;
     _ensurePopover();
     _visible = true;
-    _referenceElement.setAttribute('aria-describedby', _popoverId);
+    final trigger = liFocusTargetOf(_referenceElement);
+    _ariaTriggerElement = trigger;
+    if (_isDialogMode) {
+      trigger
+        ..setAttribute('aria-expanded', 'true')
+        ..setAttribute('aria-controls', _popoverId);
+    } else {
+      liAddDescribedBy(trigger, _popoverId);
+    }
     _overlay?.startAutoUpdate();
     _overlay?.update();
 
@@ -652,7 +682,22 @@ class LiPopoverComponent implements OnDestroy {
 
     _visible = false;
     _stableAnchorRect = null;
-    _referenceElement.attributes.remove('aria-describedby');
+    final trigger = _ariaTriggerElement ?? liFocusTargetOf(_referenceElement);
+    _ariaTriggerElement = null;
+    liRemoveDescribedBy(trigger, _popoverId);
+    if (trigger.getAttribute('aria-controls') == _popoverId) {
+      trigger
+        ..setAttribute('aria-expanded', 'false')
+        ..attributes.remove('aria-controls');
+    }
+    // The focus was inside the popover: give it back to the trigger instead
+    // of losing it on the body when the popover is removed.
+    final active = html.document.activeElement;
+    if (active != null &&
+        (_popoverElement?.contains(active) ?? false) &&
+        trigger is html.HtmlElement) {
+      trigger.focus();
+    }
     _cancelShownTimer();
 
     final popoverElement = _popoverElement;
@@ -685,7 +730,7 @@ class LiPopoverComponent implements OnDestroy {
     final popoverElement = html.DivElement()
       ..id = _popoverId
       ..classes.addAll(const <String>['popover', 'bs-popover-auto'])
-      ..setAttribute('role', 'tooltip')
+      ..setAttribute('role', _isDialogMode ? 'dialog' : 'tooltip')
       ..setAttribute('data-label', 'li_popover_panel')
       ..setAttribute('data-open', 'true')
       ..style.pointerEvents = 'auto';
@@ -709,6 +754,7 @@ class LiPopoverComponent implements OnDestroy {
     }
 
     final popoverHeaderElement = html.HeadingElement.h3()
+      ..id = '$_popoverId-title'
       ..classes.add('popover-header')
       ..setAttribute('data-label', 'li_popover_header');
     final popoverBodyElement = html.DivElement()
@@ -943,6 +989,13 @@ class LiPopoverComponent implements OnDestroy {
       }
     }
 
+    if (_isDialogMode && hasTitle) {
+      popoverElement.setAttribute('aria-labelledby', '$_popoverId-title');
+    } else {
+      popoverElement.attributes.remove('aria-labelledby');
+    }
+    popoverElement.setAttribute('role', _isDialogMode ? 'dialog' : 'tooltip');
+
     if (hasTitle) {
       if (popoverHeaderElement.parent == null) {
         popoverElement.insertBefore(popoverHeaderElement, popoverBodyElement);
@@ -1081,13 +1134,15 @@ class LiPopoverComponent implements OnDestroy {
   }
 
   void _bindDocumentListeners() {
-    if (_closeOnEscape) {
-      _documentKeySubscription ??= html.document.onKeyDown.listen((event) {
-        if (event.key == 'Escape' || event.keyCode == 27) {
-          close(false);
-        }
-      });
-    }
+    // Escape always dismisses a visible popover, whatever autoClose says
+    // (WCAG 1.4.13), and stops there so an enclosing modal stays open.
+    _removeEscapeListener ??= liListenKeydownFirst((event) {
+      if (!_visible || (event.key != 'Escape' && event.keyCode != 27)) {
+        return false;
+      }
+      close(false);
+      return true;
+    });
 
     if (_closeOnInsideClick || _closeOnOutsideClick) {
       _documentClickSubscription ??= listenOutsideClick((event) {
@@ -1204,6 +1259,8 @@ class LiPopoverComponent implements OnDestroy {
   }
 
   void _unbindDocumentListeners() {
+    _removeEscapeListener?.call();
+    _removeEscapeListener = null;
     _documentClickSubscription?.cancel();
     _documentKeySubscription?.cancel();
     _documentClickSubscription = null;

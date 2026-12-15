@@ -428,6 +428,80 @@
             <li-highlight [code]="automationHooksSnippet" language="dart"></li-highlight>
           </div>
         </li-tabx>
+
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Disclosure (botão que mostra e esconde uma lista de ações)"
+                patternEn="Disclosure (button that shows and hides a list of actions)"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/"
+                [notePt]="a11yNotePt"
+                [noteEn]="a11yNoteEn"
+                [aria]="a11yAria"
+                [keyboard]="a11yKeyboard"
+                [options]="a11yOptions"
+                [locale]="a11yLocale"
+                (localeChange)="a11yLocale = $event">
+              <div class="d-flex flex-wrap align-items-start gap-3">
+                <div liDropdown #a11yDrop="liDropdown" container="body">
+                  <button type="button" class="btn btn-light btn-icon" liDropdownToggle
+                      [liDropdownShowCaret]="false"
+                      [attr.aria-label]="a11yLocale == 'en' ? 'Document actions' : 'Ações do documento'"
+                      (focus)="a11yLastFocus = 'liDropdownToggle'">
+                    <i class="ph ph-dots-three-vertical" [attr.aria-hidden]="'true'"></i>
+                  </button>
+                  <div liDropdownMenu>
+                    <button type="button" liDropdownItem (click)="onA11yAction('open')">
+                      {{ a11yLocale == 'en' ? 'Open' : 'Abrir' }}
+                    </button>
+                    <a href="#" liDropdownItem [disabled]="true" (click)="$event.preventDefault()">
+                      {{ a11yLocale == 'en' ? 'Sign (disabled)' : 'Assinar (desabilitado)' }}
+                    </a>
+                    <button type="button" liDropdownItem (click)="onA11yAction('archive')">
+                      {{ a11yLocale == 'en' ? 'Archive' : 'Arquivar' }}
+                    </button>
+                  </div>
+                </div>
+
+                <li-dropdown-menu
+                    #a11yMenu
+                    [locale]="a11yLocale"
+                    [options]="a11yMenuOptions"
+                    [value]="a11yMenuValue"
+                    triggerIconClass="ph-funnel"
+                    (valueChange)="a11yMenuValue = $event">
+                </li-dropdown-menu>
+
+                <div class="dropdown" liDropdownMenuPosition="bottom-start">
+                  <button type="button" class="btn btn-light li-dropdown-trigger">
+                    {{ a11yLocale == 'en' ? 'Columns' : 'Colunas' }}
+                  </button>
+                  <div class="dropdown-menu">
+                    <label class="dropdown-item">
+                      <input type="checkbox" class="form-check-input m-0 me-3" checked>
+                      {{ a11yLocale == 'en' ? 'Name' : 'Nome' }}
+                    </label>
+                    <label class="dropdown-item">
+                      <input type="checkbox" class="form-check-input m-0 me-3">
+                      {{ a11yLocale == 'en' ? 'Date' : 'Data' }}
+                    </label>
+                  </div>
+                </div>
+
+                <button type="button" class="btn btn-outline-secondary">
+                  {{ a11yLocale == 'en' ? 'Next control' : 'Próximo controle' }}
+                </button>
+              </div>
+              <p a11y-state class="mb-0">
+                liDropdown aria-expanded: <code>{{ a11yDrop.isOpen() }}</code> ·
+                aria-controls: <code>{{ a11yDrop.menuId }}</code> ·
+                {{ a11yLocale == 'en' ? 'last action' : 'última ação' }}: <code>{{ a11yLastAction }}</code> ·
+                {{ a11yLocale == 'en' ? 'focus back on the toggle' : 'foco de volta no gatilho' }}: <code>{{ a11yLastFocus }}</code> ·
+                li-dropdown-menu aria-label: <code>{{ a11yMenu.resolvedTriggerAriaLabel }}</code>
+              </p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

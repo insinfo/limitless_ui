@@ -13,6 +13,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     LiTabsComponent,
     LiTabxDirective,
     liPaginationDirectives,
+    DemoA11yCardComponent,
   ],
 )
 class PaginationPageComponent {
@@ -49,6 +50,31 @@ class PaginationPageComponent {
 </li-pagination>''';
 
   final DemoI18nService i18n;
+
+  /// Idioma dos textos de leitor de tela do exemplo de acessibilidade.
+  String a11yLocale = 'pt_BR';
+
+  /// Página atual do exemplo de acessibilidade.
+  int a11yPage = 3;
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('nav[aria-label]', 'landmark "Paginação" / "Pagination".', 'landmark "Paginação" / "Pagination".'),
+    DemoA11yItem('aria-current="page"', 'na página atual.', 'on the current page.'),
+    DemoA11yItem('aria-label', 'primeira/anterior/próxima/última página e "Página N" em cada número.',
+        'first/previous/next/last page and "Page N" on each number.'),
+    DemoA11yItem('aria-disabled', 'nos links desabilitados, que também saem do Tab.', 'on disabled links, which also leave the Tab order.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[
+    DemoA11yKey('Tab', 'Percorre os links habilitados.', 'Goes through the enabled links.'),
+    DemoA11yKey('Enter', 'Abre a página do link focado.', 'Opens the page of the focused link.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'idioma dos textos de leitor de tela (pt_BR padrão; en*).', 'language of the screen reader texts (pt_BR default; en*).'),
+    DemoA11yItem('aria-label, firstAriaLabel, previousAriaLabel, nextAriaLabel, lastAriaLabel',
+        'vazios usam o texto do locale; o valor da aplicação vence.', 'blank uses the locale text; the application value wins.'),
+  ];
   Messages get t => i18n.t;
   bool get isPt => i18n.isPortuguese;
 

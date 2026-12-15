@@ -5,6 +5,8 @@ import 'dart:html' as html;
 import 'package:ngdart/angular.dart';
 import 'package:ngforms/ngforms.dart';
 
+import '../../core/aria.dart';
+import '../../core/li_locale.dart';
 import 'quill_interop.dart' as quill;
 import 'quill_text_editor_bridge.dart';
 
@@ -168,9 +170,14 @@ class LiQuillTextEditorLabels {
     this.initializationErrorPrefix = 'Unable to initialize the Quill editor:',
     this.editorNotReady = 'The Quill editor is not initialized yet.',
     this.invalidDelta = 'Invalid delta: the "ops" key is required.',
+    this.toolbar,
+    this.editor,
   });
 
-  static const LiQuillTextEditorLabels english = LiQuillTextEditorLabels();
+  static const LiQuillTextEditorLabels english = LiQuillTextEditorLabels(
+    toolbar: 'Formatting',
+    editor: 'Text editor',
+  );
 
   static const LiQuillTextEditorLabels portuguese = LiQuillTextEditorLabels(
     bold: 'Negrito',
@@ -199,6 +206,8 @@ class LiQuillTextEditorLabels {
     initializationErrorPrefix: 'Falha ao inicializar o editor Quill:',
     editorNotReady: 'O editor Quill ainda não foi inicializado.',
     invalidDelta: 'Delta inválido: a chave "ops" é obrigatória.',
+    toolbar: 'Formatação',
+    editor: 'Editor de texto',
   );
 
   final String bold;
@@ -227,6 +236,14 @@ class LiQuillTextEditorLabels {
   final String initializationErrorPrefix;
   final String editorNotReady;
   final String invalidDelta;
+
+  /// Accessible name of the formatting toolbar (`role="toolbar"`). `null`
+  /// follows the editor's `locale`.
+  final String? toolbar;
+
+  /// Accessible name of the editing area when the application passes neither
+  /// `ariaLabel` nor `ariaLabelledBy`. `null` follows the editor's `locale`.
+  final String? editor;
 }
 
 List<LiQuillToolbarOption> buildDefaultLiQuillHeaderOptions(
@@ -611,7 +628,10 @@ class LiQuillTextEditorComponent
   List<LiQuillToolbarOption>? _fontSizeOptionsInput;
   List<String> _tableMenus = defaultLiQuillTableMenus;
   List<LiQuillToolbarAction> _toolbarActions = const <LiQuillToolbarAction>[];
-  LiQuillTextEditorLabels _labels = LiQuillTextEditorLabels.english;
+  // Same visible texts as [LiQuillTextEditorLabels.english], but without the
+  // screen reader names, so they follow [locale] until the application passes
+  // its own labels.
+  LiQuillTextEditorLabels _labels = const LiQuillTextEditorLabels();
   bool toolbarStructureMounted = true;
 
   late final LiQuillTextEditorTemplateContext templateContext =
@@ -699,11 +719,108 @@ class LiQuillTextEditorComponent
 
   @Input()
   set labels(LiQuillTextEditorLabels? value) {
-    _labels = value ?? LiQuillTextEditorLabels.english;
+    _labels = value ?? const LiQuillTextEditorLabels();
     _handleToolbarConfigurationInputChanged();
   }
 
   LiQuillTextEditorLabels get labels => _labels;
+
+  /// Language of the texts written only for screen readers (the names of the
+  /// toolbar and of the editing area) when [labels] does not set them. Values
+  /// starting with `en` select English; anything else selects Brazilian
+  /// Portuguese. The visible texts and the button names still come from
+  /// [labels].
+  @Input()
+  set locale(String value) {
+    _locale = value;
+    _syncEditorAccessibility();
+  }
+
+  String get locale => _locale;
+  String _locale = 'pt_BR';
+
+  /// Accessible name of the editing area (`aria-label` on `.ql-editor`).
+  /// Prefer [ariaLabelledBy] when the page has a visible label.
+  @Input()
+  set ariaLabel(String? value) {
+    _ariaLabel = value;
+    _syncEditorAccessibility();
+  }
+
+  String? get ariaLabel => _ariaLabel;
+  String? _ariaLabel;
+
+  /// Ids of the elements that name the editing area (`aria-labelledby` on
+  /// `.ql-editor`), such as the id of a visible `<label>`.
+  @Input()
+  set ariaLabelledBy(String? value) {
+    _ariaLabelledBy = value;
+    _syncEditorAccessibility();
+  }
+
+  String? get ariaLabelledBy => _ariaLabelledBy;
+  String? _ariaLabelledBy;
+
+  /// Ids of the elements that describe the editing area (help text, an
+  /// external validation message). Joined with the id of the editor error.
+  @Input()
+  set describedBy(String? value) {
+    _describedBy = value;
+    _syncEditorAccessibility();
+  }
+
+  String? get describedBy => _describedBy;
+  String? _describedBy;
+
+  static int _nextInstanceId = 0;
+
+  /// Prefix of the ids of this editor, unique per instance.
+  final String instanceId = 'li-quill-text-editor-${_nextInstanceId++}';
+
+  /// Id of the error message, referenced by the `aria-describedby` of the
+  /// editing area while the message is shown.
+  String get errorId => '$instanceId-error';
+
+  bool get _isEnglishLocale => LiLocale.isEnglish(_locale);
+
+  /// Accessible name of the formatting toolbar.
+  String get toolbarAriaLabel =>
+      labels.toolbar ?? (_isEnglishLocale ? 'Formatting' : 'Formatação');
+
+  /// `role` of the toolbar: none while it is hidden.
+  String? get toolbarRole => toolbarVisible ? 'toolbar' : null;
+
+  /// `aria-label` of the toolbar: none while it is hidden.
+  String? get toolbarLabelAttr => toolbarVisible ? toolbarAriaLabel : null;
+
+  /// Accessible name of a toolbar button that shows only an icon: its title,
+  /// when it has no visible label.
+  String? toolbarItemAriaLabel(LiQuillToolbarItem item) =>
+      item.label.isEmpty && item.title.isNotEmpty ? item.title : null;
+
+  /// Accessible name of a custom toolbar action that shows only an icon.
+  String? toolbarActionAriaLabel(LiQuillToolbarAction action) =>
+      action.label.isEmpty && action.title.isNotEmpty ? action.title : null;
+
+  /// `aria-label` written on the editing area, or `null` when
+  /// [ariaLabelledBy] names it.
+  String? get resolvedEditorAriaLabel {
+    final label = _ariaLabel?.trim() ?? '';
+    if (label.isNotEmpty) {
+      return label;
+    }
+    if ((_ariaLabelledBy?.trim() ?? '').isNotEmpty) {
+      return null;
+    }
+    return labels.editor ??
+        (_isEnglishLocale ? 'Text editor' : 'Editor de texto');
+  }
+
+  /// `aria-describedby` written on the editing area.
+  String? get resolvedEditorDescribedBy => liJoinDescribedBy(<String?>[
+        _describedBy,
+        errorMessage != null ? errorId : null,
+      ]);
 
   @Input()
   set headerOptions(List<LiQuillToolbarOption>? value) {
@@ -844,6 +961,7 @@ class LiQuillTextEditorComponent
   @override
   void ngAfterChanges() {
     _syncEditorNameAttribute();
+    _syncEditorAccessibility();
     if (_initialized) {
       _quill?.enable(!readOnly);
       if (!updateModelOnBlur && _hasPendingUserChange) {
@@ -910,6 +1028,8 @@ class LiQuillTextEditorComponent
         _quill!.blockImageInserts();
       }
       _syncEditorNameAttribute();
+      _syncEditorAccessibility();
+      _syncToolbarAccessibility();
       _wireEditorEvents();
       _applyPendingHtmlValue();
       _applyToolbarConfigurationSignature();
@@ -961,6 +1081,70 @@ class LiQuillTextEditorComponent
 
     editorContainer?.setAttribute('name', resolved);
     editor?.setAttribute('name', resolved);
+  }
+
+  /// Names the editing area that Quill creates (`.ql-editor`, a
+  /// `contenteditable` div that Quill leaves without role or name) and links
+  /// it to its descriptions.
+  void _syncEditorAccessibility() {
+    final editor = editorContainer?.querySelector('.ql-editor');
+    if (editor == null) {
+      return;
+    }
+    editor.setAttribute('role', 'textbox');
+    editor.setAttribute('aria-multiline', 'true');
+    _setOrRemoveAttribute(editor, 'aria-label', resolvedEditorAriaLabel);
+    final labelledBy = _ariaLabelledBy?.trim() ?? '';
+    _setOrRemoveAttribute(
+        editor, 'aria-labelledby', labelledBy.isEmpty ? null : labelledBy);
+    _setOrRemoveAttribute(
+        editor, 'aria-describedby', resolvedEditorDescribedBy);
+    _setOrRemoveAttribute(editor, 'aria-readonly', readOnly ? 'true' : null);
+    final hint = placeholder.trim();
+    _setOrRemoveAttribute(
+        editor, 'aria-placeholder', hint.isEmpty ? null : hint);
+  }
+
+  /// Fills in what Quill leaves out on a toolbar it did not build: the name
+  /// of each picker (Quill's snow theme hides the `<select>` and shows a
+  /// `.ql-picker` whose label has no name) and the initial `aria-pressed` of
+  /// the format buttons, which Quill only writes after the first selection.
+  void _syncToolbarAccessibility() {
+    final toolbarElement = toolbar;
+    if (toolbarElement == null) {
+      return;
+    }
+    for (final select in toolbarElement.querySelectorAll('select')) {
+      final title = select.getAttribute('title') ?? '';
+      final picker = select.previousElementSibling;
+      if (title.isEmpty || picker == null || !picker.classes.contains('ql-picker')) {
+        continue;
+      }
+      final pickerLabel = picker.querySelector('.ql-picker-label');
+      if (pickerLabel != null && !pickerLabel.attributes.containsKey('aria-label')) {
+        pickerLabel.setAttribute('aria-label', title);
+      }
+    }
+    for (final button in toolbarElement.querySelectorAll(
+        'button.li-quill-text-editor__toolbar-native-button')) {
+      final isFormat = button.classes.any((name) => name.startsWith('ql-'));
+      if (!isFormat ||
+          button.classes.contains('ql-clean') ||
+          button.attributes.containsKey('aria-pressed')) {
+        continue;
+      }
+      button.setAttribute(
+          'aria-pressed', button.classes.contains('ql-active') ? 'true' : 'false');
+    }
+  }
+
+  static void _setOrRemoveAttribute(
+      html.Element element, String name, String? value) {
+    if (value == null) {
+      element.attributes.remove(name);
+    } else {
+      element.setAttribute(name, value);
+    }
   }
 
   void _registerSizeWhitelist() {
@@ -1366,6 +1550,7 @@ class LiQuillTextEditorComponent
 
   void _setError(String message) {
     errorMessage = message;
+    _syncEditorAccessibility();
     _errorController.add(message);
     _changeDetectorRef.markForCheck();
   }

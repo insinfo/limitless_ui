@@ -1,5 +1,6 @@
 import 'package:ngdart/angular.dart';
 
+import '../../core/li_locale.dart';
 import 'progress_component.dart';
 
 /// Limitless/Bootstrap progress bar.
@@ -40,6 +41,54 @@ class LiProgressBarComponent {
   /// Renders the resolved percentage as text when no explicit label is set.
   @Input()
   bool showValueLabel = false;
+
+  /// Language of the default accessible name: English when it starts with
+  /// `en`, Brazilian Portuguese otherwise.
+  @Input()
+  String locale = 'pt_BR';
+
+  /// Accessible name of the bar — what is progressing ("File upload").
+  /// Blank uses `Progresso` / `Progress` from [locale], because a
+  /// `progressbar` without a name is announced only as a number.
+  @Input()
+  String ariaLabel = '';
+
+  /// Id of an element that names the bar; when set it replaces [ariaLabel].
+  @Input()
+  String? ariaLabelledBy;
+
+  /// Value as text for screen readers (`aria-valuetext`), when the number
+  /// alone does not say it all ("Step 2 of 5"). Blank uses the visible
+  /// [label], when there is one.
+  @Input()
+  String valueText = '';
+
+  @HostBinding('attr.aria-labelledby')
+  String? get hostAriaLabelledBy {
+    final own = ariaLabelledBy?.trim();
+    return own == null || own.isEmpty ? null : own;
+  }
+
+  @HostBinding('attr.aria-label')
+  String? get hostAriaLabel {
+    if (hostAriaLabelledBy != null) {
+      return null;
+    }
+    final own = ariaLabel.trim();
+    return own.isNotEmpty
+        ? own
+        : (LiLocale.isEnglish(locale) ? 'Progress' : 'Progresso');
+  }
+
+  @HostBinding('attr.aria-valuetext')
+  String? get hostAriaValueText {
+    final own = valueText.trim();
+    if (own.isNotEmpty) {
+      return own;
+    }
+    final visible = label?.trim();
+    return visible == null || visible.isEmpty ? null : visible;
+  }
 
   @HostBinding('class.progress-bar')
   bool hostProgressBarClass = true;

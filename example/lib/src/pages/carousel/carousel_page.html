@@ -339,6 +339,40 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Carrossel (Carousel)"
+                patternEn="Carousel"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/carousel/"
+                [aria]="a11yAria"
+                [keyboard]="a11yKeyboard"
+                [options]="a11yOptions"
+                [locale]="a11yLocale"
+                (localeChange)="a11yLocale = $event">
+
+              <li-carousel #a11yCarousel [autoPlay]="true" [intervalMs]="3000" [locale]="a11yLocale"
+                  [ariaLabel]="i18n.isPortuguese ? 'Destaques da semana' : 'Highlights of the week'"
+                  (activeIndexChange)="a11ySlide = $event">
+                <li-carousel-item>
+                  <div class="bg-primary text-white p-5 text-center">{{ i18n.isPortuguese ? 'Primeiro destaque' : 'First highlight' }}</div>
+                </li-carousel-item>
+                <li-carousel-item>
+                  <div class="bg-success text-white p-5 text-center">{{ i18n.isPortuguese ? 'Segundo destaque' : 'Second highlight' }}</div>
+                </li-carousel-item>
+                <li-carousel-item>
+                  <div class="bg-dark text-white p-5 text-center">{{ i18n.isPortuguese ? 'Terceiro destaque' : 'Third highlight' }}</div>
+                </li-carousel-item>
+              </li-carousel>
+              <p class="mt-2 mb-0 fs-sm">{{ i18n.isPortuguese ? 'O botão no canto inferior esquerdo pausa e retoma a rotação; dar foco ao carrossel também a para.' : 'The button in the bottom left corner pauses and resumes the rotation; focusing the carousel also stops it.' }}</p>
+              <p a11y-state>
+                {{ i18n.isPortuguese ? 'slide ativo' : 'active slide' }}: <code>{{ a11ySlide + 1 }}</code> ·
+                aria-pressed: <code>{{ a11yCarousel.rotationPressed }}</code> ·
+                aria-live: <code>{{ a11yCarousel.liveMode }}</code>
+              </p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

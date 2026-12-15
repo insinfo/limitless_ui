@@ -15,6 +15,7 @@ import 'package:ngrouter/ngrouter.dart';
   templateUrl: 'target_alert_page.html',
   styleUrls: ['target_alert_page.css'],
   directives: [
+    DemoA11yCardComponent,
     coreDirectives,
     DemoPageBreadcrumbComponent,
     LiHighlightComponent,
@@ -23,6 +24,40 @@ import 'package:ngrouter/ngrouter.dart';
   exports: [DemoRoutePaths],
 )
 class TargetAlertPageComponent implements OnDestroy {
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="alert"', 'Título e mensagem são anunciados assim que o painel aparece.', 'Title and message are announced as soon as the panel appears.'),
+    DemoA11yItem('role="group" + aria-labelledby', 'O painel é um grupo nomeado pelo título e descrito pela mensagem.', 'The panel is a group named by the title and described by the message.'),
+    DemoA11yItem('inert', 'O conteúdo coberto sai da ordem de Tab e da leitura enquanto o painel estiver lá.', 'The covered content leaves the Tab order and the reading while the panel is there.'),
+    DemoA11yItem('foco', 'Se o foco estava no conteúdo coberto, vai para o painel e volta ao fechar.', 'If focus was in the covered content, it moves to the panel and comes back on close.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey('Tab', 'Percorre os botões do painel; o conteúdo coberto fica fora.', 'Moves through the panel buttons; the covered content is skipped.'),
+    DemoA11yKey('Enter / Espaço', 'Tentar novamente / ação / detalhe.', 'Retry / action / details.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('title / message / detail', 'Textos do painel (a aplicação escreve no idioma dela).', 'Panel texts (the app writes them in its own language).'),
+  ];
+
+  final LiTargetAlert _a11yAlert = LiTargetAlert();
+
+  @ViewChild('a11yArea')
+  html.Element? a11yArea;
+
+  String a11yState = 'aberto: false';
+
+  void showA11yAlert() {
+    _a11yAlert.show(
+      target: a11yArea,
+      title: 'Não foi possível carregar',
+      message: 'Tente novamente. Enquanto este aviso estiver aqui, a lista atrás dele fica inerte.',
+      onRetry: () => a11yState = 'aberto: false (tentar novamente)',
+    );
+    a11yState = 'aberto: true';
+  }
+
+
   TargetAlertPageComponent(this.i18n);
 
   final DemoI18nService i18n;
@@ -181,5 +216,8 @@ class MinhaTelaComponent implements OnDestroy {
 
   /// A tela morre, o painel vai junto.
   @override
-  void ngOnDestroy() => _erroDaLista.hide();
+  void ngOnDestroy() {
+    _erroDaLista.hide();
+    _a11yAlert.hide();
+  }
 }

@@ -371,6 +371,24 @@
                     <li-highlight [code]="apiSnippet" language="html"></li-highlight>
                 </div>
             </li-tabx>
+          <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+            <div class="card-body">
+              <demo-a11y-card
+                  patternPt="Paginação (landmark de navegação)"
+                  patternEn="Pagination (navigation landmark)"
+                  apgUrl="https://www.w3.org/WAI/ARIA/apg/practices/landmark-regions/"
+                  [aria]="a11yAria"
+                  [keyboard]="a11yKeyboard"
+                  [options]="a11yOptions"
+                  [locale]="a11yLocale"
+                  (localeChange)="a11yLocale = $event">
+
+                <li-pagination [collectionSize]="90" [page]="a11yPage" [boundaryLinks]="true"
+                    [locale]="a11yLocale" (pageChange)="a11yPage = $event"></li-pagination>
+                <p a11y-state>aria-current="page": <code>{{ a11yPage }}</code></p>
+              </demo-a11y-card>
+            </div>
+          </li-tabx>
         </li-tabsx>
     </div>
 </div>

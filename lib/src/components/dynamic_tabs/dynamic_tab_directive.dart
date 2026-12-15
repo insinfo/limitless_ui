@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:html' as html;
 
 import 'package:ngdart/angular.dart';
 
@@ -16,13 +17,46 @@ import 'dynamic_tabs.dart';
   directives: [coreDirectives],
   changeDetection: ChangeDetectionStrategy.onPush,
 )
-class LiTabxDirective {
-  LiTabxDirective(this._ref);
+class LiTabxDirective implements OnInit {
+  LiTabxDirective(this._ref, this._host)
+      : _generatedId = 'li-tabx-${_nextId++}';
+
+  static int _nextId = 0;
 
   final ChangeDetectorRef _ref;
+  final html.Element _host;
+  final String _generatedId;
 
   @HostBinding('class.tab-pane')
   bool tabPane = true;
+
+  @HostBinding('attr.role')
+  String get hostRole => 'tabpanel';
+
+  @HostBinding('attr.aria-labelledby')
+  String get hostAriaLabelledBy => tabId;
+
+  /// APG: the panel is a tab stop of its own, so Tab from the tab list lands
+  /// on the content even when it has no focusable element.
+  @HostBinding('attr.tabindex')
+  String get hostTabIndex => '0';
+
+  /// Id of the panel (the host). An `id` set by the application is kept;
+  /// otherwise a stable generated one is used.
+  String get panelId {
+    final own = _host.id;
+    return own.isNotEmpty ? own : _generatedId;
+  }
+
+  /// Id of the tab (`<a role="tab">`) that controls this panel.
+  String get tabId => '$panelId-tab';
+
+  @override
+  void ngOnInit() {
+    if (_host.id.isEmpty) {
+      _host.id = _generatedId;
+    }
+  }
 
   @HostBinding('attr.data-label')
   String get hostDataLabel => 'li_tab_panel';

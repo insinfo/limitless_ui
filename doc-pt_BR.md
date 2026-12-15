@@ -158,9 +158,16 @@ Esse fluxo é o ponto de equilíbrio recomendado no projeto:
 
 ## Correções de acessibilidade na `1.0.0-dev.52`
 
-Seis correções para quem usa leitor de tela e teclado, mirando a WCAG 2.2 AA e o e-MAG 3.1. Vieram da auditoria de um
-portal público construído sobre a biblioteca. Nenhuma entrada mudou de sentido; as entradas e os parâmetros novos são
-opcionais, e os padrões mantêm a aparência atual.
+Auditoria de todos os componentes e diretivas para quem usa leitor de tela e teclado, mirando a WCAG 2.2 AA, o
+e-MAG 3.1 e o padrão WAI-ARIA Authoring Practices (APG) de cada widget. Começou pelos componentes usados por um portal
+público construído sobre a biblioteca e depois cobriu o catálogo inteiro. Nenhuma entrada mudou de sentido; as
+entradas e os parâmetros novos são opcionais, e os padrões mantêm a aparência atual, exceto onde uma seção abaixo diz
+o contrário (veja "Mudanças visíveis e de comportamento").
+
+O app de exemplo documenta tudo: a página "Acessibilidade" (normas, padrões comuns, idioma, tabela-resumo por
+componente) e uma aba ou card "Acessibilidade" em cada página de componente, com o papel, os estados, a tabela de
+teclado, as opções, um exemplo vivo para testar com Tab e leitor de tela, o estado ARIA mostrado em tempo real e um
+seletor pt/en.
 
 ### `li-input` e `li-password-input`: mensagens ligadas ao campo
 
@@ -180,9 +187,8 @@ flutuante, dentro de input group, com ou sem máscara — aponta para as que est
 
 `<id>` é a entrada `id` ou, sem ela, o `li-input-N`/`li-password-input-N` gerado, então os ids são únicos por
 instância. Sem nada a descrever, o atributo fica de fora em vez de apontar para elemento inexistente.
-`aria-invalid="true"` acompanha o mesmo estado que desenha o `is-invalid` e sai quando o campo fica válido. O
-`li-select`, o `li-multi-select` e o `li-checkbox` já tinham `aria-invalid`; as mensagens deles continuam ligadas só
-pela página, pelo `describedBy` de cada um.
+`aria-invalid="true"` acompanha o mesmo estado que desenha o `is-invalid` e sai quando o campo fica válido. Os
+outros campos receberam o mesmo tratamento; veja "Campos: mensagens ligadas ao controle" abaixo.
 
 ```html
 <li-input id="cpf" label="CPF" liType="cpf" helperText="Só números" describedBy="cpf-onde-encontrar"></li-input>
@@ -227,12 +233,14 @@ quebra, uma carga mais curta que o atraso não é anunciada, o que poupa o usuá
 rápida.
 
 ```dart
-final loading = LiSimpleLoading(label: 'Enviando o arquivo'); // ou LiSimpleLoading() → "Carregando"
+final loading = LiSimpleLoading(label: 'Enviando o arquivo'); // ou LiSimpleLoading() → "Carregando"/"Loading"
 loading.show();
 try { await enviar(); } finally { loading.hide(); }
 
-// no main(), para uma aplicação em outro idioma
-LiSimpleLoading.defaultLabel = 'Loading';
+// no main(): o idioma de toda cortina sem rótulo próprio
+LiLocale.defaultLocale = 'en_US';          // → "Loading"
+// ou um texto fixo, que vence o idioma
+LiSimpleLoading.defaultLabel = 'Aguarde';
 ```
 
 `show`/`hide` mantêm a semântica: uma instância por carga, e o `hide` remove só o `_root` atual (e cancela o rótulo
@@ -242,14 +250,19 @@ secondary progress 0"`); o rótulo do status fala por ela.
 Observação: o `aria-busy="true"` segue a referência do `LiNarratedFullScreenLoading`. O NVDA ignora `aria-busy`; o JAWS
 pode segurar os anúncios de uma região ocupada, então com o JAWS o rótulo pode não ser lido.
 
-### `SweetAlert`: botão de fechar com nome em português
+### `SweetAlert`: o botão de fechar segue o idioma
 
-O botão de fechar (`showCloseButton`) tinha `aria-label="Close"` fixo. Agora recebe `closeButtonAriaLabel` em
-`SweetAlert.show`, `confirm` e `prompt`, no `SweetAlertService` e como `liSweetAlertCloseButtonAriaLabel` na diretiva;
-sem ele vale `SweetAlert.defaultCloseButtonAriaLabel` (`Fechar`). A biblioteca não tem mecanismo global de
-localização — os componentes usam uma entrada `locale` ou uma classe de rótulos — e o `SweetAlert` é uma API
-estática, então o padrão é um campo estático, como o `LiSimpleLoading.defaultBodyZIndex`. Os textos visíveis dos
-botões (`OK`, `Cancel`, `Confirm`) não foram mexidos.
+O botão de fechar (`showCloseButton`) tinha `aria-label="Close"` fixo. Agora resolve o nome nesta ordem:
+
+1. o `closeButtonAriaLabel` da chamada (`SweetAlert.show`, `confirm`, `prompt`, `SweetAlertService`, ou
+   `liSweetAlertCloseButtonAriaLabel` na diretiva);
+2. o `SweetAlert.defaultCloseButtonAriaLabel`, campo estático anulável (`null` por padrão) para a aplicação que quer um
+   texto fixo em todo lugar;
+3. o texto do idioma de `LiLocale.defaultLocale`: `Fechar` em português, `Close` em inglês.
+
+O `SweetAlert.resolveCloseButtonAriaLabel(String?)` expõe a mesma resolução. O `LiSimpleLoading.defaultLabel` funciona
+do mesmo jeito. Os textos visíveis dos botões (`OK`, `Cancel`, `Confirm`) não foram mexidos. As demais correções do
+`SweetAlert` estão em "Overlays", abaixo.
 
 ### `li-modal`: o Tab fica dentro do diálogo
 
@@ -277,18 +290,336 @@ sumia com o foco nele, e o Tab seguinte partia do nada. Agora:
   item que levou o usuário para outro lugar (uma rota que foca o próprio título) é respeitado. O `close()` chamado
   pela página faz o mesmo.
 - `li-dropdown-menu`: escolher uma opção que está com o foco devolve o foco ao gatilho.
-- Tab e clique fora deixam o foco onde ele foi.
+- Clique fora deixa o foco onde ele foi.
+
+A auditoria depois foi além; veja "Dropdowns" abaixo. Em especial, o Tab não fecha mais um `liDropdown` aberto: ele
+percorre os itens, e o menu fecha quando o foco sai.
 
 O `aria-haspopup` não foi acrescentado de propósito: o menu não tem `role="menu"` nem os itens `role="menuitem"` — é o
 padrão de divulgação (*disclosure*) que a WAI recomenda para menus de navegação —, e `aria-haspopup="menu"` anunciaria
 um menu que a marcação não entrega.
 
+### Idioma dos textos de leitor de tela
+
+Todo texto que a biblioteca escreve para tecnologia assistiva — o nome de um botão só de ícone, "Fechar",
+"Carregando", "Página 2 de 10", "Selecionar todas as linhas", os anúncios das regiões vivas — existe em português do
+Brasil e em inglês.
+
+- **Componentes** escolhem o idioma pela entrada `locale`, que já existia em cerca de vinte componentes e foi
+  acrescentada onde um componente passou a escrever esses textos (`li-modal`, `li-offcanvas`, `li-pagination`,
+  `li-breadcrumb`, `li-page-header`, `li-alert`, `li-toast`, `li-slider`, `li-rating`, `li-carousel`, `li-wizard`,
+  `li-button`, `li-progress-bar`, `li-dropdown-menu`, `li-highlight`, `li-pdf-viewer`, `li-quill-text-editor`...).
+  O padrão continua `pt_BR`; valor começando com `en` (sem diferenciar maiúsculas) escolhe inglês.
+- **Entradas que tinham padrão em inglês** (`closeButtonAriaLabel = 'Close'` no `li-alert`, no `li-toast` e no
+  notification toast, `ariaLabel = 'Breadcrumb'`, os rótulos da paginação, o `'Slider'` do `li-slider`, o `'Rating'`
+  do `li-rating`...) passaram a ter padrão `''`, resolvido pelo `locale`: `en` mantém o texto em inglês de antes,
+  `pt_BR` recebe o português. O tipo continua `String`, e o texto passado pela aplicação continua vencendo.
+- **APIs sem componente** (`SweetAlert`, `SweetAlertPopover`, `LiSimpleLoading`, `LiSimpleDialog`, `LiSimplePopover`,
+  os toasts por serviço) leem o novo `LiLocale.defaultLocale` (`pt_BR` por padrão), exportado por
+  `limitless_ui.dart`. A ordem é: o parâmetro da chamada, depois o campo estático específico onde houver
+  (`SweetAlert.defaultCloseButtonAriaLabel`, `LiSimpleLoading.defaultLabel`, ambos anuláveis e `null` por padrão),
+  depois o texto do idioma de `LiLocale.defaultLocale`.
+- A tabela compartilhada é a `LiA11yTexts` (`LiA11yTexts.of(locale)`), com `close`, `loading`,
+  `pageOf(pagina, total)`, `selectAllRows`, `selectRow(n)`, `resultsCount(n)`, `removeItem(rotulo)`,
+  `slideOf(n, total)` e outros. Componentes com textos próprios mantêm uma tabela local (`li-file-upload`,
+  `li-pdf-viewer`, `li-quill-text-editor`).
+
+```dart
+void main() {
+  LiLocale.defaultLocale = 'en_US'; // SweetAlert, cortina, diálogos, toasts por serviço
+  runApp(ng.AppComponentNgFactory);
+}
+```
+
+```html
+<li-pagination locale="en" [collectionSize]="100" [(page)]="pagina"></li-pagination>
+```
+
+Textos padrão visíveis que não tinham mecanismo de idioma (os botões `OK`/`Cancel` do `SweetAlert`, os placeholders
+do datatable, a barra do `li-pdf-viewer`, que continua em inglês por padrão) não foram mexidos: mudá-los mudaria a
+aparência de páginas existentes.
+
+### Campos: mensagens ligadas ao controle
+
+`li-select`, `li-multi-select`, `li-checkbox`, `li-checkbox-group`, `li-radio`, `li-radio-group`, `li-toggle`,
+`li-currency-input`, `li-datatable-select`, `li-typeahead`, `li-token-field`, `li-date-picker`,
+`li-date-range-picker`, `li-time-picker` e `li-file-upload` tinham o defeito corrigido acima no `li-input`: as mensagens
+de erro e de ajuda não tinham id e só entravam no `aria-describedby` se a página passasse `describedBy`. Agora têm id
+estável, único por instância, e são ligadas enquanto visíveis, antes dos ids de `describedBy`; `aria-invalid`
+acompanha o erro. Grupos aceitam `ariaLabel`; o `li-radio-group` é `radiogroup` e o `li-toggle` é `switch` sobre o
+checkbox nativo.
+
+- `li-select`: Delete/Backspace com o combobox fechado limpa a seleção quando `showClearButton` está ligado (o `×` de
+  limpar fica dentro do combobox e não recebe foco); o campo de busca do painel expõe `aria-controls`,
+  `aria-autocomplete="list"` e `aria-activedescendant`.
+- `li-multi-select` não tinha teclado nenhum nas opções (WCAG 2.1.1). ↓/↑/F4/Enter/Espaço abrem; aberto, as setas
+  movem o destaque (`aria-activedescendant`, desenhado com `.dropdown-item-hover`), Home/End vão às pontas,
+  Espaço/Enter marcam sem fechar, Esc/Tab fecham, Delete/Backspace limpam. O checkbox interno de cada opção fica
+  `aria-hidden`, e a opção é lida uma vez só.
+- `li-typeahead`: `aria-autocomplete="list"`, entradas novas `ariaLabel` e `describedBy`, e uma região `role="status"`
+  que anuncia a quantidade de sugestões, "Nenhum resultado" e o carregamento.
+- `li-token-field`: o botão de remover de cada token se chama "Remover <token>"/"Remove <token>"; entradas novas
+  `ariaLabel`, `describedBy` e `actionMenuAriaLabel`.
+- `li-slider`: os handles expõem `aria-disabled`, `aria-orientation` e `aria-valuenow` numérico; no range, cada handle
+  informa os limites que alcança (APG multi-thumb: o `aria-valuemax` do primeiro é o valor do segundo, e vice-versa).
+  `ariaLabel` (vazio = "Controle deslizante"/"Slider") e os nomes de mínimo/máximo seguem o `locale`. A área de toque
+  do handle passa a 24×24 px (WCAG 2.5.8) sem mudar o desenho.
+- `li-rating`: o outline de foco era removido sem substituto; o foco por teclado agora desenha o anel do tema.
+  `aria-valuetext` lê "3 de 5 estrelas"/"3 of 5 stars"; `ariaLabel` (vazio = "Avaliação"/"Rating") segue o `locale`;
+  os botões de estrela dentro do `role="slider"` ficam `aria-hidden`.
+
+### Seletores de data, hora e cor
+
+- `li-date-picker` e `li-date-range-picker` seguem o "Date Picker Dialog" da APG: o campo é um combobox com
+  `aria-haspopup="dialog"`, `aria-expanded` e `aria-controls`; o painel é um diálogo nomeado que prende o Tab; o
+  calendário é um `role="grid"` com roving tabindex e dias nomeados por extenso ("quarta-feira, 15 de abril de 2026"),
+  com `aria-selected` e `aria-current="date"`. As setas andam por dia e semana, Home/End vão ao início/fim da semana,
+  PageUp/PageDown por mês (com Shift, por ano), Enter/Espaço escolhem, Esc fecha sem chegar a um `li-modal` por trás e
+  devolve o foco ao campo. O título do mês é anunciado de forma educada. O de período anda entre os dois meses, lê o
+  período em rascunho e põe os períodos predefinidos num `role="group"` com `aria-pressed`. Entradas novas `inputId`
+  (para um `<label for>` externo) e `ariaLabel`.
+- `li-time-picker`: horas e minutos são `role="spinbutton"` com `aria-valuenow/min/max/valuetext`; setas ±1,
+  PageUp/PageDown ±3 h / ±5 min, Home/End nos limites. AM/PM é um grupo com `aria-pressed`, o relógio fica
+  `aria-hidden`, e o painel é um diálogo com Tab preso e devolução do foco. Entradas novas `inputId` e `ariaLabel`.
+- `li-color-picker`: as amostras eram `<span (click)>` e a área de cor, o matiz e a opacidade só funcionavam com
+  mouse. As amostras agora são `role="button"` com `tabindex="0"`, nome e `aria-pressed`; matiz (0–359°), opacidade
+  (0–100%) e a área de saturação/brilho (←/→ saturação, ↑/↓ brilho) são `role="slider"` operáveis pelo teclado
+  (setas ±1, PageUp/PageDown ±10, Home/End). O gatilho anuncia o diálogo, o campo de texto ("Código da cor") e o
+  Limpar têm nome, o foco vai para a cor atual ao abrir e volta ao gatilho no Esc. A amostra ativa agora se atualiza ao
+  clicar, o que antes não acontecia.
+
+### `li-file-upload`
+
+Uma região educada `role="status"` anuncia toda mudança na lista de arquivos: adicionado, recusado (com o motivo),
+removido e substituído. O `aria-describedby` junta os erros por arquivo, o erro geral, a ajuda e o `describedBy`. A
+área de soltar é botão só enquanto vazia; com arquivos listados vira um grupo nomeado, para não aninhar botões. Ela
+expõe `aria-disabled`, os botões só de ícone levam o nome do arquivo e os ícones ficam `aria-hidden`.
+
+### `li-datatable`
+
+Os checkboxes de seleção tinham `tabindex="-1"` e nenhum nome, e todo cabeçalho tinha `tabindex="0"` mas não ordenava
+pelo teclado. Agora:
+
+- os checkboxes de "selecionar todos" e de linha entram no Tab, chamam-se "Selecionar todas as linhas"/"Selecionar
+  linha n" (pelo `locale`), e o "selecionar todos" mostra o estado misto nativo na seleção parcial;
+- só os cabeçalhos ordenáveis recebem Tab, ordenam com Enter/Espaço como o clique (ignorando os botões de ajuda dentro
+  do cabeçalho) e levam `aria-sort="ascending|descending|none"`;
+- uma região oculta `role="status"` (`data-label="li_dt_live"`) anuncia "Carregando", "Nenhum registro encontrado" e,
+  com rodapé customizado, a contagem;
+- a busca, o seletor de campo e o de itens por página têm nome; `searchLabel`, `searchButtonTitle`,
+  `exportMenuButtonTitle`, `toggleViewModeButtonTitle`, `toggleColumnsButtonTitle`, `expandRowDetailsLabel` e
+  `collapseRowDetailsLabel` vazios usam o texto do `locale` (em português nada muda);
+- o `locale` é repassado ao `li-pagination` interno.
+
+### Abas, accordion, collapse e árvore
+
+- `li-tabs` (`li-tabsx`/`li-tabx`) não implementava o padrão de abas. Agora tem `tablist`/`tab`/`tabpanel`,
+  `aria-selected`, `aria-controls`/`aria-labelledby` com ids gerados, `aria-orientation`, roving tabindex e setas
+  (conforme a orientação), Home/End pulando abas desabilitadas. Entrada nova `manualActivation` (padrão `false`): com
+  ela, as setas só movem o foco e Enter/Espaço ativam.
+- `liNav`: na navegação por teclado todas as abas ficavam com `tabindex="-1"`, inclusive a focada; agora a focada tem
+  `0`. Enter e Espaço ativam o link no modo manual (Espaço não clica num `<a>`), e o `tabpanel` recebe
+  `tabindex="0"`.
+- `li-accordion`: o painel é `role="region"` rotulado pelo próprio botão (apontava para o título); entrada nova
+  `ariaLevel` (cabeçalho que não é `<h*>` fica com nível 2); `[liAccordionToggle]` que não é `<button>` ganha
+  `role="button"`, `tabindex` e Enter/Espaço; itens desabilitados expõem `aria-disabled`. O `liCollapseToggle` ganha o
+  mesmo `role`/`tabindex`/teclas em hosts que não são botão (`a[href]` mantém o foco nativo).
+- `li-treeview`: cada `treeitem` ganha id, `aria-labelledby`, `aria-level`, `aria-expanded` (só com filhos),
+  `aria-selected`, `aria-disabled` e roving tabindex; o teclado segue a APG (↑ ↓ → ←, Home/End, Enter/Espaço, `*`).
+  Entrada nova `ariaLabel`; "Selecionar tudo"/"Expandir tudo" são `<button>` com `aria-pressed`. O
+  `li-treeview-select` ganhou `aria-level`/`aria-selected`, expansor e caixa com nome ("Expandir X", "Selecionar X"),
+  ícones e expansor de folha ocultos, Delete/Backspace para limpar e Esc devolvendo o foco; o teclado completo de
+  árvore dele ainda não foi feito (veja abaixo).
+
+### Marcos de navegação e orientação
+
+- `li-pagination`: entrada nova `locale`; `ariaLabel`, `firstAriaLabel`, `previousAriaLabel`, `nextAriaLabel` e
+  `lastAriaLabel` com padrão `''` resolvido pelo `locale`; cada número se chama "Página N"/"Page N"; a reticência fica
+  `aria-hidden`.
+- `li-breadcrumb` e `li-page-header`: entrada nova `locale`; `ariaLabel`/`breadcrumbAriaLabel` ("Trilha de
+  navegação"/"Breadcrumb") e `homeAriaLabel` resolvidos pelo `locale`. O separador do tema era desenhado por
+  `.breadcrumb-item + .breadcrumb-item::before` dentro do link, que era lido como "/ Clientes"; agora usa texto
+  alternativo de CSS (`content: var(--breadcrumb-divider, "/") / ""`). Não acrescentei `role="list"`: o item é o
+  próprio link, e o `listitem` o sobrescreveria.
+- `li-wizard`: entrada nova `locale`; a troca de etapa é anunciada num `role="status"` ("Etapa 2 de 4: Endereço");
+  cada etapa leva "concluída"/"com erro" em texto oculto; etapas que não podem ser abertas têm `aria-disabled` e
+  `tabindex="-1"`; a lista de etapas tem nome.
+- `liScrollspyItem`: `aria-current="true"` no item ativo.
+
+### `li-carousel`: pausa e movimento reduzido
+
+O host tinha `tabindex="0"` com `outline: none`, sem papel nem nome, e o giro automático só parava com o mouse em cima
+(WCAG 2.2.2). O host agora é uma `region` com `aria-roledescription` ("carrossel"/"carousel") e nome, e cada slide é
+um `group` chamado "Slide N de M". Com `autoPlay`, um botão visível Pausar/Reproduzir (`showRotationControl`, padrão
+`true`) com `aria-pressed` fica no canto inferior esquerdo; o giro pausa quando o foco entra no carrossel; o
+`aria-live` fica `off` durante o giro e `polite` parado; Home/End vão ao primeiro/último slide. Com
+`prefers-reduced-motion: reduce` (`respectReducedMotion`, padrão `true`) o carrossel começa pausado e sem transição.
+`previousLabel`/`nextLabel` seguem o `locale`, e o anel de foco usa `:focus-visible`.
+
+### Componentes pequenos
+
+- `li-fab`: o gatilho se chama "Abrir opções" pelo `locale` quando não há `label`, tem `aria-controls`, alterna pelo
+  teclado também no modo hover, e o Esc fecha e devolve o foco; ícones ficam `aria-hidden`.
+- `li-button`: entradas novas `ariaLabel` e `locale`; durante o `loading`, `aria-busy` e um ", Carregando" oculto; o
+  `iconOnly` escondia o texto com `d-none`, o que tirava o nome, e agora usa `visually-hidden`.
+- `li-progress-bar`: entradas novas `locale`, `ariaLabel` ("Progresso"/"Progress"), `ariaLabelledBy` e
+  `aria-valuetext`.
+- `li-timeline`: `list`/`listitem`; o `alt` da imagem é só o `iconImageAlt` (caía no título ou em "Timeline item
+  icon"); ícones `<i>` ficam `aria-hidden`.
+- `li-highlight`: o bloco de código rola na horizontal mas não era alcançável pelo teclado; agora é uma
+  `role="region"` focável chamada "Código <linguagem>" (entradas novas `locale` e `ariaLabel`), com anel de foco. A cor
+  dos comentários passou de `#5c6370` (2,3:1 sobre `#282c34`) para `#9198a4` (4,8:1), e a das tags de `#e06c75`
+  (4,4:1) para `#e5737c`.
+
+### Etiquetas
+
+O `li-tag-filter` tinha spans `role="button"` de remover etiqueta e de limpar, aninhados dentro do botão combobox, onde
+não recebiam foco. Agora ficam `aria-hidden`; Backspace remove a última etiqueta e Delete limpa, o que é explicado por
+uma dica oculta no `aria-describedby` do combobox. A lista segue o padrão listbox (opções fora do Tab, setas/Home/End
+por `aria-activedescendant`, Enter alterna), a busca e o recarregar têm nome, e um `role="status"` anuncia "nenhuma
+etiqueta" e a contagem. No `li-tag-manager` as linhas são `role="checkbox"` alternadas com Espaço/Enter, os botões só
+de ícone têm nome ("Editar X", "Excluir X", "Voltar", "Recarregar etiquetas"), e o foco entra no editor e volta ao
+botão que o abriu. O `li-tag-editor` liga os rótulos aos campos e nomeia cada cor ("Cor #hex") com `aria-pressed`,
+num grupo rotulado "Cor".
+
+### Dropdowns
+
+`liDropdown`, `li-dropdown-menu` e `liDropdownMenuPosition` são disclosure (um botão que mostra uma lista de botões),
+por isso nenhum usa `role="menu"`. O gatilho agora aponta o menu por `aria-controls` (um id é gerado quando o menu não
+tem). Menus levados ao fim do `<body>` não eram alcançados pelo Tab, e o Esc deles fechava também o modal em volta.
+Agora o Tab do gatilho aberto entra no menu, o Tab no último item segue para depois do gatilho e fecha, e o Shift+Tab
+no primeiro volta ao gatilho; o menu fecha quando o foco sai; e o Esc é tratado no window em fase de captura, então
+fecha uma camada só. O `li-dropdown-menu` ganha `locale`, nome padrão para gatilho só de ícone ("Mais opções"),
+`aria-current` na opção escolhida, setas/Home/End, foco no primeiro item quando aberto pelo teclado (o clique do mouse
+não move o foco), e o diálogo mobile é rotulado pelo título. `liDropdownItem` desabilitado que não é botão expõe
+`aria-disabled`.
+
+### Overlays
+
+- `li-modal`: o botão de fechar do cabeçalho mostrava só um `×` e não tinha nome; entradas novas
+  `closeButtonAriaLabel` e `locale` (`Fechar`/`Close`). Esc já tratado (`defaultPrevented`) ou teclado dentro de outro
+  diálogo — um offcanvas aberto a partir do modal — não fecha mais o modal (antes fechava o modal e deixava o
+  offcanvas aberto).
+- `li-offcanvas`: `aria-labelledby` aponta o título sozinho; com backdrop ele é modal (`aria-modal`), então o Tab fica
+  preso (entrada nova `trapFocus`, padrão `true`); o Esc fecha só o painel do topo e ignora evento já tratado;
+  `closeButtonAriaLabel` tem padrão pelo `locale`.
+- `liTooltip`: sobrescrevia e depois apagava o `aria-describedby` que o elemento tinha; agora acrescenta e retira só o
+  próprio id, no elemento focável (dentro de `<li-tooltip>`, o botão interno, não o host). O Esc sempre fecha (também
+  com `autoClose=false`, WCAG 1.4.13) sem fechar o modal em volta.
+- `li-popover`: com `trigger="click"` é um `role="dialog"` não modal nomeado pelo título, e o gatilho ganha
+  `aria-expanded` e `aria-controls`; em hover/focus continua `tooltip`. O Esc sempre fecha, e o foco volta ao gatilho
+  se estava dentro.
+- `SweetAlert`: o modal era também uma região `aria-live="assertive"` (lida duas vezes) e deixou de ser;
+  `aria-labelledby` e `aria-describedby` só apontam para título e corpo que existem; os ícones `!`/`i`/`?` ficam
+  `aria-hidden`; o Tab fica preso e o foco volta a quem abriu; o Esc fecha só o alerta de cima e não chega à página nem
+  a um `li-modal` por trás; Enter no campo do prompt confirma mesmo com `allowEscapeKey: false` (estava dentro desse
+  `if`); a validação é `role="alert"` com `aria-invalid`/`aria-describedby`; o `inputLabel` nomeia todo tipo de campo,
+  ou o título nomeia; os rádios formam um `radiogroup` com `name` próprio por diálogo; toasts são `alert` para
+  erro/aviso e `status` para os demais. O `dismissAll` também encerra as instâncias e seus listeners.
+- `LiSimpleDialog`: `alertdialog` no alert/confirm e `dialog` no prompt (o papel era escrito duas vezes), nomeado pelo
+  título e descrito pelo corpo; Tab preso; Esc é OK no alert e Cancelar no confirm/prompt; o foco volta a quem abriu;
+  "Detalhe" é um `<button aria-expanded aria-controls>`; a validação do prompt usa `role="alert"`, `aria-invalid` e
+  `aria-describedby`; os textos padrão seguem o `LiLocale.defaultLocale`.
+- `LiSimplePopover`: `role="alert"`, entra no `aria-describedby` do alvo enquanto aberto, fecha o anterior e no Esc,
+  `timeout: null` o mantém aberto e a contagem pausa com o mouse em cima; o título padrão ("Atenção"/"Warning") segue o
+  `LiLocale.defaultLocale` (era "Warning").
+- `LiTargetAlert`: o painel é um `role="group"` nomeado pelo título e descrito pela mensagem, com título e mensagem
+  num `role="alert"`; o conteúdo coberto fica `inert` enquanto o painel aparece; o foco que estava na área coberta vai
+  para o painel e volta ao fechar.
+
+### Alertas e toasts
+
+- `li-alert`: `role` com padrão `''`, resolvido como `alert` para danger/warning e `status` para as demais variantes
+  (o valor da aplicação vence); o botão de fechar tem nome pelo `locale`; ícones ficam `aria-hidden`.
+- `li-toast`: `ariaLive` vira o papel (`polite` → `status`, `assertive` → `alert`, `off` → nenhum); o botão de fechar
+  tem nome pelo `locale`; a contagem pausa com o mouse em cima ou o foco dentro (WCAG 2.2.1), e o `pauseOnHover` passou
+  a vir ligado por padrão (também no `LiToastService`). A pilha repassa o `locale` e não envolve mais os toasts numa
+  segunda região viva.
+- Notification toast: papel por tipo, pausa por mouse/foco (inclusive a barra de progresso), contador `aria-hidden`,
+  `locale` no outlet.
+
+### Visualizador de PDF e editor de texto rico
+
+- `li-pdf-viewer`: a área rolável do documento recebia o foco com `outline: none`, não tinha papel nem nome, os
+  overlays eram mudos, o botão de pan não tinha estado, o campo "Ir para página" usava ids fixos, e as setas e teclas
+  de página trocavam a página até de dentro de um select, de conteúdo editável ou de um menu. A área agora é
+  `role="region"` nomeada por `labels.documentRegion` (ou pela nova entrada `locale`: "Documento PDF"/"PDF document"),
+  com anel `:focus-visible` e `aria-busy` durante a carga; o overlay de carregando é `role="status"` e o de erro
+  `role="alert"`; o pan tem nome constante (`labels.panMode`) e `aria-pressed`; os ids do "Ir para página" vêm de
+  `goToPageInputId` e `goToPageHintId`, únicos por visualizador; as teclas de página são ignoradas quando o elemento
+  focado as usa ou o evento já foi tratado. Os textos visíveis continuam vindo de `labels` (inglês por padrão). Os ids
+  estruturais (`viewerContainer`, `toolbarContainer`...) ficaram: a folha de estilo e testes de UI de aplicações os
+  usam, e nenhuma relação ARIA aponta para eles.
+- `li-quill-text-editor`: o `.ql-editor` do Quill não tinha papel nem nome, a toolbar própria não tinha
+  `role="toolbar"` e os pickers do tema snow não tinham nome. O editor agora escreve `role="textbox"`,
+  `aria-multiline`, `aria-label` (`ariaLabel`, ou `labels.editor`/`locale`: "Editor de texto"/"Text editor") ou
+  `aria-labelledby` (`ariaLabelledBy`), `aria-describedby` (`describedBy` mais o id do erro), `aria-readonly` e
+  `aria-placeholder`. A toolbar é um `role="toolbar"` nomeado; botões só de ícone, ações personalizadas, selects e
+  pickers levam o título como nome; os botões de formato já começam com `aria-pressed`, que o Quill 2 mantém depois; o
+  erro é `role="alert"` com id estável.
+
+### Diretivas
+
+- `liEditableText`: com `liEditableTextMaxLength` atingido, chamava `preventDefault` em toda tecla fora de uma lista
+  curta, Tab inclusive — uma armadilha de teclado (WCAG 2.1.2). Agora recusa só tecla que insere texto; Tab e atalhos
+  Ctrl/Cmd/Alt passam. Ganha `role="textbox"`, `aria-multiline="false"` e `aria-disabled`. Entradas novas
+  `liEditableTextCancelOnEscape` (padrão `false`) e `liEditableTextCancel`: com ela, o Esc restaura o valor; sem ela o
+  Esc continua confirmando, como antes, porque há aplicações que dependem disso.
+- `liOnlyNumber`: a entrada era lida no construtor, antes do binding, então `[liOnlyNumber]="false"` era ignorado;
+  agora é lida a cada tecla e a cada colagem. Um número colado com máscara ("123.456.789-09") fica com os dígitos em
+  vez de ser recusado, e o modelo é avisado. Escreve `inputmode="numeric"`.
+- `liCpfMask` e `liTextMask` com máscara só de dígitos escrevem `inputmode="numeric"`, a menos que a página tenha
+  definido um; `liCnpjMask` não escreve, porque o CNPJ é alfanumérico.
+- `liClickOutside` só reage a clique; o dartdoc agora diz que popups precisam fechar também na saída do foco e no Esc.
+
+### Utilitários internos
+
+O `lib/src/core/aria.dart` (não exportado) ganhou `liFocusTargetOf(elemento)` (o elemento focável que deve receber a
+descrição), `liListenKeydownFirst(handler)` (escuta `keydown` no window em fase de captura, para um overlay tratar o
+Esc antes dos que estão por baixo; devolve a função que remove a escuta) e `liTabbableAfter(referencia, {skip,
+backwards})` (o próximo elemento tabulável depois de um gatilho, pulando o menu levado ao body).
+
+### Mudanças visíveis e de comportamento
+
+- Anéis de foco por teclado (`:focus-visible`, variáveis do tema `--focus-ring-color`/`--focus-ring-box-shadow`) onde
+  a biblioteca removia o outline: `li-rating`, `li-carousel`, nós do `li-treeview`, dias dos calendários, controles do
+  seletor de cor, `li-highlight`, área do documento do `li-pdf-viewer`, corpo do `li-wizard`, componentes de etiqueta.
+- `li-carousel` com `autoPlay` mostra um botão redondo Pausar/Reproduzir no canto inferior esquerdo; com movimento
+  reduzido começa pausado e sem transição.
+- Cores de comentário e de tag do `li-highlight`.
+- "Selecionar tudo"/"Expandir tudo" do `li-treeview` viraram botões (a aparência pode variar com o tema); o "Detalhe"
+  do `LiSimpleDialog` é um `btn-link`.
+- `li-multi-select` desenha a opção destacada durante a navegação por teclado.
+- O título padrão do `LiSimplePopover` em português é "Atenção" (era "Warning"); o placeholder da busca do
+  `li-treeview-select` ganhou acento ("Buscar nó").
+- Comportamento: o `pauseOnHover` do `li-toast` vem ligado por padrão; o Tab não fecha mais um `liDropdown` aberto; o
+  `li-dropdown-menu` e o `liDropdownMenuPosition` abertos pelo teclado movem o foco para o primeiro item; o
+  `LiSimpleDialog` foca OK no alert e Cancelar no confirm; no `SweetAlert`, Enter numa textarea quebra linha em vez de
+  confirmar e o `dismissAll` resolve os futures pendentes como `programmatic`; campos com `liOnlyNumber` abrem o
+  teclado numérico no celular.
+- Com `locale="en"`, os títulos dos botões do datatable ficam em inglês; em `pt_BR` nada muda.
+
+### O que ficou de fora
+
+- `li-treeview-select`: o teclado completo de árvore. Cada nó tem dois ou três `<button>` dentro do `treeitem`; o
+  padrão pede roving tabindex no próprio `treeitem`, o que é uma reescrita do template e do estado de foco.
+- O `×` de limpar do `li-select`, do `li-multi-select` e do `li-datatable-select` continua dentro do combobox (tirá-lo
+  exige refazer o posicionamento absoluto); Delete/Backspace limpam nos dois primeiros.
+- Setas dentro da toolbar do `li-quill-text-editor` (roving tabindex) e as amostras de cor dos pickers do Quill.
+- `li-accordion`: as setas/Home/End opcionais da APG entre os cabeçalhos.
+- Diálogo mobile do `li-dropdown-menu`: `aria-modal` sem prender o foco (fecha quando o foco sai).
+- Textos padrão visíveis sem mecanismo de idioma (veja "Idioma dos textos de leitor de tela").
+
 ### Testes
 
-`test/input/li_input_component_test.dart`, `test/sweet_alert/sweet_alert_popover_test.dart`,
+Cada componente tem `test/<componente>/li_<componente>_accessibility_test.dart` (datatable, select, pickers, dropdowns,
+etiquetas, overlays e diretivas inclusive), com casos em português e em inglês para cada texto. Os defeitos de
+comportamento (teclado, foco) foram provados rodando o teste novo contra o código antigo antes da correção. Somam-se os
+arquivos da primeira rodada: `test/input/li_input_component_test.dart`, `test/sweet_alert/sweet_alert_popover_test.dart`,
 `test/sweet_alert/sweet_alert_test.dart`, `test/helpers/li_simple_loading_accessibility_test.dart`,
-`test/modal/li_modal_focus_trap_test.dart`, `test/dropdown/li_dropdown_directive_test.dart` e
-`test/dropdown_menu/li_dropdown_menu_component_test.dart`.
+`test/modal/li_modal_focus_trap_test.dart`, `test/modal/li_modal_nested_overlay_escape_test.dart`,
+`test/dropdown/li_dropdown_directive_test.dart` e `test/dropdown_menu/li_dropdown_menu_component_test.dart`. O
+`test/support/key_events.dart` monta `KeyboardEvent` com `key`/`code` para eles.
 
 ## Painéis ancorados perto da borda da janela em `1.0.0-dev.50`
 

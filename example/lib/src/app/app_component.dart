@@ -240,6 +240,11 @@ class AppComponent implements OnDestroy {
           iconClass: 'ph-house',
           url: DemoRoutePaths.overview.toUrl(),
         ),
+        DemoNavItem(
+          label: i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility',
+          iconClass: 'ph-wheelchair',
+          url: DemoRoutePaths.accessibility.toUrl(),
+        ),
       ];
 
   List<DemoNavSection> _buildNavSections() => <DemoNavSection>[
@@ -533,6 +538,16 @@ class AppComponent implements OnDestroy {
   static const Map<String, List<String>> _navbarSearchAliasesByUrl =
       <String, List<String>>{
     '/overview': <String>['inicio', 'home', 'visao geral', 'overview'],
+    '/accessibility': <String>[
+      'acessibilidade',
+      'accessibility',
+      'a11y',
+      'wcag',
+      'emag',
+      'aria',
+      'leitor de tela',
+      'screen reader',
+    ],
     '/alerts': <String>['alerta', 'alertas', 'feedback'],
     '/progress': <String>['progresso', 'progress bar', 'loading'],
     '/selection-controls': <String>['checkbox', 'radio', 'toggle', 'selecao'],

@@ -439,3 +439,17 @@
     </li-tabsx>
   </div>
 </div>
+
+<div class="mb-3">
+<div class="container-fluid">
+  <demo-a11y-card patternPt="Envio de arquivos com região viva" patternEn="File upload with live region"
+      apgUrl="https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/"
+      [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions"
+      [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+    <li-file-upload [(ngModel)]="a11yFiles" [locale]="a11yLocale" [allowedTypes]="a11yAllowedTypes"
+        [helperText]="a11yIsPt ? 'Só PNG ou PDF. Envie um .txt para ouvir a recusa.' : 'PNG or PDF only. Send a .txt to hear the rejection.'">
+    </li-file-upload>
+    <p a11y-state>{{ a11yIsPt ? 'Arquivos aceitos' : 'Accepted files' }}: <code>{{ a11yFiles.length }}</code></p>
+  </demo-a11y-card>
+</div>
+</div>

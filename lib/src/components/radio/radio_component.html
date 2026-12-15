@@ -23,5 +23,5 @@
       (blur)="handleBlur()">
   <span [class]="resolvedLabelClass" [attr.data-label]="'li_radio_label'">{{ label }}</span>
 </label>
-<div *ngIf="showErrorFeedback" [class]="resolvedFeedbackClass">{{ errorText }}</div>
-<div *ngIf="hasHelperText" class="form-text mt-1">{{ helperText }}</div>
+<div *ngIf="showErrorFeedback" [attr.id]="errorTextId" [class]="resolvedFeedbackClass">{{ errorText }}</div>
+<div *ngIf="hasHelperText" [attr.id]="helperTextId" class="form-text mt-1">{{ helperText }}</div>

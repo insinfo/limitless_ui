@@ -26,6 +26,8 @@ class DropdownOrgDemoEntry {
     LiDropdownSubmenuMenuDirective,
     LiDropdownItemDirective,
     LiDropdownButtonItemDirective,
+    LiDropdownMenuPositionDirective,
+    DemoA11yCardComponent,
   ],
 )
 class DropdownPageComponent {
@@ -179,6 +181,84 @@ await waitForAttributeMatching(
 
   final DemoI18nService i18n;
   bool get _isPt => i18n.isPortuguese;
+
+  /// Idioma do exemplo vivo do card de acessibilidade.
+  String a11yLocale = 'pt_BR';
+  String a11yLastAction = '-';
+
+  /// Mostra que o foco voltou ao gatilho depois de ativar um item (dev.52).
+  String a11yLastFocus = '-';
+  String a11yMenuValue = 'all';
+
+  /// Zera o indicador de foco: se ele voltar a "liDropdownToggle" depois do
+  /// clique ou do Enter, o foco foi devolvido ao gatilho.
+  void onA11yAction(String action) {
+    a11yLastAction = action;
+    a11yLastFocus = '-';
+  }
+
+  static const List<LiDropdownMenuOption> a11yMenuOptions =
+      <LiDropdownMenuOption>[
+    LiDropdownMenuOption(value: 'all', label: 'Todos / All'),
+    LiDropdownMenuOption(value: 'mine', label: 'Meus / Mine'),
+    LiDropdownMenuOption(
+        value: 'archived', label: 'Arquivados / Archived', disabled: true),
+  ];
+
+  static const String a11yNotePt =
+      'Nenhum dos três usa role="menu": são listas de botões mostradas por um '
+      'botão (disclosure). As setas são um atalho a mais; Tab percorre os '
+      'itens, inclusive quando o menu é levado para o fim do body.';
+  static const String a11yNoteEn =
+      'None of the three uses role="menu": they are lists of buttons shown by '
+      'a button (disclosure). The arrows are an extra shortcut; Tab walks '
+      'through the items, even when the menu is moved to the end of the body.';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('aria-expanded', 'no gatilho: "true" com o menu aberto.',
+        'on the toggle: "true" while the menu is open.'),
+    DemoA11yItem('aria-controls', 'no gatilho: id do menu (gerado se faltar).',
+        'on the toggle: id of the menu (generated when missing).'),
+    DemoA11yItem('aria-disabled="true"',
+        'em item desabilitado que não é <button> (link, div).',
+        'on a disabled item that is not a <button> (link, div).'),
+    DemoA11yItem('aria-label',
+        'li-dropdown-menu só com ícone: "Mais opções" / "More options".',
+        'icon-only li-dropdown-menu: "Mais opções" / "More options".'),
+    DemoA11yItem('aria-current="true"',
+        'li-dropdown-menu: na opção escolhida (value).',
+        'li-dropdown-menu: on the chosen option (value).'),
+    DemoA11yItem('role="dialog"',
+        'li-dropdown-menu em mobilePresentation modal/sheet, rotulado pelo título.',
+        'li-dropdown-menu in modal/sheet mobilePresentation, labelled by the title.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[
+    DemoA11yKey('Enter / Espaço', 'Abre; li-dropdown-menu e liDropdownMenuPosition levam o foco ao primeiro item.',
+        'Opens; li-dropdown-menu and liDropdownMenuPosition move the focus to the first item.'),
+    DemoA11yKey('↓ / ↑', 'Abre no primeiro/último item e anda entre os itens.',
+        'Opens on the first/last item and moves between the items.'),
+    DemoA11yKey('Home / End', 'Primeiro / último item.', 'First / last item.'),
+    DemoA11yKey('Tab', 'Percorre os itens; do último segue para depois do gatilho e fecha.',
+        'Walks through the items; from the last one goes past the toggle and closes.'),
+    DemoA11yKey('Shift+Tab', 'No primeiro item volta ao gatilho.',
+        'On the first item goes back to the toggle.'),
+    DemoA11yKey('Esc', 'Fecha e devolve o foco ao gatilho, sem fechar o modal em volta.',
+        'Closes and gives the focus back to the toggle, without closing the enclosing modal.'),
+    DemoA11yKey('Enter no item', 'Ativa o item e devolve o foco ao gatilho (dev.52).',
+        'Activates the item and gives the focus back to the toggle (dev.52).'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'li-dropdown-menu: idioma dos textos de leitor de tela (pt_BR padrão; en*).',
+        'li-dropdown-menu: language of the screen reader texts (pt_BR default; en*).'),
+    DemoA11yItem('ariaLabel', 'li-dropdown-menu: nome do gatilho; vazio sem rótulo visível usa o locale.',
+        'li-dropdown-menu: name of the trigger; empty without a visible label uses the locale.'),
+    DemoA11yItem('mobileCloseButtonAriaLabel', 'li-dropdown-menu: agora vazio por padrão = "Fechar"/"Close".',
+        'li-dropdown-menu: now empty by default = "Fechar"/"Close".'),
+    DemoA11yItem('[attr.aria-label]', 'liDropdownToggle só com ícone: dê o nome no próprio botão.',
+        'icon-only liDropdownToggle: name the button itself.'),
+  ];
 
   static const List<LiDropdownMenuOption> _longActionOptionsPt =
       <LiDropdownMenuOption>[

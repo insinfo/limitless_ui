@@ -5,6 +5,7 @@ import 'package:ngdart/angular.dart';
 import 'package:popper/popper.dart';
 import '../core/overlay_layers.dart';
 
+import '../core/aria.dart';
 import '../core/outside_click.dart';
 import '../core/overlay_positioning.dart';
 
@@ -18,8 +19,17 @@ class LiDropdownMenuPositionDirective implements AfterContentInit, OnDestroy {
   /// Re-runs the layout when the menu or the trigger changes size while open.
   late final LiOverlayResizeWatch _resizeWatch =
       LiOverlayResizeWatch(() => _overlay?.update());
-  StreamSubscription<KeyboardEvent>? _documentKeyDownSS;
+  void Function()? _removeEscapeListener;
+  StreamSubscription<Event>? _documentFocusInSS;
+  StreamSubscription<Event>? _triggerKeyDownSS;
+  StreamSubscription<Event>? _menuKeyDownSS;
   bool _overlayRelayoutPending = false;
+
+  /// Set by Enter or Space on the trigger and read by the click that follows:
+  /// a menu opened from the keyboard takes the focus to its first control.
+  bool _keyboardOpenPending = false;
+
+  static int _nextId = 0;
 
   @Input('liDropdownMenuPosition')
   String xPlacement = 'bottom-end';
@@ -63,8 +73,91 @@ class LiDropdownMenuPositionDirective implements AfterContentInit, OnDestroy {
     rootElement.onClick.listen(onRootClick);
 
     globalBodyClickSS = listenOutsideClick(onBodyClick);
-    _documentKeyDownSS = document.onKeyDown.listen(onDocumentKeyDown);
+    final menu = _menuElement;
+    if (menu != null) {
+      if (menu.id.isEmpty) {
+        menu.id = 'li-dropdown-menu-position-${_nextId++}';
+      }
+      _triggerElement?.setAttribute('aria-controls', menu.id);
+      // `on['keydown']` instead of the typed `onKeyDown`, which casts every
+      // event and throws on a synthetic `Event('keydown')`.
+      _menuKeyDownSS = menu.on['keydown'].listen(_onMenuKeyDown);
+    }
+    _triggerKeyDownSS = _triggerElement?.on['keydown'].listen(_onTriggerKeyDown);
     _setExpanded(false);
+  }
+
+  bool get _isOpen => rootElement.classes.contains('show');
+
+  /// Enter and Space open the menu through the click that follows them, on
+  /// its first control; ArrowDown opens it there directly. Tab on an open
+  /// menu portaled to the body goes to its first control, which is not next
+  /// to the trigger in the document.
+  void _onTriggerKeyDown(Event event) {
+    if (event is! KeyboardEvent) {
+      return;
+    }
+    switch (event.key) {
+      case 'Enter':
+      case ' ':
+        _keyboardOpenPending = !_isOpen;
+        return;
+      case 'ArrowDown':
+        event.preventDefault();
+        if (!_isOpen) {
+          toogle();
+        }
+        _focusFirstControl();
+        return;
+      case 'Tab':
+        if (_isOpen && !event.shiftKey && _usesBodyOverlay) {
+          final tabbables = _menuTabbables;
+          if (tabbables.isNotEmpty) {
+            event.preventDefault();
+            tabbables.first.focus();
+          }
+        }
+        return;
+    }
+  }
+
+  /// In a menu portaled to the body, Shift+Tab on the first control goes
+  /// back to the trigger and Tab on the last one closes the menu and goes on
+  /// to what follows the trigger in the page.
+  void _onMenuKeyDown(Event event) {
+    if (event is! KeyboardEvent ||
+        event.key != 'Tab' ||
+        !_isOpen ||
+        !_usesBodyOverlay) {
+      return;
+    }
+    final tabbables = _menuTabbables;
+    final trigger = _triggerElement;
+    final active = document.activeElement;
+    if (tabbables.isEmpty || trigger == null || active == null) {
+      return;
+    }
+    if (event.shiftKey && identical(active, tabbables.first)) {
+      event.preventDefault();
+      trigger.focus();
+    } else if (!event.shiftKey && identical(active, tabbables.last)) {
+      event.preventDefault();
+      final next = liTabbableAfter(trigger, skip: _menuElement);
+      hide();
+      (next ?? trigger).focus();
+    }
+  }
+
+  List<Element> get _menuTabbables {
+    final menu = _menuElement;
+    return menu == null ? const <Element>[] : liTabbableElements(menu);
+  }
+
+  void _focusFirstControl() {
+    final tabbables = _menuTabbables;
+    if (tabbables.isNotEmpty) {
+      tabbables.first.focus();
+    }
   }
 
   void onRootClick(MouseEvent event) {
@@ -76,7 +169,12 @@ class LiDropdownMenuPositionDirective implements AfterContentInit, OnDestroy {
     if (_triggerElement != null && _triggerElement!.contains(target)) {
       event.preventDefault();
       event.stopPropagation();
+      final fromKeyboard = _keyboardOpenPending;
+      _keyboardOpenPending = false;
       toogle();
+      if (fromKeyboard && _isOpen) {
+        _focusFirstControl();
+      }
       return;
     }
 
@@ -93,6 +191,7 @@ class LiDropdownMenuPositionDirective implements AfterContentInit, OnDestroy {
       dropdownMenu.classes.toggle('show', shouldOpen);
       _setExpanded(shouldOpen);
       if (!shouldOpen) {
+        _unbindOpenListeners();
         _overlayRelayoutPending = false;
         _overlay?.stopAutoUpdate();
         _resizeWatch.disconnect();
@@ -100,6 +199,7 @@ class LiDropdownMenuPositionDirective implements AfterContentInit, OnDestroy {
         return;
       }
 
+      _bindOpenListeners();
       if (_usesBodyOverlay) {
         _ensureOverlay();
         _overlay?.startAutoUpdate();
@@ -126,7 +226,39 @@ class LiDropdownMenuPositionDirective implements AfterContentInit, OnDestroy {
     _overlayRelayoutPending = false;
     _overlay?.stopAutoUpdate();
     _resizeWatch.disconnect();
+    _unbindOpenListeners();
     _setExpanded(false);
+  }
+
+  /// While open: closes when the focus goes elsewhere (without pulling it
+  /// back) and on Escape, listened to on the window in the capture phase so
+  /// the key does not also close an enclosing modal or offcanvas.
+  void _bindOpenListeners() {
+    _documentFocusInSS ??= document.on['focusin'].listen((event) {
+      final target = event.target;
+      if (!_isOpen || target is! Node) {
+        return;
+      }
+      if (rootElement.contains(target) ||
+          (_menuElement?.contains(target) ?? false)) {
+        return;
+      }
+      hide();
+    });
+    _removeEscapeListener ??= liListenKeydownFirst((event) {
+      if (!_isOpen || event.key != 'Escape') {
+        return false;
+      }
+      onDocumentKeyDown(event);
+      return true;
+    });
+  }
+
+  void _unbindOpenListeners() {
+    _documentFocusInSS?.cancel();
+    _documentFocusInSS = null;
+    _removeEscapeListener?.call();
+    _removeEscapeListener = null;
   }
 
   void onBodyClick(MouseEvent event) {
@@ -157,8 +289,15 @@ class LiDropdownMenuPositionDirective implements AfterContentInit, OnDestroy {
 
     if (event.key == 'Escape') {
       event.preventDefault();
+      final active = document.activeElement;
+      final focusWasHere = active == null ||
+          identical(active, document.body) ||
+          rootElement.contains(active) ||
+          (_menuElement?.contains(active) ?? false);
       hide();
-      _triggerElement?.focus();
+      if (focusWasHere) {
+        _triggerElement?.focus();
+      }
     }
   }
 
@@ -229,7 +368,9 @@ class LiDropdownMenuPositionDirective implements AfterContentInit, OnDestroy {
   @override
   void ngOnDestroy() {
     globalBodyClickSS?.cancel();
-    _documentKeyDownSS?.cancel();
+    _unbindOpenListeners();
+    _triggerKeyDownSS?.cancel();
+    _menuKeyDownSS?.cancel();
     _resizeWatch.disconnect();
     _overlay?.stopAutoUpdate();
     _overlay?.dispose();

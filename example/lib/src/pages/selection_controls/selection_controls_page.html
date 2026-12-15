@@ -639,6 +639,39 @@
           </div>
         </div>
       </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Checkbox, Radio Group e Switch" patternEn="Checkbox, Radio Group and Switch"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/switch/"
+                [showLocaleSwitch]="false"
+                [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOpts"
+                [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+              <li-checkbox [label]="i18n.isPortuguese ? 'Aceito os termos' : 'I accept the terms'"
+                  [helperText]="i18n.isPortuguese ? 'Obrigatório para continuar' : 'Required to continue'"
+                  [errorText]="i18n.isPortuguese ? 'Aceite os termos' : 'Accept the terms'"
+                  [invalid]="a11yInvalid" [(ngModel)]="a11yTerms"></li-checkbox>
+              <li-toggle class="d-block mt-2" [label]="i18n.isPortuguese ? 'Receber avisos' : 'Receive alerts'"
+                  [helperText]="i18n.isPortuguese ? 'Por e-mail' : 'By e-mail'" [(ngModel)]="a11yAlerts"></li-toggle>
+              <li-radio-group class="d-block mt-2" [legend]="i18n.isPortuguese ? 'Turno' : 'Shift'"
+                  [helperText]="i18n.isPortuguese ? 'Escolha um turno' : 'Choose a shift'"
+                  [errorText]="i18n.isPortuguese ? 'Escolha o turno' : 'Choose the shift'" [invalid]="a11yInvalid">
+                <li-radio name="a11y-shift" value="m" [label]="i18n.isPortuguese ? 'Manhã' : 'Morning'" [(ngModel)]="a11yShift"></li-radio>
+                <li-radio name="a11y-shift" value="t" [label]="i18n.isPortuguese ? 'Tarde' : 'Afternoon'" [(ngModel)]="a11yShift"></li-radio>
+              </li-radio-group>
+              <li-checkbox-group class="d-block mt-2" [ariaLabel]="i18n.isPortuguese ? 'Canais' : 'Channels'"
+                  [helperText]="i18n.isPortuguese ? 'Grupo sem legenda visível, nomeado por ariaLabel' : 'Group without a visible legend, named by ariaLabel'">
+                <li-checkbox label="E-mail" [(ngModel)]="a11yEmail"></li-checkbox>
+                <li-checkbox label="SMS" [(ngModel)]="a11ySms"></li-checkbox>
+              </li-checkbox-group>
+              <button type="button" class="btn btn-light btn-sm mt-2" (click)="a11yInvalid = !a11yInvalid">
+                {{ i18n.isPortuguese ? 'Alternar erro' : 'Toggle error' }}
+              </button>
+              <p a11y-state class="mb-0">switch aria-checked: <code>{{ a11ySwitchState }}</code> ·
+                aria-invalid: <code>{{ a11yInvalid ? 'true' : '-' }}</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
     </li-tabsx>
   </div>
 </div>

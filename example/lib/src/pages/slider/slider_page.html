@@ -278,6 +278,23 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Slider (multi-thumb)" patternEn="Slider (multi-thumb)"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/slider-multithumb/"
+                [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOpts"
+                [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+              <li-slider [locale]="a11yLocale" [ariaLabel]="i18n.isPortuguese ? 'Volume' : 'Volume'"
+                  [min]="0" [max]="100" [step]="10" [(ngModel)]="a11yVolume"></li-slider>
+              <li-slider class="d-block mt-4" [locale]="a11yLocale" [range]="true" connect="range"
+                  [ariaLabel]="i18n.isPortuguese ? 'Preço' : 'Price'"
+                  [min]="0" [max]="100" [step]="10" [(rangeValues)]="a11yPrice"></li-slider>
+              <p a11y-state class="mb-0 mt-3">aria-valuenow: <code>{{ a11yVolume }}</code> ·
+                range [min..max]: <code>{{ a11yRangeState }}</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

@@ -193,6 +193,28 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="a11yIsPt ? 'Acessibilidade' : 'Accessibility'">
+          <div class="pt-3">
+      <demo-a11y-card patternPt="Diálogo não modal / dica" patternEn="Non-modal dialog / tooltip"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+          notePt="O popover não tem textos próprios; o seletor de idioma não se aplica."
+          noteEn="The popover has no texts of its own; the language switch does not apply."
+          [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions" [showLocaleSwitch]="false">
+        <div class="d-flex flex-wrap gap-2">
+          <li-popover #a11yPopover [popoverTitle]="a11yIsPt ? 'Prazo' : 'Deadline'"
+              [popover]="a11yIsPt ? 'O prazo termina em 10 dias úteis.' : 'The deadline ends in 10 business days.'"
+              trigger="click" placement="bottom">
+            <button class="btn btn-primary" type="button">{{ a11yIsPt ? 'Clique (diálogo)' : 'Click (dialog)' }}</button>
+          </li-popover>
+          <li-popover [popover]="a11yIsPt ? 'Abre o histórico do processo.' : 'Opens the process history.'"
+              trigger="hover focus" placement="top">
+            <button class="btn btn-light" type="button">{{ a11yIsPt ? 'Foco (dica)' : 'Focus (tip)' }}</button>
+          </li-popover>
+        </div>
+        <p a11y-state>open: <code>{{ a11yPopover.isOpen() }}</code></p>
+      </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

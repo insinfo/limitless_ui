@@ -111,3 +111,21 @@
     </div>
   </div>
 </div>
+
+<div class="mb-3">
+<div class="container-fluid">
+  <demo-a11y-card patternPt="Alerta" patternEn="Alert"
+      apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/alert/"
+      [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions"
+      [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+    <li-alert variant="danger" [dismissible]="true" [locale]="a11yLocale" [visible]="a11yVisible"
+        (visibleChange)="a11yVisible = $event">
+      {{ a11yIsPt ? 'Não foi possível salvar o cadastro.' : 'The record could not be saved.' }}
+    </li-alert>
+    <button class="btn btn-light btn-sm" type="button" (click)="a11yVisible = true">
+      {{ a11yIsPt ? 'Reabrir alerta' : 'Reopen alert' }}
+    </button>
+    <p a11y-state>visible: <code>{{ a11yVisible }}</code></p>
+  </demo-a11y-card>
+</div>
+</div>

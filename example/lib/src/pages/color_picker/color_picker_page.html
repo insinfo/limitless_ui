@@ -329,6 +329,19 @@
           </div>
         </div>
       </li-tabx>
+      <li-tabx [header]="a11yIsPt ? 'Acessibilidade' : 'Accessibility'">
+        <div class="pt-3">
+      <demo-a11y-card patternPt="Diálogo com controles deslizantes" patternEn="Dialog with sliders"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/slider/"
+          [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions"
+          [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+        <li-color-picker #a11yPicker [(ngModel)]="a11yColor" [locale]="a11yLocale"
+            [showPalette]="true" [palette]="a11yPalette" [showAlpha]="true" [showInput]="true" [allowEmpty]="true">
+        </li-color-picker>
+        <p a11y-state>aria-expanded: <code>{{ a11yExpanded }}</code> · {{ a11yIsPt ? 'cor' : 'color' }}: <code>{{ a11yColor }}</code></p>
+      </demo-a11y-card>
+        </div>
+      </li-tabx>
     </li-tabsx>
   </div>
 </div>

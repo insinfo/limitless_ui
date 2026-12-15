@@ -1,24 +1,26 @@
 <div class="li-tag-editor">
     <div class="mb-3">
-        <label class="form-label">{{ nameLabel }}</label>
-        <input type="text" class="form-control" [value]="draftName" [placeholder]="resolvedNamePlaceholder"
+        <label class="form-label" [attr.for]="nameInputId">{{ nameLabel }}</label>
+        <input type="text" class="form-control" [attr.id]="nameInputId" [value]="draftName" [placeholder]="resolvedNamePlaceholder"
             [disabled]="isDisabled" (input)="onNameInput($event.target.value)">
     </div>
 
     <div class="mb-3">
-        <label class="form-label">{{ colorLabel }}</label>
+        <label class="form-label" [attr.id]="colorLabelId" [attr.for]="colorInputId">{{ colorLabel }}</label>
 
-        <div class="li-tag-editor__palette">
+        <div class="li-tag-editor__palette" [attr.role]="'group'" [attr.aria-labelledby]="colorLabelId">
             <button type="button" *ngFor="let preset of presetColorViews" class="li-tag-editor__swatch"
                 [liCssStyle]="preset.swatchStyle" [class.li-tag-editor__swatch--selected]="isSelectedPreset(preset.color)"
+                [attr.aria-label]="swatchLabel(preset.color)" [attr.title]="preset.color"
+                [attr.aria-pressed]="isSelectedPreset(preset.color) ? 'true' : 'false'"
                 [disabled]="isDisabled" (click)="selectPresetColor(preset.color)">
-                <i *ngIf="isSelectedPreset(preset.color)" class="ph ph-check"></i>
+                <i *ngIf="isSelectedPreset(preset.color)" class="ph ph-check" [attr.aria-hidden]="'true'"></i>
             </button>
         </div>
 
         <div class="li-tag-editor__color-input-row">
-            <span class="li-tag-editor__swatch li-tag-editor__swatch--preview" [liCssStyle]="previewSwatchStyle"></span>
-            <input type="text" class="form-control" [value]="draftColorInput" [placeholder]="resolvedColorPlaceholder"
+            <span class="li-tag-editor__swatch li-tag-editor__swatch--preview" [liCssStyle]="previewSwatchStyle" [attr.aria-hidden]="'true'"></span>
+            <input type="text" class="form-control" [attr.id]="colorInputId" [value]="draftColorInput" [placeholder]="resolvedColorPlaceholder"
                 [disabled]="isDisabled" (input)="onColorInput($event.target.value)">
         </div>
 

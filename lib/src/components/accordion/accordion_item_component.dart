@@ -17,6 +17,7 @@ class LiAccordionItemComponent implements AfterContentInit, OnDestroy {
   LiAccordionItemComponent(this._changeDetectorRef) {
     final sequence = _nextSequence++;
     headerId = 'li-accordion-header-$sequence';
+    buttonId = 'li-accordion-button-$sequence';
     contentId = 'li-accordion-content-$sequence';
   }
 
@@ -87,6 +88,9 @@ class LiAccordionItemComponent implements AfterContentInit, OnDestroy {
   String get hostDataOpen => isExpanded ? 'true' : 'false';
 
   late final String headerId;
+
+  /// Id of the header button, which names the panel (`aria-labelledby`).
+  late final String buttonId;
   late final String contentId;
 
   bool _expanded = false;

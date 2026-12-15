@@ -14,6 +14,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     LiScrollSpyFragmentDirective,
     LiScrollSpyItemDirective,
     LiScrollSpyMenuDirective,
+    DemoA11yCardComponent,
   ],
 )
 class ScrollspyPageComponent {
@@ -33,6 +34,20 @@ class ScrollspyPageComponent {
 </div>''';
 
   final DemoI18nService i18n;
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('aria-current="true"', 'no item do menu da seção visível, junto da classe active.',
+        'on the menu item of the visible section, together with the active class.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[
+    DemoA11yKey('Tab / Enter', 'Percorre o menu e rola até a seção.', 'Goes through the menu and scrolls to the section.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[];
+
+  /// Seção ativa do exemplo de acessibilidade.
+  String a11yActive = '';
   bool get _isPt => i18n.isPortuguese;
 
   @ViewChild('demoSpy')

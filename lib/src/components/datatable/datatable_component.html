@@ -3,6 +3,8 @@
     [attr.data-value]="getCurrentPage.toString()"
     [attr.data-view]="gridMode ? 'grid' : 'table'"
     #card class="dataTables_wrapper dt-bootstrap5 no-footer">
+    <div class="visually-hidden" role="status" aria-live="polite"
+        [attr.data-label]="'li_dt_live'">{{ liveStatusText }}</div>
     <div class="datatable-header" [class.p-0]="disableHeaderPadding == true"
         [class.datatable-header--custom]="hasCustomHeader"
         [attr.data-label]="'li_dt_head'">
@@ -18,11 +20,13 @@
                         (keypress)="handleSearchInputKeypress($event)" [attr.data-label]="'li_dt_search'"
                         [attr.data-value]="dataTableFilter.searchString"
                         type="search" class="form-control data-table-search-field datatable-search-input"
+                        [attr.aria-label]="resolvedSearchLabel"
                         placeholder="{{searchPlaceholder}}" />
                     <div class="datatable-search-toolbar-secondary">
                         <select #selectSearchField
                             (change)="handleSearchFieldSelectChange($event, selectSearchField.value)"
                             class="form-select datatable-search-field-select"
+                            [attr.aria-label]="searchFieldSelectLabel"
                             [attr.data-label]="'li_dt_search_field'">
                             <option *ngFor="let field of searchInFields; let i = index" value="{{i}}"
                                 [attr.data-label]="'li_dt_search_opt'"
@@ -32,11 +36,11 @@
                             </option>
                         </select>
                     <button class="btn btn-flat-primary border-transparent btn-icon datatable-search-submit"
-                            [attr.title]="searchButtonTitle"
-                            [attr.aria-label]="searchButtonTitle"
+                            [attr.title]="resolvedSearchButtonTitle"
+                            [attr.aria-label]="resolvedSearchButtonTitle"
                             type="button" (click)="onSearch()"
                             [attr.data-label]="'li_dt_search_btn'">
-                            <i class="ph-magnifying-glass"></i>
+                            <i class="ph-magnifying-glass" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>
@@ -46,12 +50,12 @@
                     class="dropdown me-2"
                     liDropdownMenuPosition="bottom-end"
                     [attr.data-label]="'li_dt_export'">
-                    <button type="button" [attr.title]="exportMenuButtonTitle"
-                        [attr.aria-label]="exportMenuButtonTitle"
+                    <button type="button" [attr.title]="resolvedExportMenuButtonTitle"
+                        [attr.aria-label]="resolvedExportMenuButtonTitle"
                         [attr.data-label]="'li_dt_export_btn'"
                         class="btn btn-flat-primary border-transparent btn-icon li-dropdown-trigger"
                         aria-expanded="false">
-                        <i class="ph ph-file-arrow-down"></i>
+                        <i class="ph ph-file-arrow-down" aria-hidden="true"></i>
                     </button>
                     <div class="dropdown-menu dropdown-menu-end"
                         [attr.data-label]="'li_dt_export_panel'">
@@ -59,14 +63,14 @@
                             [attr.data-label]="'li_dt_export_item'"
                             [attr.data-value]="'pdf'"
                             class="dropdown-item cursor-pointer li-dropdown-close">
-                            <i class="ph-file-pdf me-2"></i>
+                            <i class="ph-file-pdf me-2" aria-hidden="true"></i>
                             {{exportPdfLabel}}
                         </button>
                         <button type="button" (click)="exportXlsx()"
                             [attr.data-label]="'li_dt_export_item'"
                             [attr.data-value]="'xlsx'"
                             class="dropdown-item cursor-pointer li-dropdown-close">
-                            <i class="ph-file-xls me-2"></i>
+                            <i class="ph-file-xls me-2" aria-hidden="true"></i>
                             {{exportXlsxLabel}}
                         </button>
                         <button *ngFor="let menuAction of exportMenuActions; let actionIndex = index"
@@ -76,7 +80,7 @@
                             [attr.data-value]="'custom-' + actionIndex.toString()"
                             class="dropdown-item cursor-pointer li-dropdown-close">
                             <i *ngIf="menuAction.iconClass != null" [class]="menuAction.iconClass ?? ''"
-                                class="me-2"></i>
+                                class="me-2" aria-hidden="true"></i>
                             {{menuAction.label}}
                         </button>
                     </div>
@@ -84,23 +88,23 @@
 
                 <button *ngIf="enableGridMode"
                     (click)="changeViewMode()"
-                    [attr.title]="toggleViewModeButtonTitle"
-                    [attr.aria-label]="toggleViewModeButtonTitle"
+                    [attr.title]="resolvedToggleViewModeButtonTitle"
+                    [attr.aria-label]="resolvedToggleViewModeButtonTitle"
                     [attr.data-label]="'li_dt_view_btn'"
                     [attr.data-value]="gridMode ? 'grid' : 'table'"
                     class="btn btn-flat-primary border-transparent btn-icon me-2" type="button">
-                    <i [class.ph-squares-four]="!gridMode" [class.ph-list-bullets]="gridMode"></i>
+                    <i [class.ph-squares-four]="!gridMode" [class.ph-list-bullets]="gridMode" aria-hidden="true"></i>
                 </button>
 
                 <div class="dropdown me-2"
                     liDropdownMenuPosition="bottom-end"
                     [attr.data-label]="'li_dt_cols'">
                     <button type="button" class="btn btn-flat-primary border-transparent btn-icon li-dropdown-trigger"
-                        [attr.title]="toggleColumnsButtonTitle"
-                        [attr.aria-label]="toggleColumnsButtonTitle"
+                        [attr.title]="resolvedToggleColumnsButtonTitle"
+                        [attr.aria-label]="resolvedToggleColumnsButtonTitle"
                         [attr.data-label]="'li_dt_cols_btn'"
                         aria-expanded="false">
-                        <i class="ph-eye"></i>
+                        <i class="ph-eye" aria-hidden="true"></i>
                     </button>
                     <div class="dropdown-menu dropdown-menu-end"
                         [attr.data-label]="'li_dt_cols_panel'">
@@ -128,6 +132,7 @@
 
                 <select #selectItemsPerPage (change)="changeItemsPerPageHandler(selectItemsPerPage)"
                     name="DataTables_length" class="form-select datatable-items-per-page-select"
+                    [attr.aria-label]="itemsPerPageSelectLabel"
                     [attr.data-label]="'li_dt_page_size'"
                     [attr.data-value]="(dataTableFilter.limit ?? 0).toString()">
                     <option *ngFor="let ipp of limitPerPageOptions" value="{{ipp}}"
@@ -157,16 +162,17 @@
                     <th *ngIf="showResponsiveControlColumn"
                         class="datatable-control-col"
                         scope="col"
-                        [attr.aria-label]="expandRowDetailsLabel"
+                        [attr.aria-label]="resolvedExpandRowDetailsLabel"
                         [attr.data-label]="'li_dt_hcontrol'"></th>
                     <th *ngIf="showCheckboxToSelectRow"
                         class="datatable-first-col"
                         [attr.data-label]="'li_dt_hcheck'">
                         <input *ngIf="!allowSingleSelectionOnly" class="form-check-input m-0 me-3"
-                            [checked]="isSelectAll" (click)="onSelectAll($event)" type="checkbox" autocomplete="off"
+                            [checked]="isSelectAll" [indeterminate]="isSelectAllIndeterminate"
+                            (click)="onSelectAll($event)" type="checkbox" autocomplete="off"
+                            [attr.aria-label]="selectAllRowsLabel"
                             [attr.data-label]="'li_dt_check_all'"
-                            [attr.data-value]="isSelectAll ? 'true' : 'false'"
-                            tabindex="-1" />
+                            [attr.data-value]="isSelectAll ? 'true' : 'false'" />
                     </th>
                     <th *ngFor="let colDef of settings.colsDefinitions; let idxCol = index; trackBy: trackByColumnKey"
                         [class]="colDef.headerClass ?? ''" [class.sorting]="colDef.enableSorting"
@@ -180,7 +186,8 @@
                         [attr.data-value]="colDef.key"
                         [attr.data-sort-key]="colDef.sortingBy ?? ''"
                         [liCssStyle]="resolvedHeaderStyleCss(colDef, idxCol)" (click)="onHeaderCellClick($event, colDef)"
-                        tabindex="0">
+                        (keydown)="onHeaderCellKeydown($event, colDef)"
+                        [attr.tabindex]="isSortableColumn(colDef) ? '0' : null">
                         <span class="datatable-header-title-shell">
                             <span *ngIf="useSimpleHeaderTitle(colDef)" class="datatable-header-title-content">
                                 {{titleHelp.resolveRenderedTitle(colDef)}}
@@ -283,7 +290,8 @@
                         <td *ngIf="showCheckboxToSelectRow && view.row.type == DatatableRowType.normal"
                             class="datatable-first-col" (click)="$event.stopPropagation()">
                             <input class="cursor-pointer form-check-input m-0 me-3" (click)="onSelect($event, view.row)"
-                                type="checkbox" [checked]="view.row.selected" autocomplete="off" tabindex="-1"
+                                type="checkbox" [checked]="view.row.selected" autocomplete="off"
+                                [attr.aria-label]="selectRowLabel(view.row)"
                                 [attr.data-label]="'li_dt_check'"
                                 [attr.data-value]="view.row.index.toString()" />
                         </td>
@@ -465,23 +473,26 @@
             <div class="dataTables_paginate paging_simple_numbers datatable-pagination-scroll"
                 [attr.data-label]="'li_dt_page'">
                 <li-pagination appearance="datatable" variant="flat" linkClass="rounded" [collectionSize]="totalRecords"
+                    [locale]="locale" [aria-label]="a11yTexts.pagination" [firstAriaLabel]="a11yTexts.firstPage"
+                    [previousAriaLabel]="a11yTexts.previousPage" [nextAriaLabel]="a11yTexts.nextPage"
+                    [lastAriaLabel]="a11yTexts.lastPage"
                     [pageSize]="dataTableFilter.limit ?? 0" [page]="getCurrentPage"
                     [maxSize]="resolvedPaginationButtonQuantity" [rotate]="true" [ellipses]="false"
                     [boundaryLinks]="numPages > 1" (pageChange)="changePage($event)">
                     <template liPaginationFirst>
-                        <i class="ph ph-arrow-line-left"></i>
+                        <i class="ph ph-arrow-line-left" aria-hidden="true"></i>
                     </template>
 
                     <template liPaginationPrevious>
-                        <i class="ph ph-caret-left"></i>
+                        <i class="ph ph-caret-left" aria-hidden="true"></i>
                     </template>
 
                     <template liPaginationNext>
-                        <i class="ph ph-caret-right"></i>
+                        <i class="ph ph-caret-right" aria-hidden="true"></i>
                     </template>
 
                     <template liPaginationLast>
-                        <i class="ph ph-arrow-line-right"></i>
+                        <i class="ph ph-arrow-line-right" aria-hidden="true"></i>
                     </template>
                 </li-pagination>
             </div>

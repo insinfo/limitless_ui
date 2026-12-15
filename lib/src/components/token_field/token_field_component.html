@@ -6,8 +6,9 @@
                 [attr.data-value]="item.value"
                 (click)="toggleItemSelection(item, $event)">
                 <span class="item-label">{{ item.value }}</span>
-                <button *ngIf="showRemoveButton" type="button" class="item-remove" [attr.data-label]="'li_token_remove_' + idx.toString()" [disabled]="isDisabled" (click)="removeToken(item, $event)">
-                    ×
+                <button *ngIf="showRemoveButton" type="button" class="item-remove" [attr.data-label]="'li_token_remove_' + idx.toString()"
+                    [attr.aria-label]="removeTokenAriaLabel(item)" [disabled]="isDisabled" (click)="removeToken(item, $event)">
+                    <span aria-hidden="true">×</span>
                 </button>
             </li>
         </ul>
@@ -16,12 +17,14 @@
     <input #inputToken class="tokenfield-input li-token-field__input" type="text" [placeholder]="resolvedPlaceholder"
         [attr.data-label]="'li_token_input'"
         [attr.name]="resolvedName"
+        [attr.aria-label]="resolvedAriaLabel"
+        [attr.aria-describedby]="resolvedDescribedBy"
         [disabled]="isDisabled" (focus)="onInputFocus()" (blur)="onInputBlur()"
         (keydown)="inputKeydownHandle($event)" (keyup)="inputKeyupHandle($event)"
         (keypress)="inputKeypressHandle($event)" (paste)="onPasteHandle($event)">
 
     <div *ngIf="showActionMenu && hasActionMenuOptions" class="li-token-field__menu" [attr.data-label]="'li_token_menu'" (click)="$event.stopPropagation()">
-        <li-dropdown-menu [options]="actionMenuOptions" [showCaret]="false"
+        <li-dropdown-menu [options]="actionMenuOptions" [showCaret]="false" [ariaLabel]="resolvedActionMenuAriaLabel"
             [triggerClass]="actionMenuTriggerClass" [triggerIconClass]="actionMenuTriggerIconClass"
             menuClass="" (valueChange)="onActionSelected($event)">
         </li-dropdown-menu>

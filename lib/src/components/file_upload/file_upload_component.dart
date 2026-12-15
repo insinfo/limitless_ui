@@ -10,6 +10,7 @@ import 'package:ngdart/src/security/dom_sanitization_service.dart'
 import 'package:ngforms/ngforms.dart'
     show ChangeFunction, ControlValueAccessor, TouchFunction, ngValueAccessor;
 
+import '../../core/aria.dart';
 import '../../directives/li_form_directive.dart';
 import '../modal/modal_component.dart';
 import '../../validation/li_rule.dart';
@@ -321,7 +322,71 @@ class LiFileUploadComponent
   LiFileUploadComponent(
     this._changeDetectorRef, [
     @Optional() this._formDirective,
-  ]);
+  ]) : _baseId = 'li-file-upload-${_nextId++}';
+
+  static int _nextId = 0;
+
+  final String _baseId;
+
+  /// Id of the error message under the component.
+  String get errorFeedbackId => '$_baseId-invalid-feedback';
+
+  /// Id of the [helperText] under the component.
+  String get helperTextId => '$_baseId-helper';
+
+  /// Id of the list of per-file errors inside the dropzone.
+  String get fileErrorsId => '$_baseId-file-errors';
+
+  /// Last change of the file list, read by the polite live region: files
+  /// added (with their validation errors), removed, replaced or cleared.
+  String liveAnnouncement = '';
+
+  void _announce(String text) {
+    liveAnnouncement = text;
+    _markForCheck();
+  }
+
+  String _announceAdded(List<html.File> files) {
+    final names = files.map((file) => file.name).join(', ');
+    final count = files.length;
+    final added = isEnglishLocale
+        ? (count == 1 ? 'File added: $names' : '$count files added: $names')
+        : (count == 1
+            ? 'Arquivo adicionado: $names'
+            : '$count arquivos adicionados: $names');
+    final errors = files
+        .where((file) => fileErrors.containsKey(_fileKey(file)))
+        .map((file) => '${file.name}: ${fileErrors[_fileKey(file)]}')
+        .join(' ');
+    return errors.isEmpty ? added : '$added. $errors';
+  }
+
+  String _announceRemoved(String name) => isEnglishLocale
+      ? 'File removed: $name'
+      : 'Arquivo removido: $name';
+
+  String _announceReplaced(String name) => isEnglishLocale
+      ? 'File replaced: $name'
+      : 'Arquivo substituído: $name';
+
+  String get _announceCleared => isEnglishLocale
+      ? 'All files removed'
+      : 'Todos os arquivos foram removidos';
+
+  /// Whether the dropzone currently lists files; then it cannot be a
+  /// `role=button`, whose children are presentational and would hide the
+  /// remove and preview buttons from assistive technologies.
+  bool get dropzoneListsFiles => showPreview && hasFiles;
+
+  /// Role of the dropzone: `button` while it only shows the call to action
+  /// and opens the picker, `group` otherwise.
+  String get dropzoneRole =>
+      dropzoneClickOpensPicker && !dropzoneListsFiles ? 'button' : 'group';
+
+  /// Name of the dropzone when it is a `group` (its content names it when
+  /// it is a `button`).
+  String? get dropzoneAriaLabel =>
+      dropzoneRole == 'group' ? resolvedTitle : null;
 
   final ChangeDetectorRef _changeDetectorRef;
   final LiFormDirective? _formDirective;
@@ -675,8 +740,14 @@ class LiFileUploadComponent
               !hasFileErrors &&
               validationIssue == null));
 
-  String? get resolvedDescribedBy =>
-      describedBy.trim().isEmpty ? null : describedBy.trim();
+  /// The `aria-describedby` of the dropzone: the per-file errors, the error
+  /// message and the helper text on screen right now, then [describedBy].
+  String? get resolvedDescribedBy => liJoinDescribedBy(<String>[
+        if (hasFileErrors) fileErrorsId,
+        if (showErrorFeedback) errorFeedbackId,
+        if (hasHelperText) helperTextId,
+        describedBy,
+      ]);
 
   String? get resolvedName => name;
 
@@ -1128,6 +1199,7 @@ class LiFileUploadComponent
     validationDirty = true;
     final nextFiles = List<html.File>.from(_files)..removeAt(index);
     _setFiles(nextFiles, emitToForm: true);
+    _announce(_announceRemoved(removedFile.name));
     _emitAfter(
       _removedController,
       LiFileUploadActionEvent(
@@ -1159,6 +1231,9 @@ class LiFileUploadComponent
     validationDirty = true;
     closePreview();
     _setFiles(const <html.File>[], emitToForm: true);
+    if (previous.isNotEmpty) {
+      _announce(_announceCleared);
+    }
     _emitAfter(
       _clearedController,
       LiFileUploadActionEvent(
@@ -1209,6 +1284,7 @@ class LiFileUploadComponent
     validationDirty = true;
     final nextFiles = List<html.File>.from(_files)..[index] = file;
     _setFiles(nextFiles, emitToForm: true);
+    _announce(_announceReplaced(file.name));
     _emitAfter(
       _replacedController,
       LiFileUploadActionEvent(
@@ -1501,6 +1577,7 @@ class LiFileUploadComponent
         .where((file) => !previous.any((old) => identical(old, file)))
         .toList();
     if (entered.isNotEmpty) {
+      _announce(_announceAdded(entered));
       _emitAfter(
         _addedController,
         LiFileUploadActionEvent(action: LiFileUploadAction.add, files: entered),

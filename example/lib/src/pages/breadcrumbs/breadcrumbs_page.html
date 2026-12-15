@@ -521,6 +521,27 @@
           <li-highlight [code]="apiSnippet" language="html"></li-highlight>
         </div>
       </li-tabx>
+      <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+        <div class="card-body">
+          <demo-a11y-card
+              patternPt="Trilha de navegação (Breadcrumb)"
+              patternEn="Breadcrumb"
+              apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/breadcrumb/"
+              [aria]="a11yAria"
+              [keyboard]="a11yKeyboard"
+              [options]="a11yOptions"
+              [locale]="a11yLocale"
+              (localeChange)="a11yLocale = $event">
+
+            <li-breadcrumb #a11yCrumb divider="arrow" [locale]="a11yLocale">
+              <a liBreadcrumbItem href="#/">{{ i18n.isPortuguese ? 'Início' : 'Home' }}</a>
+              <a liBreadcrumbItem href="#/breadcrumbs">{{ i18n.isPortuguese ? 'Componentes' : 'Components' }}</a>
+              <span liBreadcrumbItem [active]="true">Breadcrumb</span>
+            </li-breadcrumb>
+            <p a11y-state>nav aria-label: <code>{{ a11yCrumb.resolvedAriaLabel }}</code></p>
+          </demo-a11y-card>
+        </div>
+      </li-tabx>
     </li-tabsx>
   </div>
 </div>

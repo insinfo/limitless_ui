@@ -33,6 +33,8 @@ class InboxDemoTabOption {
     LiSelectComponent,
     LiTagFilterComponent,
     LiTagManagerComponent,
+    LiTagEditorComponent,
+    DemoA11yCardComponent,
     LiTokenFieldComponent,
   ],
 )
@@ -72,6 +74,62 @@ class WorkQueuePageComponent implements OnInit, DoCheck {
   }
 
   final DemoI18nService i18n;
+
+  /// Idioma do exemplo vivo do card de acessibilidade das etiquetas.
+  String a11yLocale = 'pt_BR';
+  List<dynamic> a11yTagIds = <dynamic>[];
+  final Map<String, dynamic> a11yEditorValue = <String, dynamic>{
+    'name': 'Urgente',
+    'color': '#e53935',
+  };
+
+  static const String a11yNotePt =
+      'Os ícones de remover dentro do botão do li-tag-filter não recebem foco '
+      '(nada interativo dentro de um botão): pelo teclado, Backspace remove a '
+      'última etiqueta e Delete limpa tudo; cada etiqueta também sai pela '
+      'lista com Enter.';
+  static const String a11yNoteEn =
+      'The remove icons inside the li-tag-filter button do not take the focus '
+      '(nothing interactive inside a button): from the keyboard, Backspace '
+      'removes the last tag and Delete clears them all; each tag can also be '
+      'removed from the list with Enter.';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="combobox"', 'li-tag-filter: botão com aria-expanded, aria-controls e aria-describedby (dica de teclado).',
+        'li-tag-filter: button with aria-expanded, aria-controls and aria-describedby (keyboard hint).'),
+    DemoA11yItem('role="listbox" + aria-multiselectable', 'opções com role="option", aria-selected e tabindex="-1".',
+        'options with role="option", aria-selected and tabindex="-1".'),
+    DemoA11yItem('aria-activedescendant', 'na busca (ou na lista sem busca): a opção destacada pelas setas.',
+        'on the search field (or on the list without search): the option highlighted by the arrows.'),
+    DemoA11yItem('role="status"', 'anuncia "nenhuma etiqueta" e a contagem de resultados.',
+        'announces "no tags" and the number of results.'),
+    DemoA11yItem('role="checkbox" + aria-checked', 'li-tag-manager: cada etiqueta selecionável.',
+        'li-tag-manager: each selectable tag.'),
+    DemoA11yItem('aria-label', 'botões só de ícone: "Editar <etiqueta>", "Excluir <etiqueta>", "Voltar", "Recarregar etiquetas".',
+        'icon-only buttons: "Edit <tag>", "Delete <tag>", "Back", "Reload tags".'),
+    DemoA11yItem('role="group" + aria-pressed', 'li-tag-editor: paleta rotulada por "Cor"; cada cor com nome e estado.',
+        'li-tag-editor: palette labelled by "Color"; each swatch with a name and a state.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[
+    DemoA11yKey('↓ / ↑', 'No botão abre; na lista move a opção destacada.',
+        'On the button opens; in the list moves the highlighted option.'),
+    DemoA11yKey('Home / End', 'Primeira / última opção (com a busca vazia).',
+        'First / last option (with an empty search).'),
+    DemoA11yKey('Enter', 'Marca ou desmarca a opção destacada (Espaço também, fora da busca).',
+        'Toggles the highlighted option (Space too, outside the search).'),
+    DemoA11yKey('Backspace / Delete', 'No botão: remove a última etiqueta / limpa a seleção.',
+        'On the button: removes the last tag / clears the selection.'),
+    DemoA11yKey('Esc', 'Fecha a lista e devolve o foco ao botão.',
+        'Closes the list and gives the focus back to the button.'),
+    DemoA11yKey('Espaço / Enter', 'li-tag-manager: alterna a etiqueta focada.',
+        'li-tag-manager: toggles the focused tag.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'idioma dos textos de leitor de tela (pt_BR padrão; en*).',
+        'language of the screen reader texts (pt_BR default; en*).'),
+  ];
   final NgZone _ngZone;
   final List<Map<String, dynamic>> _allRecords;
 

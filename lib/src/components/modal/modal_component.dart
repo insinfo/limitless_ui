@@ -4,6 +4,7 @@ import 'dart:js_util' as js_util;
 
 import 'package:ngdart/angular.dart';
 import '../../core/aria.dart';
+import '../../core/li_locale.dart';
 import '../../core/overlay_layers.dart';
 
 /// Generic modal component for AngularDart applications.
@@ -33,7 +34,7 @@ class LiModalComponent implements OnInit, OnDestroy {
   final String _modalTitleId = 'li-modal-title-${_nextTitleId++}';
   bool _isOpen = false;
   int _stackZIndex = _baseZIndex;
-  StreamSubscription<KeyboardEvent>? _escSubscription;
+  StreamSubscription<Event>? _escSubscription;
   StreamSubscription<Event>? _focusTrapSubscription;
   Element? _previouslyFocusedElement;
 
@@ -143,6 +144,22 @@ class LiModalComponent implements OnInit, OnDestroy {
 
   @Input()
   String? ariaLabelledBy;
+
+  /// Language of the texts written for screen readers: English when it
+  /// starts with `en`, Brazilian Portuguese otherwise.
+  @Input()
+  String locale = 'pt_BR';
+
+  /// Accessible name of the close button of the header, which shows only an
+  /// `×`. Blank uses the text of [locale] (`Fechar` / `Close`).
+  @Input()
+  String closeButtonAriaLabel = '';
+
+  /// [closeButtonAriaLabel] when set, otherwise the text of [locale].
+  String get resolvedCloseButtonAriaLabel {
+    final own = closeButtonAriaLabel.trim();
+    return own.isNotEmpty ? own : LiA11yTexts.of(locale).close;
+  }
 
   @Input('title-text')
   String titleText = '';
@@ -323,8 +340,22 @@ class LiModalComponent implements OnInit, OnDestroy {
 
   void _bindEscapeListener() {
     _escSubscription?.cancel();
-    _escSubscription = document.onKeyDown.listen((KeyboardEvent event) {
+    // `document.on['keydown']` instead of the typed `onKeyDown`, which casts
+    // every event and throws on a synthetic `Event('keydown')`.
+    _escSubscription = document.on['keydown'].listen((Event rawEvent) {
+      if (rawEvent is! KeyboardEvent) {
+        return;
+      }
+      final event = rawEvent;
       if (!_isEscapeKey(event) || !_isTopmostModal || !closeOnEscape) {
+        return;
+      }
+
+      // An Escape that another layer already handled, or that was pressed
+      // inside another dialog (an offcanvas opened from this modal, which is
+      // portaled to the body and listens on the document after the modal),
+      // belongs to that layer: one key press closes one layer.
+      if (event.defaultPrevented || _isInsideAnotherDialog(event)) {
         return;
       }
 
@@ -335,6 +366,16 @@ class LiModalComponent implements OnInit, OnDestroy {
       event.preventDefault();
       close();
     });
+  }
+
+  bool _isInsideAnotherDialog(Event event) {
+    final target = event.target;
+    if (target is! Element) {
+      return false;
+    }
+    final dialog = target.closest(
+        '[role="dialog"], [role="alertdialog"], [aria-modal="true"]');
+    return dialog != null && !identical(dialog, modalRootElement);
   }
 
   void _unbindEscapeListener() {

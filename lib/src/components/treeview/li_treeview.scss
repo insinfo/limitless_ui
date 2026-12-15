@@ -40,3 +40,14 @@
 .li-treeview__title--disabled {
   cursor: not-allowed;
 }
+
+/* Keyboard focus is on the tree item (`li`), which also wraps its children:
+   the ring is drawn on the node row only, so it marks one item. */
+li[role="treeitem"]:focus {
+  outline: 0;
+}
+
+li[role="treeitem"]:focus-visible > .fancytree-node {
+  border-radius: var(--border-radius, 0.375rem);
+  box-shadow: var(--focus-ring-box-shadow, 0 0 0 0.125rem rgba(0, 0, 0, 0.5));
+}

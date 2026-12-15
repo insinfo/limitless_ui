@@ -260,6 +260,21 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="a11yIsPt ? 'Acessibilidade' : 'Accessibility'">
+          <div class="pt-3">
+      <demo-a11y-card patternPt="Diálogo de seleção de data" patternEn="Date Picker Dialog"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/"
+          [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions"
+          [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+        <label class="form-label" [attr.for]="'a11y-date-picker'">{{ a11yIsPt ? 'Data de vencimento' : 'Due date' }}</label>
+        <li-date-picker #a11yPicker inputId="a11y-date-picker" [locale]="a11yLocale" [value]="a11yDate"
+            (valueChange)="a11yDate = $event"
+            [helperText]="a11yIsPt ? 'Abra com Enter e navegue com as setas.' : 'Open with Enter and move with the arrows.'">
+        </li-date-picker>
+        <p a11y-state>aria-expanded: <code>{{ a11yExpanded }}</code></p>
+      </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

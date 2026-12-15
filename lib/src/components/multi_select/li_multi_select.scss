@@ -287,6 +287,13 @@ $background-color: white;
         &.active .dropdown-item-label {
             color: inherit;
         }
+
+        // Option highlighted by the keyboard (aria-activedescendant).
+        &.dropdown-item-hover,
+        &.active.dropdown-item-hover {
+            background: var(--component-active-bg);
+            color: var(--component-active-color);
+        }
     }
 
     .dropdown-item-label {

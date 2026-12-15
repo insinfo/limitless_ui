@@ -503,9 +503,26 @@ void main() {
     await ownFuture;
     await _settle();
 
-    SweetAlert.defaultCloseButtonAriaLabel = 'Close';
-    addTearDown(() => SweetAlert.defaultCloseButtonAriaLabel = 'Fechar');
+    SweetAlert.defaultCloseButtonAriaLabel = 'Dispensar';
+    addTearDown(() => SweetAlert.defaultCloseButtonAriaLabel = null);
     final promptFuture = SweetAlert.prompt(title: 'Prompt');
+    await _settle();
+    expect(
+      html.document
+          .querySelector('[data-label="li_sa_close"]')!
+          .getAttribute('aria-label'),
+      'Dispensar',
+    );
+    _click('[data-label="li_sa_close"]');
+    await promptFuture;
+  });
+
+  test('close button label follows LiLocale.defaultLocale when nothing is set',
+      () async {
+    LiLocale.defaultLocale = 'en_US';
+    addTearDown(() => LiLocale.defaultLocale = 'pt_BR');
+    final englishFuture =
+        SweetAlert.confirm(title: 'Confirm', showCloseButton: true);
     await _settle();
     expect(
       html.document
@@ -514,7 +531,15 @@ void main() {
       'Close',
     );
     _click('[data-label="li_sa_close"]');
-    await promptFuture;
+    await englishFuture;
+    await _settle();
+
+    SweetAlert.defaultCloseButtonAriaLabel = 'Dispensar';
+    addTearDown(() => SweetAlert.defaultCloseButtonAriaLabel = null);
+    expect(SweetAlert.resolveCloseButtonAriaLabel(null), 'Dispensar',
+        reason: 'the static text wins over the locale');
+    expect(SweetAlert.resolveCloseButtonAriaLabel('Sair'), 'Sair',
+        reason: 'the explicit text wins over everything');
   });
 }
 

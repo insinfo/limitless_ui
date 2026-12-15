@@ -13,6 +13,7 @@ import 'datatable_demo_service.dart';
   directives: [
     coreDirectives,
     formDirectives,
+    DemoA11yCardComponent,
     DemoPageBreadcrumbComponent,
     LiAccordionComponent,
     LiAccordionBodyDirective,
@@ -96,6 +97,108 @@ class DatatablePageComponent implements OnInit {
   }
 
   final DemoI18nService i18n;
+
+  String a11yLocale = 'pt_BR';
+  final Filters a11yFilter = Filters(limit: 5, offset: 0);
+  final List<Map<String, dynamic>> _a11yRows = <Map<String, dynamic>>[
+    <String, dynamic>{'nome': 'Ana', 'cidade': 'Bauru'},
+    <String, dynamic>{'nome': 'Carlos', 'cidade': 'Araraquara'},
+    <String, dynamic>{'nome': 'Beatriz', 'cidade': 'Campinas'},
+  ];
+  late DataFrame<Map<String, dynamic>> a11yData = _a11yFrame();
+  final DatatableSettings a11ySettings = DatatableSettings(
+    colsDefinitions: <DatatableCol>[
+      DatatableCol(key: 'nome', title: 'Nome', sortingBy: 'nome', enableSorting: true),
+      DatatableCol(key: 'cidade', title: 'Cidade'),
+    ],
+  );
+  final List<DatatableSearchField> a11ySearchFields = <DatatableSearchField>[
+    DatatableSearchField(label: 'Nome', field: 'nome', operator: 'like'),
+  ];
+
+  DataFrame<Map<String, dynamic>> _a11yFrame() {
+    final rows = List<Map<String, dynamic>>.from(_a11yRows);
+    if (a11yFilter.orderBy == 'nome') {
+      rows.sort((a, b) => (a['nome'] as String).compareTo(b['nome'] as String));
+      if (a11yFilter.orderDir == 'desc') {
+        rows.setAll(0, rows.reversed.toList());
+      }
+    }
+    return DataFrame<Map<String, dynamic>>(items: rows, totalRecords: rows.length);
+  }
+
+  /// Responde ao pedido de dados do exemplo de acessibilidade, ordenando
+  /// localmente.
+  void onA11yDataRequest(Filters _) {
+    a11yData = _a11yFrame();
+  }
+
+  /// Valor atual de `aria-sort` no cabeçalho "Nome".
+  String get a11ySortState {
+    if (a11yFilter.orderBy != 'nome') {
+      return 'none';
+    }
+    return a11yFilter.orderDir == 'desc' ? 'descending' : 'ascending';
+  }
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem(
+        '<input type="checkbox"> + aria-label',
+        'Os checkboxes de seleção entram no Tab e se chamam "Selecionar todas as linhas" e "Selecionar linha n".',
+        'The selection checkboxes are in the Tab order and are named "Select all rows" and "Select row n".'),
+    DemoA11yItem(
+        'indeterminate',
+        'O "selecionar todos" fica misto (parcialmente marcado) quando só parte das linhas está marcada.',
+        'The "select all" box shows the mixed (partially checked) state when only some rows are selected.'),
+    DemoA11yItem(
+        'aria-sort',
+        'ascending, descending ou none no th ordenável; th sem ordenação não tem aria-sort nem tabindex.',
+        'ascending, descending or none on the sortable th; a th without sorting has neither aria-sort nor tabindex.'),
+    DemoA11yItem(
+        'role="status"',
+        'Região oculta anuncia "Carregando" e "Nenhum registro encontrado" (e a contagem quando o rodapé é customizado).',
+        'Hidden region announces "Loading" and "No records found" (and the count when the footer is custom).'),
+    DemoA11yItem(
+        'aria-label',
+        'Busca, campo de busca, itens por página, exportar, colunas, lista/grade e paginação têm nome pelo locale.',
+        'Search, search field, rows per page, export, columns, list/grid and pagination are named by the locale.'),
+  ];
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey(
+        'Tab',
+        'Percorre busca, botões, checkboxes e cabeçalhos ordenáveis.',
+        'Moves through search, buttons, checkboxes and sortable headers.'),
+    DemoA11yKey(
+        'Enter / Espaço',
+        'No cabeçalho ordenável, ordena como o clique (alterna crescente/decrescente).',
+        'On a sortable header, sorts like a click (toggles ascending/descending).'),
+    DemoA11yKey(
+        'Espaço',
+        'No checkbox, marca ou desmarca a linha (ou todas).',
+        'On a checkbox, selects or clears the row (or all rows).'),
+    DemoA11yKey(
+        'Enter',
+        'No campo de busca, pesquisa.',
+        'In the search field, searches.'),
+  ];
+  static const List<DemoA11yItem> a11yOpts = <DemoA11yItem>[
+    DemoA11yItem(
+        'locale',
+        'Idioma dos textos de leitor de tela (pt_BR por padrão; en usa inglês).',
+        'Language of the screen reader texts (pt_BR by default; en uses English).'),
+    DemoA11yItem(
+        'searchLabel',
+        'Nome acessível do campo de busca (vazio = texto do locale).',
+        'Accessible name of the search field (empty = locale text).'),
+    DemoA11yItem(
+        'searchButtonTitle, exportMenuButtonTitle, toggleViewModeButtonTitle, toggleColumnsButtonTitle',
+        'Título e nome dos botões só de ícone; vazio usa o texto do locale.',
+        'Title and name of the icon-only buttons; empty uses the locale text.'),
+    DemoA11yItem(
+        'expandRowDetailsLabel, collapseRowDetailsLabel',
+        'Nome do controle de detalhes responsivos; vazio usa o texto do locale.',
+        'Name of the responsive details control; empty uses the locale text.'),
+  ];
   final ChangeDetectorRef _changeDetectorRef;
   final DatatableDemoService _datatableDemoServicePt;
   final DatatableDemoService _datatableDemoServiceEn;

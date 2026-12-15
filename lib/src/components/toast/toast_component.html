@@ -1,8 +1,8 @@
 <div *ngIf="isMounted"
      [class]="resolvedToastClasses"
-     role="alert"
-     [attr.aria-live]="ariaLive"
-     aria-atomic="true"
+     [attr.role]="resolvedRole"
+     [attr.aria-live]="resolvedAriaLive"
+     [attr.aria-atomic]="'true'"
      [attr.data-label]="'li_toast'"
      [attr.data-value]="automationValue.trim().isNotEmpty ? automationValue : null"
      [attr.data-open]="isOpen ? 'true' : 'false'">
@@ -11,6 +11,7 @@
       [attr.data-label]="'li_toast_header'">
     <i *ngIf="hasIcon"
         [class]="resolvedIconClasses"
+        [attr.aria-hidden]="'true'"
         [attr.data-label]="'li_toast_icon'"></i>
     <div *ngIf="header.trim().isNotEmpty"
         class="fw-semibold me-auto"
@@ -24,7 +25,7 @@
     <button *ngIf="dismissible"
             type="button"
             [class]="resolvedCloseButtonClasses"
-            [attr.aria-label]="closeButtonAriaLabel"
+            [attr.aria-label]="resolvedCloseButtonAriaLabel"
             [attr.data-label]="'li_toast_close'"
             (click)="hide()"></button>
   </div>

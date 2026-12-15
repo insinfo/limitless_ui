@@ -1,9 +1,13 @@
+import 'dart:async';
+import 'dart:html' as html;
+
 import 'package:limitless_ui_example/limitless_ui_example.dart';
 
 @Component(
   selector: 'sweet-alert-page',
   templateUrl: 'sweet_alert_page.html',
   directives: [
+    DemoA11yCardComponent,
     coreDirectives,
     DemoPageBreadcrumbComponent,
     LiTabsComponent,
@@ -13,7 +17,222 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   ],
   providers: [ClassProvider(SweetAlertService)],
 )
-class SweetAlertPageComponent {
+class SweetAlertPageComponent implements OnDestroy {
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="dialog" + aria-modal', 'O modal é um diálogo; não é mais região viva (sem aria-live).', 'The modal is a dialog; it is no longer a live region (no aria-live).'),
+    DemoA11yItem('aria-labelledby / aria-describedby', 'Só apontam para título e corpo que existem.', 'Only point to a title and body that exist.'),
+    DemoA11yItem('role="status" / role="alert"', 'Toasts: erro e alerta interrompem; os demais esperam a vez.', 'Toasts: error and warning interrupt; the others wait their turn.'),
+    DemoA11yItem('aria-hidden="true"', 'Os ícones !, i e ? ficam fora da leitura.', 'The !, i and ? icons stay out of the reading.'),
+    DemoA11yItem('aria-invalid + role="alert"', 'A validação do prompt marca o campo e anuncia o erro, ligado por aria-describedby.', 'Prompt validation marks the field and announces the error, linked through aria-describedby.'),
+    DemoA11yItem('role="radiogroup"', 'Rádios formam grupo nomeado, com name próprio por diálogo.', 'Radios form a named group, with a name of their own per dialog.'),
+    DemoA11yItem('aria-label / aria-labelledby', 'O campo do prompt é nomeado por inputLabel ou, sem ele, pelo título.', 'The prompt field is named by inputLabel or, without it, by the title.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey('Tab / Shift+Tab', 'Circula dentro do modal.', 'Cycles inside the modal.'),
+    DemoA11yKey('Esc', 'Fecha só o diálogo de cima, sem fechar um li-modal atrás.', 'Closes only the topmost dialog, without closing a li-modal behind.'),
+    DemoA11yKey('Enter', 'No campo do prompt: confirma (mesmo com allowEscapeKey desligado).', 'In the prompt field: confirms (even with allowEscapeKey off).'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('LiLocale.defaultLocale', 'Idioma do nome do botão de fechar (Fechar/Close).', 'Language of the close button name (Fechar/Close).'),
+    DemoA11yItem('inputLabel', 'Nome acessível do campo do prompt.', 'Accessible name of the prompt field.'),
+    DemoA11yItem('allowEscapeKey', 'false: Esc não fecha, mas também não chega à página.', 'false: Escape does not close, and does not reach the page either.'),
+  ];
+
+  static const List<DemoA11yItem> a11yPopoverAria = <DemoA11yItem>[
+    DemoA11yItem('role="alert"', 'Padrão: o popover é anunciado assim que aparece — serve para a recusa de um comando.', 'Default: the popover is announced as soon as it appears — meant for a refused command.'),
+    DemoA11yItem('role="status"', 'Com role: \'status\', o anúncio espera o leitor de tela terminar o que está lendo.', 'With role: \'status\', the announcement waits until the screen reader is idle.'),
+    DemoA11yItem('aria-describedby', 'O alvo recebe o id do popover enquanto ele está aberto, sem perder os ids que já tinha; o id sai ao fechar.', 'The target gets the popover id while it is open, keeping the ids it already had; the id leaves when it closes.'),
+  ];
+
+  static const List<DemoA11yKey> a11yPopoverKeys = <DemoA11yKey>[
+    DemoA11yKey('Esc', 'Fecha o popover e tira o id do aria-describedby do alvo.', 'Closes the popover and removes its id from the target aria-describedby.'),
+  ];
+
+  static const List<DemoA11yItem> a11yPopoverOptions = <DemoA11yItem>[
+    DemoA11yItem('role', '\'alert\' (padrão) ou \'status\'; qualquer outro valor vale como alert.', '\'alert\' (default) or \'status\'; any other value counts as alert.'),
+    DemoA11yItem('timeout', 'null deixa o popover aberto até clique, clique fora ou Esc.', 'null keeps the popover open until a click, a click outside or Escape.'),
+  ];
+
+  static const List<DemoA11yItem> a11yCloseAria = <DemoA11yItem>[
+    DemoA11yItem('aria-label (botão ×)', 'O botão de fechar, que só mostra ×, tem nome acessível.', 'The close button, which only shows ×, has an accessible name.'),
+  ];
+
+  static const List<DemoA11yItem> a11yCloseOptions = <DemoA11yItem>[
+    DemoA11yItem('closeButtonAriaLabel', 'Parâmetro da chamada: vence tudo.', 'Call parameter: wins over everything.'),
+    DemoA11yItem('SweetAlert.defaultCloseButtonAriaLabel', 'Estático anulável, para a aplicação toda; null segue o idioma.', 'Nullable static, for the whole application; null follows the language.'),
+    DemoA11yItem('LiLocale.defaultLocale', 'Por último: Fechar (pt_BR) ou Close (en).', 'Last: Fechar (pt_BR) or Close (en).'),
+  ];
+
+  /// Papel do popover da demonstração: `alert` ou `status`.
+  String a11yPopoverRole = 'alert';
+
+  /// Idioma dos textos do popover da demonstração.
+  String a11yPopoverLocale = 'pt_BR';
+
+  bool get a11yIsEnglishLocale => LiLocale.isEnglish(a11yPopoverLocale);
+
+  /// `aria-describedby` atual do alvo do popover, lido do DOM.
+  String a11yPopoverDescribedBy = '-';
+
+  /// `role` do popover aberto, lido do DOM.
+  String a11yPopoverLiveRole = '-';
+
+  @ViewChild('a11yPopoverTarget')
+  html.Element? a11yPopoverTarget;
+
+  html.MutationObserver? _popoverObserver;
+
+  void showA11yRolePopover() {
+    final target = a11yPopoverTarget;
+    if (target == null) {
+      return;
+    }
+    _observePopoverTarget(target);
+    final en = a11yIsEnglishLocale;
+    SweetAlertPopover.showPopover(
+      target,
+      a11yPopoverRole == 'status'
+          ? (en ? 'Draft saved 2 minutes ago.' : 'Rascunho salvo há 2 minutos.')
+          : (en ? 'Select at least one process.' : 'Selecione ao menos um processo.'),
+      title: en ? 'Warning' : 'Atenção',
+      role: a11yPopoverRole,
+      timeout: const Duration(seconds: 6),
+    );
+    _readPopoverState(target);
+  }
+
+  void _observePopoverTarget(html.Element target) {
+    if (_popoverObserver != null) {
+      return;
+    }
+    // O MutationObserver do dart:html roda na zona: o ciclo de detecção roda
+    // depois de cada mudança e o estado na tela acompanha o DOM.
+    _popoverObserver = html.MutationObserver((_, __) => _readPopoverState(target))
+      ..observe(target,
+          attributes: true, attributeFilter: <String>['aria-describedby']);
+  }
+
+  void _readPopoverState(html.Element target) {
+    final describedBy = target.getAttribute('aria-describedby');
+    a11yPopoverDescribedBy = describedBy ?? '-';
+    var role = '-';
+    for (final id in (describedBy ?? '').split(' ')) {
+      final element = id.isEmpty ? null : html.document.getElementById(id);
+      if (element != null && element.classes.contains('popover')) {
+        role = element.getAttribute('role') ?? '-';
+      }
+    }
+    a11yPopoverLiveRole = role;
+  }
+
+  /// Idioma do card do botão de fechar. Este card muda
+  /// [LiLocale.defaultLocale] de verdade; o valor original volta em
+  /// [ngOnDestroy].
+  String a11yCloseLocale = LiLocale.defaultLocale;
+  final String _initialDefaultLocale = LiLocale.defaultLocale;
+  final String? _initialDefaultCloseLabel =
+      SweetAlert.defaultCloseButtonAriaLabel;
+
+  /// Texto do parâmetro `closeButtonAriaLabel` da chamada.
+  String a11yCloseParam = '';
+
+  /// `aria-label` do botão × do último diálogo aberto, lido do DOM.
+  String a11yCloseRendered = '-';
+
+  bool get a11yHasDefaultCloseLabel =>
+      SweetAlert.defaultCloseButtonAriaLabel != null;
+
+  String get a11yCurrentLocale => LiLocale.defaultLocale;
+
+  String get a11yDefaultCloseLabelState =>
+      SweetAlert.defaultCloseButtonAriaLabel ?? 'null';
+
+  /// O que `SweetAlert` vai escrever no botão ×, pela precedência
+  /// parâmetro > estático > [LiLocale.defaultLocale].
+  String get a11yClosePreview => SweetAlert.resolveCloseButtonAriaLabel(
+      a11yCloseParam.trim().isEmpty ? null : a11yCloseParam);
+
+  void setA11yCloseLocale(String locale) {
+    a11yCloseLocale = locale;
+    LiLocale.defaultLocale = locale;
+  }
+
+  void toggleDefaultCloseLabel() {
+    SweetAlert.defaultCloseButtonAriaLabel = a11yHasDefaultCloseLabel
+        ? null
+        : (LiLocale.isEnglish(a11yCloseLocale) ? 'Dismiss' : 'Dispensar');
+  }
+
+  void onCloseParamInput(html.Event event) {
+    final target = event.target;
+    if (target is html.InputElement) {
+      a11yCloseParam = target.value ?? '';
+    }
+  }
+
+  Future<void> showA11yCloseButton() async {
+    final param = a11yCloseParam.trim();
+    await SweetAlert.show(
+      title: a11yIsPt ? 'Botão de fechar' : 'Close button',
+      message: a11yIsPt
+          ? 'Passe o leitor de tela no × do canto.'
+          : 'Move the screen reader to the × in the corner.',
+      showCloseButton: true,
+      closeButtonAriaLabel: param.isEmpty ? null : param,
+      onOpen: (popup) {
+        a11yCloseRendered =
+            popup.querySelector('.swal2-close')?.getAttribute('aria-label') ??
+                '-';
+      },
+    );
+  }
+
+  @override
+  void ngOnDestroy() {
+    _popoverObserver?.disconnect();
+    _popoverObserver = null;
+    LiLocale.defaultLocale = _initialDefaultLocale;
+    SweetAlert.defaultCloseButtonAriaLabel = _initialDefaultCloseLabel;
+  }
+
+  /// Idioma do exemplo do card de acessibilidade, aplicado em
+  /// [LiLocale.defaultLocale] só durante a chamada.
+  String a11yLocale = 'pt_BR';
+  String a11yResult = '-';
+
+  bool get a11yIsPt => i18n.isPortuguese;
+
+  Future<void> showA11yPrompt() async {
+    final previous = LiLocale.defaultLocale;
+    LiLocale.defaultLocale = a11yLocale;
+    final future = SweetAlert.prompt(
+      title: a11yIsPt ? 'Motivo da correção' : 'Correction reason',
+      showCloseButton: true,
+      inputValidator: (value) => value.trim().isEmpty
+          ? (a11yIsPt ? 'Informe o motivo.' : 'Enter the reason.')
+          : null,
+    );
+    LiLocale.defaultLocale = previous;
+    final result = await future;
+    a11yResult = result.isConfirmed
+        ? 'confirmed: ${result.value}'
+        : 'dismissed: ${result.dismissReason}';
+  }
+
+  Future<void> showA11yStacked() async {
+    SweetAlert.show(title: a11yIsPt ? 'Diálogo de baixo' : 'Bottom dialog');
+    final top = await SweetAlert.show(
+      title: a11yIsPt ? 'Diálogo de cima' : 'Top dialog',
+      message: a11yIsPt
+          ? 'Esc fecha só este; o de baixo continua.'
+          : 'Escape closes only this one; the bottom one stays.',
+    );
+    a11yResult = 'top: ${top.dismissReason ?? 'confirmed'}';
+  }
+
+
   SweetAlertPageComponent(this.i18n, this.sweetAlertService);
 
   final DemoI18nService i18n;

@@ -4,6 +4,8 @@ import 'dart:html' as html;
 import 'package:essential_core/essential_core.dart';
 import 'package:ngdart/angular.dart';
 
+import '../../core/li_locale.dart';
+
 import '../../directives/css_style_directive.dart';
 import 'tag_editor_component.dart';
 import 'tag_models.dart';
@@ -44,9 +46,18 @@ class LiTagManagerOptionView {
   changeDetection: ChangeDetectionStrategy.onPush,
 )
 class LiTagManagerComponent implements OnDestroy {
-  LiTagManagerComponent(this._changeDetectorRef);
+  LiTagManagerComponent(this._changeDetectorRef, this._hostElement)
+      : _idPrefix = 'li-tag-manager-${_nextSequence++}';
+
+  static int _nextSequence = 0;
 
   final ChangeDetectorRef _changeDetectorRef;
+  final html.Element _hostElement;
+  final String _idPrefix;
+
+  /// Id of the control that opened the editor, focused again when the editor
+  /// closes (the list is rebuilt, so the element itself is gone).
+  String? _returnFocusId;
 
   final StreamController<List<dynamic>> _valueChangeController =
       StreamController<List<dynamic>>.broadcast();
@@ -243,6 +254,40 @@ class LiTagManagerComponent implements OnDestroy {
     return _isEnglishLocale ? 'Create new tag' : 'Criar nova etiqueta';
   }
 
+  /// Accessible name of the back button of the editor.
+  String get resolvedBackButtonLabel => LiLocale.isEnglish(locale) ? 'Back' : 'Voltar';
+
+  /// Accessible name of the reload button.
+  String get resolvedReloadButtonLabel =>
+      _isEnglishLocale ? 'Reload tags' : 'Recarregar etiquetas';
+
+  /// Accessible name of the search field (its placeholder is not a label).
+  String get resolvedSearchAriaLabel =>
+      _isEnglishLocale ? 'Search tags' : 'Buscar etiquetas';
+
+  String editButtonLabel(LiTagManagerOptionView option) =>
+      _isEnglishLocale ? 'Edit ${option.label}' : 'Editar ${option.label}';
+
+  String deleteButtonLabel(LiTagManagerOptionView option) =>
+      _isEnglishLocale ? 'Delete ${option.label}' : 'Excluir ${option.label}';
+
+  String editButtonId(int index) => '$_idPrefix-edit-$index';
+
+  String get createButtonId => '$_idPrefix-create';
+
+  /// Whether the row of [option] can be toggled (it is then a checkbox).
+  bool isSelectable(LiTagManagerOptionView option) =>
+      allowSelection && !option.disabled && !isDisabled;
+
+  /// Space and Enter toggle a selectable row, like a native checkbox.
+  void onItemKeydown(LiTagManagerOptionView option, html.KeyboardEvent event) {
+    if (event.key != ' ' && event.key != 'Enter') {
+      return;
+    }
+    event.preventDefault();
+    toggleSelection(option);
+  }
+
   void onSearchInput(String? value) {
     _searchQuery = value?.trim() ?? '';
     _applySearchQuery(_searchQuery);
@@ -263,6 +308,7 @@ class LiTagManagerComponent implements OnDestroy {
     }
 
     isEditing = true;
+    _returnFocusId = createButtonId;
     _editingExistingItem = false;
     _editingOriginalValue = null;
     editorValue = <String, dynamic>{
@@ -270,6 +316,32 @@ class LiTagManagerComponent implements OnDestroy {
       colorKey: liDefaultTagColor,
     };
     _changeDetectorRef.markForCheck();
+    _focusEditorAfterRender();
+  }
+
+  /// Entering the editor removes the button that had the focus; the focus
+  /// goes to the name field instead of being lost (WCAG 2.4.3).
+  void _focusEditorAfterRender() {
+    Timer.run(() {
+      final input = _hostElement.querySelector('.li-tag-manager__editor input');
+      if (input is html.InputElement) {
+        input.focus();
+      }
+    });
+  }
+
+  /// Leaving the editor gives the focus back to the button that opened it.
+  void _restoreFocusAfterEditor() {
+    final id = _returnFocusId;
+    _returnFocusId = null;
+    if (id == null) {
+      return;
+    }
+    Timer.run(() {
+      final target = html.document.getElementById(id) ??
+          _hostElement.querySelector('.li-tag-manager__list [tabindex="0"]');
+      target?.focus();
+    });
   }
 
   void startEdit(LiTagManagerOptionView option, html.Event event) {
@@ -280,17 +352,21 @@ class LiTagManagerComponent implements OnDestroy {
     }
 
     isEditing = true;
+    final index = options.indexOf(option);
+    _returnFocusId = index < 0 ? null : editButtonId(index);
     _editingExistingItem = true;
     _editingOriginalValue = option.model;
     editorValue = Map<String, dynamic>.from(option.sourceMap)
       ..[labelKey] = option.label
       ..[colorKey] = option.color;
     _changeDetectorRef.markForCheck();
+    _focusEditorAfterRender();
   }
 
   void cancelEditing() {
     isEditing = false;
     _changeDetectorRef.markForCheck();
+    _restoreFocusAfterEditor();
   }
 
   void requestDelete(LiTagManagerOptionView option, html.Event event) {
@@ -346,6 +422,7 @@ class LiTagManagerComponent implements OnDestroy {
 
     isEditing = false;
     _changeDetectorRef.markForCheck();
+    _restoreFocusAfterEditor();
   }
 
   @override

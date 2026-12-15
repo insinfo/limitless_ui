@@ -13,6 +13,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     LiTabsComponent,
     LiTabxDirective,
     liBreadcrumbDirectives,
+    DemoA11yCardComponent,
   ],
 )
 class BreadcrumbsPageComponent {
@@ -31,6 +32,25 @@ class BreadcrumbsPageComponent {
 </li-breadcrumb>''';
 
   final DemoI18nService i18n;
+
+  /// Idioma dos textos de leitor de tela do exemplo de acessibilidade.
+  String a11yLocale = 'pt_BR';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('nav[aria-label]', 'landmark "Trilha de navegação" / "Breadcrumb".', 'landmark "Trilha de navegação" / "Breadcrumb".'),
+    DemoA11yItem('aria-current="page"', 'no item ativo.', 'on the active item.'),
+    DemoA11yItem('::before / ""', 'o separador do tema fica dentro do link e não entra mais no nome dele.',
+        'the theme divider sits inside the link and is no longer part of its name.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[
+    DemoA11yKey('Tab', 'Percorre os links da trilha.', 'Goes through the trail links.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'idioma do nome do landmark (pt_BR padrão; en*).', 'language of the landmark name (pt_BR default; en*).'),
+    DemoA11yItem('aria-label', 'vazio usa o texto do locale; o valor da aplicação vence.', 'blank uses the locale text; the application value wins.'),
+  ];
   Messages get t => i18n.t;
   bool get isPt => i18n.isPortuguese;
 

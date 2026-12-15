@@ -1,27 +1,30 @@
-<button [type]="type" [class]="resolvedButtonClasses" [disabled]="disabled || loading">
+<button [type]="type" [class]="resolvedButtonClasses" [disabled]="disabled || loading"
+    [attr.aria-label]="resolvedAriaLabel"
+    [attr.aria-busy]="loading ? 'true' : null">
   <!-- Labeled mode: icon before text -->
   <span *ngIf="isLabeledStart && (hasIcon || loading)" [class]="resolvedLabeledIconClasses">
-    <i [class]="resolvedLabeledInnerIconClasses"></i>
+    <i [class]="resolvedLabeledInnerIconClasses" [attr.aria-hidden]="'true'"></i>
   </span>
 
   <!-- Loading state for non-labeled buttons -->
-  <i *ngIf="loading && !isLabeled && !iconOnly" [class]="resolvedLoadingInlineIconClasses"></i>
+  <i *ngIf="loading && !isLabeled && !iconOnly" [class]="resolvedLoadingInlineIconClasses" [attr.aria-hidden]="'true'"></i>
 
   <!-- Inline start icon -->
-  <i *ngIf="showInlineStartIcon" [class]="resolvedStartIconClasses"></i>
+  <i *ngIf="showInlineStartIcon" [class]="resolvedStartIconClasses" [attr.aria-hidden]="'true'"></i>
 
   <!-- Icon-only mode -->
-  <i *ngIf="showIconOnly" [class]="resolvedIconOnlyClasses"></i>
-  <i *ngIf="iconOnly && loading" [class]="resolvedLoadingIconOnlyClasses"></i>
+  <i *ngIf="showIconOnly" [class]="resolvedIconOnlyClasses" [attr.aria-hidden]="'true'"></i>
+  <i *ngIf="iconOnly && loading" [class]="resolvedLoadingIconOnlyClasses" [attr.aria-hidden]="'true'"></i>
 
   <!-- Text content (hidden when icon-only) -->
-  <span [class.d-none]="iconOnly"><ng-content></ng-content></span>
+  <span [class.visually-hidden]="iconOnly"><ng-content></ng-content></span>
+  <span *ngIf="loading" class="visually-hidden">, {{ loadingText }}</span>
 
   <!-- Inline end icon -->
-  <i *ngIf="showInlineEndIcon" [class]="resolvedEndIconClasses"></i>
+  <i *ngIf="showInlineEndIcon" [class]="resolvedEndIconClasses" [attr.aria-hidden]="'true'"></i>
 
   <!-- Labeled mode: icon after text -->
   <span *ngIf="isLabeledEnd && (hasIcon || loading)" [class]="resolvedLabeledIconClasses">
-    <i [class]="resolvedLabeledInnerIconClasses"></i>
+    <i [class]="resolvedLabeledInnerIconClasses" [attr.aria-hidden]="'true'"></i>
   </span>
 </button>

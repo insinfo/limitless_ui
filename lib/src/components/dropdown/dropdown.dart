@@ -7,6 +7,7 @@ import 'package:ngdart/angular.dart';
 import 'package:popper/popper.dart';
 
 import 'dropdown_config.dart';
+import '../../core/aria.dart';
 import '../../core/outside_click.dart';
 import '../../core/overlay_layers.dart';
 import '../../core/overlay_positioning.dart';
@@ -110,7 +111,8 @@ class LiDropdownDirective implements OnInit, OnDestroy {
   late final LiOverlayResizeWatch _resizeWatch =
       LiOverlayResizeWatch(() => _popperController?.update());
   StreamSubscription<html.MouseEvent>? _documentClickSubscription;
-  StreamSubscription<html.KeyboardEvent>? _documentKeySubscription;
+  void Function()? _removeEscapeListener;
+  StreamSubscription<html.Event>? _documentFocusInSubscription;
   StreamSubscription<html.Event>? _focusRestoreKeyUpSubscription;
 
   bool _open = false;
@@ -286,6 +288,12 @@ class LiDropdownDirective implements OnInit, OnDestroy {
 
   bool isOpen() => _open;
 
+  /// The id of the menu, which the toggle references in `aria-controls`.
+  String? get menuId {
+    final id = _menu?.nativeElement.id;
+    return id == null || id.isEmpty ? null : id;
+  }
+
   void open() {
     if (_open) {
       _updatePositioning();
@@ -415,10 +423,12 @@ class LiDropdownDirective implements OnInit, OnDestroy {
     }
 
     if (key == 'Tab') {
-      if (_open && _autoCloseMode != 'false') {
-        // Tab moves the focus on by itself; sending it to the toggle here
-        // would change where it lands.
-        Future<void>.microtask(() => _close(restoreFocus: false));
+      // Tab moves through the items like through any disclosure content; the
+      // menu closes when the focus leaves it (see [_setCloseHandlers]). A
+      // menu portaled to the body is not next to the toggle in the document,
+      // so the browser's own order is bridged here.
+      if (_open && _bodyContainer != null) {
+        _handleTabInBodyMenu(event, isFromAnchor: isFromAnchor);
       }
       return;
     }
@@ -459,6 +469,44 @@ class LiDropdownDirective implements OnInit, OnDestroy {
         itemElements[position].focus();
       }
       event.preventDefault();
+    }
+  }
+
+  void _handleTabInBodyMenu(html.KeyboardEvent event,
+      {required bool isFromAnchor}) {
+    final anchor = _anchor?.nativeElement;
+    final menu = _menu?.nativeElement;
+    if (anchor == null || menu == null) {
+      return;
+    }
+    final tabbables = liTabbableElements(menu);
+    final active = html.document.activeElement;
+    if (isFromAnchor) {
+      if (!event.shiftKey && tabbables.isNotEmpty) {
+        event.preventDefault();
+        tabbables.first.focus();
+      }
+      return;
+    }
+    if (tabbables.isEmpty || active == null || !menu.contains(active)) {
+      return;
+    }
+    if (event.shiftKey && identical(active, tabbables.first)) {
+      event.preventDefault();
+      anchor.focus();
+      return;
+    }
+    if (!event.shiftKey && identical(active, tabbables.last)) {
+      event.preventDefault();
+      final next = liTabbableAfter(anchor, skip: menu);
+      if (next != null) {
+        next.focus();
+      } else {
+        anchor.focus();
+      }
+      if (_autoCloseMode != 'false') {
+        _close(restoreFocus: false);
+      }
     }
   }
 
@@ -588,22 +636,59 @@ class LiDropdownDirective implements OnInit, OnDestroy {
       });
     }
 
-    _documentKeySubscription = html.document.onKeyDown.listen((event) {
-      if (!_open) {
-        return;
+    if (_autoCloseMode != 'false') {
+      // Closes the menu when the focus goes somewhere else (Tab past the last
+      // item, Shift+Tab past the toggle, a click on another control), without
+      // pulling the focus back.
+      _documentFocusInSubscription =
+          html.document.on['focusin'].listen((event) {
+        final target = event.target;
+        if (!_open || target is! html.Element) {
+          return;
+        }
+        if (_hostElement.contains(target) ||
+            (_menu?.nativeElement.contains(target) ?? false) ||
+            (_anchor?.nativeElement.contains(target) ?? false)) {
+          return;
+        }
+        _close(restoreFocus: false);
+      });
+    }
+
+    // On the window, in the capture phase: the Escape that closes the menu
+    // must not reach an enclosing modal or offcanvas, which listen on the
+    // document and would close as well.
+    _removeEscapeListener = liListenKeydownFirst((event) {
+      if (!_open || _normalizedDropdownKey(event) != 'Escape') {
+        return false;
       }
-      if (_normalizedDropdownKey(event) == 'Escape') {
-        close();
+      final target = event.target;
+      // An open submenu handles its own Escape and closes only itself.
+      if (target is html.Element &&
+          target.closest('.li-dropdown-submenu.show') != null) {
+        return false;
+      }
+      final active = html.document.activeElement;
+      final focusWasHere = active == null ||
+          identical(active, html.document.body) ||
+          identical(active, html.document.documentElement) ||
+          _hostElement.contains(active) ||
+          (_menu?.nativeElement.contains(active) ?? false);
+      _close(restoreFocus: false);
+      if (focusWasHere) {
         _anchor?.nativeElement.focus();
       }
+      return true;
     });
   }
 
   void _destroyDocumentHandlers() {
     _documentClickSubscription?.cancel();
-    _documentKeySubscription?.cancel();
+    _documentFocusInSubscription?.cancel();
+    _removeEscapeListener?.call();
     _documentClickSubscription = null;
-    _documentKeySubscription = null;
+    _documentFocusInSubscription = null;
+    _removeEscapeListener = null;
   }
 
   void _applyContainer() {
@@ -1121,8 +1206,15 @@ class LiDropdownMenuDirective implements OnInit, OnDestroy {
   @HostBinding('class.show')
   bool get hostShowClass => dropdown.isOpen();
 
+  static int _nextId = 0;
+
   @override
   void ngOnInit() {
+    // A stable id for the toggle's `aria-controls`; an id given by the
+    // application is kept.
+    if (nativeElement.id.isEmpty) {
+      nativeElement.id = 'li-dropdown-menu-${_nextId++}';
+    }
     dropdown.registerMenu(this);
   }
 
@@ -1561,6 +1653,10 @@ class LiDropdownAnchorDirective implements OnInit, OnDestroy {
   @HostBinding('attr.aria-expanded')
   String get hostAriaExpanded => dropdown.isOpen().toString();
 
+  /// Points to the menu the toggle shows and hides.
+  @HostBinding('attr.aria-controls')
+  String? get hostAriaControls => dropdown.menuId;
+
   @override
   void ngOnInit() {
     dropdown.registerAnchor(this);
@@ -1633,6 +1729,12 @@ class LiDropdownItemDirective implements OnInit, OnDestroy {
   @HostBinding('attr.disabled')
   String? get hostDisabledAttribute =>
       nativeElement is html.ButtonElement && disabled ? '' : null;
+
+  /// A disabled link or `div` has no native disabled state; screen readers
+  /// learn it from `aria-disabled`. A disabled button already says so.
+  @HostBinding('attr.aria-disabled')
+  String? get hostAriaDisabled =>
+      disabled && nativeElement is! html.ButtonElement ? 'true' : null;
 
   @override
   void ngOnInit() {

@@ -4,6 +4,7 @@
     [attr.data-value]="contentId"
     [attr.data-open]="isExpanded ? 'true' : 'false'">
   <button
+      [attr.id]="buttonId"
       [attr.aria-controls]="contentId"
       [attr.aria-expanded]="isExpanded.toString()"
       [attr.disabled]="disabled ? '' : null"
@@ -28,7 +29,8 @@
 </h2>
 
 <div
-    [attr.aria-labelledby]="headerId"
+    [attr.role]="'region'"
+    [attr.aria-labelledby]="buttonId"
     [attr.id]="contentId"
     [attr.data-label]="'li_accordion_panel'"
     [attr.data-value]="contentId"

@@ -1,6 +1,7 @@
 import 'package:ngdart/angular.dart';
 import 'package:ngrouter/ngrouter.dart';
 
+import '../../core/li_locale.dart';
 import '../breadcrumbs/breadcrumbs_component.dart';
 
 const liPageHeaderDirectives = <Object>[
@@ -124,8 +125,15 @@ class LiPageHeaderComponent {
   @Input()
   String breadcrumbClass = 'py-2';
 
+  /// Language of the texts written for screen readers: English when it
+  /// starts with `en`, Brazilian Portuguese otherwise.
   @Input()
-  String breadcrumbAriaLabel = 'Breadcrumb';
+  String locale = 'pt_BR';
+
+  /// Name of the breadcrumb `nav` landmark. Blank uses the text of [locale]
+  /// (`Trilha de navegação` / `Breadcrumb`).
+  @Input()
+  String breadcrumbAriaLabel = '';
 
   @Input()
   String breadcrumbLineClass = 'w-100';
@@ -142,8 +150,22 @@ class LiPageHeaderComponent {
   @Input()
   String homeRouterLink = '';
 
+  /// Name of the home link, which shows only an icon. Blank uses the text
+  /// of [locale] (`Início` / `Home`).
   @Input()
-  String homeAriaLabel = 'Início';
+  String homeAriaLabel = '';
+
+  /// [breadcrumbAriaLabel] when set, otherwise the text of [locale].
+  String get resolvedBreadcrumbAriaLabel {
+    final own = breadcrumbAriaLabel.trim();
+    return own.isNotEmpty ? own : LiA11yTexts.of(locale).breadcrumb;
+  }
+
+  /// [homeAriaLabel] when set, otherwise the text of [locale].
+  String get resolvedHomeAriaLabel {
+    final own = homeAriaLabel.trim();
+    return own.isNotEmpty ? own : LiA11yTexts.of(locale).home;
+  }
 
   @Input()
   String homeIconClass = 'ph-house';

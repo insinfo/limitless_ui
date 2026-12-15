@@ -13,7 +13,8 @@ import 'package:test/test.dart';
 /// a visually hidden label, the spinner and bars hidden from screen readers.
 void main() {
   tearDown(() {
-    LiSimpleLoading.defaultLabel = 'Carregando';
+    LiSimpleLoading.defaultLabel = null;
+    LiLocale.defaultLocale = 'pt_BR';
     LiSimpleLoading.hideAll();
   });
 
@@ -59,6 +60,37 @@ void main() {
     await afterLabelDelay();
     expect(label().text, 'Loading');
     fallback.hide();
+  });
+
+  test('without defaultLabel the label follows LiLocale.defaultLocale',
+      () async {
+    LiLocale.defaultLocale = 'en_US';
+    final english = LiSimpleLoading()..showSimple();
+    await afterLabelDelay();
+    expect(label().text, 'Loading');
+    english.hide();
+
+    LiLocale.defaultLocale = 'pt_BR';
+    final portuguese = LiSimpleLoading()..showSimple();
+    await afterLabelDelay();
+    expect(label().text, 'Carregando');
+    portuguese.hide();
+  });
+
+  test('precedence: own label, then defaultLabel, then LiLocale', () async {
+    LiLocale.defaultLocale = 'en';
+    LiSimpleLoading.defaultLabel = 'Aguarde';
+
+    final global = LiSimpleLoading()..showSimple();
+    await afterLabelDelay();
+    expect(label().text, 'Aguarde',
+        reason: 'defaultLabel set by the app wins over the locale text');
+    global.hide();
+
+    final own = LiSimpleLoading(label: 'Saving')..showSimple();
+    await afterLabelDelay();
+    expect(label().text, 'Saving', reason: 'the instance label wins');
+    own.hide();
   });
 
   test('every presentation gets the same semantics', () async {

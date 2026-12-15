@@ -77,6 +77,28 @@
             </div>
           </div>
         </li-tabx>
+
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Região rolável nomeada (landmark region)"
+                patternEn="Named scrollable region (region landmark)"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/examples/region.html"
+                [notePt]="a11yNotePt"
+                [noteEn]="a11yNoteEn"
+                [aria]="a11yAria"
+                [keyboard]="a11yKeyboard"
+                [options]="a11yOptions"
+                [locale]="a11yLocale"
+                (localeChange)="a11yLocale = $event">
+              <li-highlight #a11yHighlight [code]="a11yWideSnippet" language="dart" [locale]="a11yLocale"></li-highlight>
+              <p a11y-state class="mb-0 mt-2">
+                tabindex: <code>0</code> · role: <code>region</code> ·
+                aria-label: <code>{{ a11yHighlight.resolvedAriaLabel }}</code>
+              </p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

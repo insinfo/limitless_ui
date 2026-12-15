@@ -8,6 +8,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     coreDirectives,
     DemoPageBreadcrumbComponent,
     formDirectives,
+    DemoA11yCardComponent,
     LiHighlightComponent,
     LiTabsComponent,
     LiTabxDirective,
@@ -166,6 +167,83 @@ await waitForAttributeMatching(
 </li-select>''';
 
   final DemoI18nService i18n;
+
+  String a11yLocale = 'pt_BR';
+  String? a11yCity = 'bau';
+  bool a11yInvalid = false;
+  static const List<Map<String, dynamic>> a11yCities = <Map<String, dynamic>>[
+    <String, dynamic>{'id': 'ara', 'label': 'Araraquara'},
+    <String, dynamic>{'id': 'bau', 'label': 'Bauru'},
+    <String, dynamic>{'id': 'cam', 'label': 'Campinas'},
+  ];
+
+  @ViewChild('a11ySelect')
+  LiSelectComponent? a11ySelect;
+
+  /// `aria-describedby` atual do exemplo de acessibilidade.
+  String get a11yDescribedBy => a11ySelect?.resolvedDescribedBy ?? '-';
+
+  /// `aria-activedescendant` atual do exemplo de acessibilidade.
+  String get a11yActiveDescendant => a11ySelect?.activeDescendantId ?? '-';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem(
+        'role="combobox" + aria-expanded + aria-controls',
+        'O gatilho é um combobox que controla a listbox do painel.',
+        'The trigger is a combobox that controls the listbox of the panel.'),
+    DemoA11yItem(
+        'aria-activedescendant',
+        'Opção destacada pelo teclado, no gatilho e também no campo de busca do painel.',
+        'Option highlighted by the keyboard, on the trigger and also on the search field of the panel.'),
+    DemoA11yItem(
+        'role="listbox" / role="option" + aria-selected',
+        'Lista de opções com a selecionada marcada.',
+        'Option list with the selected one marked.'),
+    DemoA11yItem(
+        'aria-describedby',
+        'Aponta para a mensagem de erro e o helperText enquanto estão na tela (ids estáveis), e depois para describedBy.',
+        'Points at the error message and the helperText while they are on screen (stable ids), then at describedBy.'),
+    DemoA11yItem(
+        'aria-invalid="true"',
+        'Marca o campo enquanto o erro está visível.',
+        'Marks the field while the error is visible.'),
+  ];
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey(
+        '↓ / ↑',
+        'Fechado: troca o valor como o select nativo. Aberto: move o destaque.',
+        'Closed: changes the value like the native select. Open: moves the highlight.'),
+    DemoA11yKey(
+        'Enter / F4 / Alt+↓',
+        'Abre o painel; aberto, Enter escolhe a opção destacada.',
+        'Opens the panel; when open, Enter picks the highlighted option.'),
+    DemoA11yKey(
+        'Home / End',
+        'Primeira / última opção.',
+        'First / last option.'),
+    DemoA11yKey(
+        'Delete / Backspace',
+        'Limpa a seleção quando showClearButton está ligado (o botão de limpar fica dentro do combobox).',
+        'Clears the selection when showClearButton is on (the clear button sits inside the combobox).'),
+    DemoA11yKey(
+        'Esc / Tab',
+        'Fecha o painel.',
+        'Closes the panel.'),
+  ];
+  static const List<DemoA11yItem> a11yOpts = <DemoA11yItem>[
+    DemoA11yItem(
+        'locale',
+        'Idioma dos textos de leitor de tela (pt_BR por padrão; en usa inglês).',
+        'Language of the screen reader texts (pt_BR by default; en uses English).'),
+    DemoA11yItem(
+        'describedBy',
+        'Ids de outros elementos que descrevem o campo, somados depois da mensagem de erro e do helperText.',
+        'Ids of other elements that describe the field, appended after the error message and the helperText.'),
+    DemoA11yItem(
+        'helperText, errorText',
+        'Mensagens com id estável, ligadas ao combobox.',
+        'Messages with stable ids, linked to the combobox.'),
+  ];
   Messages get t => i18n.t;
   bool get isPortuguese => i18n.isPortuguese;
 

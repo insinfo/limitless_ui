@@ -5,6 +5,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   templateUrl: 'time_picker_page.html',
   styleUrls: ['time_picker_page.css'],
   directives: [
+    DemoA11yCardComponent,
     coreDirectives,
     DemoPageBreadcrumbComponent,
     formDirectives,
@@ -16,6 +17,43 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
   ],
 )
 class TimePickerPageComponent {
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="combobox" + aria-haspopup="dialog"', 'O campo anuncia que abre um diálogo; aria-expanded e aria-controls apontam o painel.', 'The field announces that it opens a dialog; aria-expanded and aria-controls point to the panel.'),
+    DemoA11yItem('aria-describedby / aria-invalid', 'Mensagem de erro e texto de ajuda ligados ao campo pelos ids.', 'Error message and helper text linked to the field by their ids.'),
+    DemoA11yItem('role="dialog" + aria-labelledby', 'O painel é um diálogo nomeado pelo título; Tab não sai dele.', 'The panel is a dialog named by its title; Tab does not leave it.'),
+    DemoA11yItem('role="spinbutton"', 'Horas e minutos com aria-valuenow, aria-valuemin, aria-valuemax e aria-valuetext (com AM/PM).', 'Hours and minutes with aria-valuenow, aria-valuemin, aria-valuemax and aria-valuetext (with AM/PM).'),
+    DemoA11yItem('aria-pressed', 'Botões AM/PM dizem qual período está ativo.', 'AM/PM buttons say which one is active.'),
+    DemoA11yItem('aria-hidden (relógio)', 'O mostrador é atalho de mouse; o teclado usa os spinbuttons.', 'The dial is a pointer shortcut; the keyboard uses the spin buttons.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey('Enter / Espaço / ↓', 'No campo: abre com o foco nas horas.', 'On the field: opens with focus on the hours.'),
+    DemoA11yKey('↑ / ↓', 'Soma / subtrai uma hora ou um minuto.', 'Adds / subtracts one hour or one minute.'),
+    DemoA11yKey('PageUp / PageDown', 'Três horas ou cinco minutos.', 'Three hours or five minutes.'),
+    DemoA11yKey('Home / End', 'Valor mínimo / máximo.', 'Minimum / maximum value.'),
+    DemoA11yKey('Esc', 'Fecha sem aplicar e devolve o foco ao campo.', 'Closes without applying and returns focus to the field.'),
+    DemoA11yKey('Tab / Shift+Tab', 'Circula dentro do diálogo.', 'Cycles inside the dialog.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'Idioma dos nomes lidos pelo leitor de tela (pt_BR padrão, en).', 'Language of the names read by screen readers (pt_BR default, en).'),
+    DemoA11yItem('inputId / ariaLabel', 'Id do campo para um <label for> externo e nome acessível quando não há rótulo visível.', 'Field id for an external <label for> and accessible name when there is no visible label.'),
+    DemoA11yItem('describedBy', 'Ids extras somados ao aria-describedby, depois do erro e da ajuda.', 'Extra ids appended to aria-describedby, after the error and the help.'),
+  ];
+
+  /// Idioma do exemplo do card de acessibilidade.
+  String a11yLocale = 'pt_BR';
+  Duration? a11yTime = const Duration(hours: 18, minutes: 30);
+
+  @ViewChild('a11yPicker')
+  LiTimePickerComponent? a11yPicker;
+
+  bool get a11yIsPt => i18n.isPortuguese;
+
+  /// Estado exibido no card: o painel está aberto?
+  String get a11yExpanded => (a11yPicker?.isOpen ?? false) ? 'true' : 'false';
+
+
   TimePickerPageComponent(this.i18n);
 
   static const String validationSnippet = '''

@@ -220,6 +220,20 @@
             <li-highlight [code]="componentApiSnippet" language="html"></li-highlight>
           </div>
         </li-tabx>
+        <li-tabx [header]="a11yIsPt ? 'Acessibilidade' : 'Accessibility'">
+          <div class="pt-3">
+      <demo-a11y-card patternPt="Dica" patternEn="Tooltip"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/"
+          notePt="A dica não tem textos próprios; o seletor de idioma não se aplica."
+          noteEn="The tooltip has no texts of its own; the language switch does not apply."
+          [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions" [showLocaleSwitch]="false">
+        <li-tooltip #a11yTooltip [text]="a11yIsPt ? 'Salva sem fechar a tela.' : 'Saves without closing the screen.'" placement="top">
+          <button class="btn btn-primary" type="button">{{ a11yIsPt ? 'Salvar' : 'Save' }}</button>
+        </li-tooltip>
+        <p a11y-state>open: <code>{{ a11yTooltip.isVisible }}</code></p>
+      </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

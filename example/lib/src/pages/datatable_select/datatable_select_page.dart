@@ -11,6 +11,7 @@ import '../datatable/datatable_demo_service.dart';
     coreDirectives,
     DemoPageBreadcrumbComponent,
     formDirectives,
+    DemoA11yCardComponent,
     LiDatatableSelectComponent,
     LiDatatableSelectTriggerDirective,
     LiDatatableSelectModalContentDirective,
@@ -139,6 +140,59 @@ await clickFirstVisible(page, '[data-label="li_dts_apply"]');
 await clickFirstVisible(page, '[data-label="li_dts_clear"]');''';
 
   final DemoI18nService i18n;
+
+  String a11yLocale = 'pt_BR';
+  bool a11yInvalid = false;
+  final Filters a11yFilter = Filters(limit: 5, offset: 0);
+
+  @ViewChild('a11ySelect')
+  LiDatatableSelectComponent? a11ySelect;
+
+  /// `aria-describedby` atual do exemplo de acessibilidade.
+  String get a11yDescribedBy => a11ySelect?.resolvedDescribedBy ?? '-';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem(
+        'role="combobox" + aria-haspopup="dialog"',
+        'O gatilho abre um diálogo (li-modal) com a tabela de busca.',
+        'The trigger opens a dialog (li-modal) with the lookup table.'),
+    DemoA11yItem(
+        'aria-expanded',
+        'true enquanto o diálogo está aberto.',
+        'true while the dialog is open.'),
+    DemoA11yItem(
+        'li-datatable',
+        'A tabela do diálogo herda o locale: checkboxes nomeados, aria-sort, região viva e nomes dos botões.',
+        'The dialog table inherits the locale: named checkboxes, aria-sort, live region and button names.'),
+    DemoA11yItem(
+        'aria-describedby',
+        'Aponta para a mensagem de erro e o helperText enquanto estão na tela (ids estáveis), e depois para describedBy.',
+        'Points at the error message and the helperText while they are on screen (stable ids), then at describedBy.'),
+    DemoA11yItem(
+        'aria-invalid="true"',
+        'Marca o campo enquanto o erro está visível.',
+        'Marks the field while the error is visible.'),
+  ];
+  static const List<DemoA11yKey> a11yKeys = <DemoA11yKey>[
+    DemoA11yKey(
+        'Enter / Espaço',
+        'Abre o diálogo de busca.',
+        'Opens the lookup dialog.'),
+    DemoA11yKey(
+        'Esc',
+        'Fecha o diálogo e devolve o foco ao gatilho.',
+        'Closes the dialog and returns the focus to the trigger.'),
+  ];
+  static const List<DemoA11yItem> a11yOpts = <DemoA11yItem>[
+    DemoA11yItem(
+        'locale',
+        'Idioma dos textos de leitor de tela (pt_BR por padrão; en usa inglês).',
+        'Language of the screen reader texts (pt_BR by default; en uses English).'),
+    DemoA11yItem(
+        'describedBy',
+        'Ids de outros elementos que descrevem o campo, somados depois da mensagem de erro e do helperText.',
+        'Ids of other elements that describe the field, appended after the error message and the helperText.'),
+  ];
   Messages get t => i18n.t;
   bool get isPt => i18n.isPortuguese;
 

@@ -12,6 +12,7 @@ import 'package:limitless_ui_example/messages_en.i18n.dart' as en;
     LiTabxDirective,
     LiFabComponent,
     LiHighlightComponent,
+    DemoA11yCardComponent,
   ],
 )
 class FabPageComponent {
@@ -45,6 +46,34 @@ class FabPageComponent {
   }
 
   final DemoI18nService i18n;
+
+  /// Idioma dos textos de leitor de tela do exemplo de acessibilidade.
+  String a11yLocale = 'pt_BR';
+
+  /// Se o menu do exemplo de acessibilidade está aberto.
+  bool a11yFabExpanded = false;
+
+  static const List<LiFabAction> a11yFabActions = <LiFabAction>[
+    LiFabAction(iconClass: 'ph-file-plus', label: 'Novo documento', value: 'new'),
+    LiFabAction(iconClass: 'ph-upload-simple', label: 'Enviar arquivo', value: 'upload'),
+  ];
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('aria-label', 'no gatilho só de ícone: label, ou "Abrir opções" / "Open options" pelo locale.',
+        'on the icon-only trigger: label, or "Abrir opções" / "Open options" by locale.'),
+    DemoA11yItem('aria-expanded + aria-controls', 'no gatilho, apontando para a lista de ações.', 'on the trigger, pointing to the action list.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[
+    DemoA11yKey('Enter / Espaço', 'Abre ou fecha as ações — também com toggleMode="hover".', 'Opens or closes the actions — also with toggleMode="hover".'),
+    DemoA11yKey('Esc', 'Fecha as ações e devolve o foco ao gatilho.', 'Closes the actions and returns the focus to the trigger.'),
+    DemoA11yKey('Tab', 'Percorre as ações abertas.', 'Goes through the open actions.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'idioma do nome padrão do gatilho (pt_BR padrão; en*).', 'language of the default trigger name (pt_BR default; en*).'),
+    DemoA11yItem('label', 'nome do gatilho; vence o texto do locale.', 'name of the trigger; wins over the locale text.'),
+  ];
   final Messages _pt;
   final en.MessagesEn _en;
 

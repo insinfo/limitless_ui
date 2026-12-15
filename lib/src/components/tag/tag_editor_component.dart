@@ -24,11 +24,26 @@ class LiTagEditorPresetColorView {
 )
 class LiTagEditorComponent implements OnDestroy {
   LiTagEditorComponent(this._changeDetectorRef) {
+    final sequence = _nextSequence++;
+    nameInputId = 'li-tag-editor-name-$sequence';
+    colorInputId = 'li-tag-editor-color-$sequence';
+    colorLabelId = 'li-tag-editor-color-label-$sequence';
     _applyPresetColors(liDefaultTagPalette);
     _applyValue(null, emitValueChange: false);
   }
 
+  static int _nextSequence = 0;
+
   final ChangeDetectorRef _changeDetectorRef;
+
+  /// Id of the name field, which its `<label for>` points to.
+  late final String nameInputId;
+
+  /// Id of the color field, which the color `<label for>` points to.
+  late final String colorInputId;
+
+  /// Id of the color label, which also names the swatch group.
+  late final String colorLabelId;
 
   final StreamController<Map<String, dynamic>> _valueChangeController =
       StreamController<Map<String, dynamic>>.broadcast();
@@ -171,6 +186,10 @@ class LiTagEditorComponent implements OnDestroy {
   }
 
   bool isSelectedPreset(String color) => normalizedColor == color;
+
+  /// Accessible name of a swatch: the swatches only show the color itself.
+  String swatchLabel(String color) =>
+      _isEnglishLocale ? 'Color $color' : 'Cor $color';
 
   void save() {
     if (!canSave) {

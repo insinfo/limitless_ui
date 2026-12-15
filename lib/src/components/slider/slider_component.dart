@@ -95,8 +95,39 @@ class LiSliderComponent
   @Input()
   String handleStyle = 'default';
 
+  /// Accessible name of the slider. Empty uses the [locale] text
+  /// ("Controle deslizante" / "Slider"); see [resolvedAriaLabel].
   @Input()
-  String ariaLabel = 'Slider';
+  String ariaLabel = '';
+
+  /// Language of the accessibility texts (`pt_BR` by default; any value that
+  /// starts with `en` uses English).
+  @Input()
+  String locale = 'pt_BR';
+
+  bool get _isEnglishLocale => locale.toLowerCase().startsWith('en');
+
+  /// [ariaLabel] or the [locale] text.
+  String get resolvedAriaLabel {
+    final own = ariaLabel.trim();
+    if (own.isNotEmpty) {
+      return own;
+    }
+    return _isEnglishLocale ? 'Slider' : 'Controle deslizante';
+  }
+
+  /// Accessible name of the lower handle of a range slider.
+  String get minimumHandleAriaLabel => _isEnglishLocale
+      ? 'Minimum $resolvedAriaLabel'
+      : '$resolvedAriaLabel mínimo';
+
+  /// Accessible name of the upper handle of a range slider.
+  String get maximumHandleAriaLabel => _isEnglishLocale
+      ? 'Maximum $resolvedAriaLabel'
+      : '$resolvedAriaLabel máximo';
+
+  /// `aria-orientation` of the handles; `null` for the horizontal default.
+  String? get ariaOrientation => isVertical ? 'vertical' : null;
 
   @Input()
   String? name;
@@ -785,8 +816,19 @@ class LiSliderComponent
           ? 'top: ${firstPosition.toStringAsFixed(4)}%;'
           : 'left: ${firstPosition.toStringAsFixed(4)}%;'
       ..tooltip = _formatValue(_activeLowerOrSingleValue)
+      ..valueNow = _toOutputNum(_activeLowerOrSingleValue).toString()
+      // WAI-ARIA APG multi-thumb slider: each handle reports the range it can
+      // actually reach, so the lower one stops at the upper one (minus the
+      // margin) and vice versa.
+      ..valueMin = _toOutputNum(min.toDouble()).toString()
+      ..valueMax = range
+          ? _toOutputNum((_upperValue - margin.toDouble())
+                  .clamp(min.toDouble(), max.toDouble())
+                  .toDouble())
+              .toString()
+          : _toOutputNum(max.toDouble()).toString()
       ..cssClass = _handleClassForIndex(0)
-      ..ariaLabel = range ? 'Minimum ${ariaLabel.trim()}' : ariaLabel.trim();
+      ..ariaLabel = range ? minimumHandleAriaLabel : resolvedAriaLabel;
 
     if (range) {
       final secondPosition = _valueToPositionPercent(_upperValue);
@@ -797,8 +839,14 @@ class LiSliderComponent
             ? 'top: ${secondPosition.toStringAsFixed(4)}%;'
             : 'left: ${secondPosition.toStringAsFixed(4)}%;'
         ..tooltip = _formatValue(_upperValue)
+        ..valueNow = _toOutputNum(_upperValue).toString()
+        ..valueMin = _toOutputNum((_lowerValue + margin.toDouble())
+                .clamp(min.toDouble(), max.toDouble())
+                .toDouble())
+            .toString()
+        ..valueMax = _toOutputNum(max.toDouble()).toString()
         ..cssClass = _handleClassForIndex(1)
-        ..ariaLabel = 'Maximum ${ariaLabel.trim()}';
+        ..ariaLabel = maximumHandleAriaLabel;
     }
 
     _rebuildConnect();
@@ -979,6 +1027,15 @@ class LiSliderHandleViewModel {
   String originStyle = '';
   String tooltip = '';
   String ariaLabel = '';
+
+  /// `aria-valuenow`: the bare number of the handle.
+  String valueNow = '';
+
+  /// `aria-valuemin`: the lowest value this handle can reach.
+  String valueMin = '';
+
+  /// `aria-valuemax`: the highest value this handle can reach.
+  String valueMax = '';
   String cssClass = 'noUi-handle';
 }
 

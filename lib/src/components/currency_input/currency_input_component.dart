@@ -4,6 +4,7 @@ import 'dart:html';
 import 'package:ngdart/angular.dart';
 import 'package:ngforms/ngforms.dart';
 
+import '../../core/aria.dart';
 import '../../directives/li_form_directive.dart';
 import '../../validation/li_rule.dart';
 import '../../validation/li_validated_field.dart';
@@ -31,9 +32,26 @@ class LiCurrencyInputComponent
   LiCurrencyInputComponent(
     this._hostElement, [
     @Optional() this._formDirective,
-  ]) {
+  ]) : _idPrefix = 'li-currency-input-${_nextId++}' {
     connectValidationForm(_formDirective);
   }
+
+  static int _nextId = 0;
+  final String _idPrefix;
+
+  /// Id of the error message under the field, unique per instance.
+  String get errorTextId => '$_idPrefix-invalid-feedback';
+
+  /// Id of the [helperText] under the field, unique per instance.
+  String get helperTextId => '$_idPrefix-helper';
+
+  /// Accessible name of the field, for pages without a visible `<label>`.
+  @Input()
+  String ariaLabel = '';
+
+  /// [ariaLabel], or `null` when it is blank.
+  String? get resolvedAriaLabel =>
+      ariaLabel.trim().isEmpty ? null : ariaLabel.trim();
 
   String? _customPlaceholder;
   String? _customPrefix;
@@ -126,8 +144,14 @@ class LiCurrencyInputComponent
 
   bool get hasHelperText => helperText.trim().isNotEmpty;
 
-  String? get resolvedDescribedBy =>
-      describedBy.trim().isEmpty ? null : describedBy.trim();
+  /// The `aria-describedby` of the native field: the error message and the
+  /// [helperText] while they are on screen, then [describedBy]. `null` when
+  /// there is none, so the attribute is left out.
+  String? get resolvedDescribedBy => liJoinDescribedBy(<String?>[
+        if (showErrorFeedback) errorTextId,
+        if (hasHelperText) helperTextId,
+        describedBy,
+      ]);
 
   String? get resolvedName => name;
 

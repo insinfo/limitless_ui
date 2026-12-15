@@ -18,6 +18,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     LiTreeviewSelectComponent,
     LiTreeviewSelectNodeDirective,
     LiTreeviewSelectTriggerDirective,
+    DemoA11yCardComponent,
   ],
 )
 class TreeviewPageComponent {
@@ -69,6 +70,94 @@ await waitForAttributeMatching(
 );''';
 
   final DemoI18nService i18n;
+
+  /// Árvore do exemplo de acessibilidade.
+  @ViewChild('a11yTree')
+  LiTreeViewComponent? a11yTree;
+
+  final List<Map<String, dynamic>> a11yTreeData = <Map<String, dynamic>>[
+    <String, dynamic>{
+      'id': 'adm',
+      'label': 'Administração',
+      'nodes': <Map<String, dynamic>>[
+        <String, dynamic>{'id': 'rh', 'label': 'Recursos Humanos'},
+        <String, dynamic>{'id': 'fin', 'label': 'Finanças'},
+      ],
+    },
+    <String, dynamic>{
+      'id': 'sau',
+      'label': 'Saúde',
+      'nodes': <Map<String, dynamic>>[
+        <String, dynamic>{'id': 'ubs', 'label': 'Unidades básicas'},
+      ],
+    },
+    <String, dynamic>{'id': 'edu', 'label': 'Educação'},
+  ];
+
+  /// Quantos nós estão marcados no exemplo de acessibilidade.
+  int get a11ySelectedCount =>
+      a11yTree?.getAllSelected<dynamic>(onlyNoChild: false).length ?? 0;
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="tree"', 'na lista raiz, com aria-multiselectable="true" e aria-label (entrada ariaLabel).',
+        'on the root list, with aria-multiselectable="true" and aria-label (ariaLabel input).'),
+    DemoA11yItem('role="treeitem"', 'em cada nó, com aria-level, aria-expanded (só em quem tem filhos), aria-selected e aria-disabled.',
+        'on each node, with aria-level, aria-expanded (only on parents), aria-selected and aria-disabled.'),
+    DemoA11yItem('role="group"', 'na lista de filhos de um nó.', 'on the child list of a node.'),
+    DemoA11yItem('tabindex', 'roving: só um nó fica na sequência do Tab; o expansor e a caixa visual têm aria-hidden.',
+        'roving: only one node is in the Tab sequence; the expander and the visual checkbox have aria-hidden.'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[
+    DemoA11yKey('↑ / ↓', 'Nó visível anterior / próximo.', 'Previous / next visible node.'),
+    DemoA11yKey('→', 'Abre o nó fechado; no aberto, vai ao primeiro filho.', 'Opens a closed node; on an open one, goes to the first child.'),
+    DemoA11yKey('←', 'Fecha o nó aberto; senão, vai ao pai.', 'Closes an open node; otherwise goes to the parent.'),
+    DemoA11yKey('Home / End', 'Primeiro / último nó visível.', 'First / last visible node.'),
+    DemoA11yKey('Enter / Espaço', 'Marca ou desmarca o nó.', 'Checks or unchecks the node.'),
+    DemoA11yKey('*', 'Abre todos os irmãos do nó focado.', 'Opens every sibling of the focused node.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('ariaLabel', 'nome da árvore para o leitor de tela.', 'name of the tree for screen readers.'),
+  ];
+
+  /// Idioma do exemplo vivo do card do li-treeview-select.
+  String a11yLocale = 'pt_BR';
+  List<dynamic> a11ySelectValues = <dynamic>[];
+
+  static const String a11ySelectNotePt =
+      'Ganhos rápidos desta versão: nível, seleção e nomes. O teclado completo '
+      'do padrão de árvore (setas entre nós com tabindex móvel) ainda não '
+      'chegou ao seletor: hoje cada nó tem botões próprios alcançados pelo Tab.';
+  static const String a11ySelectNoteEn =
+      'Quick wins in this version: level, selection and names. The full tree '
+      'keyboard (arrows between nodes with a roving tabindex) has not reached '
+      'the picker yet: each node has its own buttons, reached with Tab.';
+
+  static const List<DemoA11yItem> a11ySelectAria = <DemoA11yItem>[
+    DemoA11yItem('role="treeitem"', 'com aria-level (1 nas raízes) e aria-selected.',
+        'with aria-level (1 on the roots) and aria-selected.'),
+    DemoA11yItem('aria-multiselectable', 'na árvore, no modo multiple.', 'on the tree, in multiple mode.'),
+    DemoA11yItem('aria-label', 'expansor: "Expandir/Recolher <nó>"; caixa: "Selecionar <nó>" (role="checkbox" + aria-checked).',
+        'expander: "Expand/Collapse <node>"; box: "Select <node>" (role="checkbox" + aria-checked).'),
+    DemoA11yItem('aria-hidden', 'nos ícones e no expansor vazio de nó sem filhos (fora do Tab).',
+        'on the icons and on the empty expander of a leaf node (out of the Tab order).'),
+    DemoA11yItem('role="status"', 'nas mensagens de carregando e de nenhum item.', 'on the loading and no items messages.'),
+  ];
+
+  static const List<DemoA11yKey> a11ySelectKeyboard = <DemoA11yKey>[
+    DemoA11yKey('Enter / Espaço', 'No gatilho abre; nos botões do nó expande ou seleciona.',
+        'On the trigger opens; on the node buttons expands or selects.'),
+    DemoA11yKey('Delete / Backspace', 'No gatilho limpa a seleção (o X dentro do botão não recebe foco).',
+        'On the trigger clears the selection (the X inside the button takes no focus).'),
+    DemoA11yKey('Esc', 'Fecha e devolve o foco ao gatilho, sem fechar o modal em volta.',
+        'Closes and gives the focus back to the trigger, without closing the enclosing modal.'),
+  ];
+
+  static const List<DemoA11yItem> a11ySelectOptions = <DemoA11yItem>[
+    DemoA11yItem('locale', 'idioma dos textos de leitor de tela (pt_BR padrão; en*).',
+        'language of the screen reader texts (pt_BR default; en*).'),
+  ];
   Messages get t => i18n.t;
   bool get isPt => i18n.isPortuguese;
 

@@ -9,7 +9,7 @@
       [attr.data-label]="'li_slider_surface'"
       [attr.data-value]="dataValue"
       [attr.name]="resolvedName"
-      [attr.aria-label]="ariaLabel"
+      [attr.aria-label]="resolvedAriaLabel"
       [attr.aria-disabled]="disabled ? 'true' : null"
       [attr.disabled]="disabled ? '' : null"
       role="group"
@@ -32,9 +32,11 @@
             [attr.name]="resolvedName"
             role="slider"
             [attr.aria-label]="handle.ariaLabel"
-            [attr.aria-valuemin]="min.toString()"
-            [attr.aria-valuemax]="max.toString()"
-            [attr.aria-valuenow]="handle.tooltip"
+            [attr.aria-valuemin]="handle.valueMin"
+            [attr.aria-valuemax]="handle.valueMax"
+            [attr.aria-valuenow]="handle.valueNow"
+            [attr.aria-orientation]="ariaOrientation"
+            [attr.aria-disabled]="disabled ? 'true' : null"
             [attr.tabindex]="disabled ? '-1' : '0'"
             (mousedown)="onHandleMouseDown(handle.id, $event)"
             (touchstart)="onHandleTouchStart(handle.id, $event)"
@@ -42,7 +44,7 @@
             (focus)="onHandleFocus(handle.id)"
             (blur)="onHandleBlur()">
           <div class="noUi-touch-area"></div>
-          <div *ngIf="showTooltip" class="noUi-tooltip">{{handle.tooltip}}</div>
+          <div *ngIf="showTooltip" class="noUi-tooltip" aria-hidden="true">{{handle.tooltip}}</div>
         </div>
       </div>
     </div>

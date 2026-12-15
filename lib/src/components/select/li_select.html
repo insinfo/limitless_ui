@@ -46,7 +46,7 @@
                 role="button"
                 [attr.aria-label]="resolvedClearButtonLabel"
                 (click)="clearSelection($event)">
-                <i class="ph ph-x"></i>
+                <i class="ph ph-x" aria-hidden="true"></i>
             </span>
         </button>
         <span class="input-group-text dropdown-trigger-addon" aria-hidden="true">
@@ -75,7 +75,7 @@
             role="button"
             [attr.aria-label]="resolvedClearButtonLabel"
             (click)="clearSelection($event)">
-            <i class="ph ph-x"></i>
+            <i class="ph ph-x" aria-hidden="true"></i>
         </span>
         <span *ngIf="usesOverlayTriggerIcon" class="dropdown-trigger-icon" aria-hidden="true">
             <i [class]="resolvedTriggerIconClass"></i>
@@ -88,9 +88,11 @@
                 <input #inputSearch type="text" [class]="resolvedSearchInputClass" [placeholder]="searchPlaceholder"
                     (input)="searchHandle($event.target.value)"
                     [attr.data-label]="'li_select_search'"
-                    tabindex="-1" [attr.aria-label]="searchAriaLabel">
+                    tabindex="-1" [attr.aria-label]="searchAriaLabel"
+                    [attr.aria-controls]="listboxId" [attr.aria-autocomplete]="'list'"
+                    [attr.aria-activedescendant]="activeDescendantId">
                 <div class="form-control-feedback-icon">
-                    <i class="ph-magnifying-glass"></i>
+                    <i class="ph-magnifying-glass" aria-hidden="true"></i>
                 </div>
             </div>
         </div>
@@ -105,6 +107,6 @@
                 [attr.data-label]="'li_select_item_'+ idx.toString()">{{o.text}}</li>
         </ul>
     </div>
-    <div *ngIf="showErrorFeedback" [class]="resolvedFeedbackClass">{{ effectiveErrorText }}</div>
-    <div *ngIf="hasHelperText" class="form-text mt-1">{{ helperText }}</div>
+    <div *ngIf="showErrorFeedback" [attr.id]="errorTextId" [class]="resolvedFeedbackClass">{{ effectiveErrorText }}</div>
+    <div *ngIf="hasHelperText" [attr.id]="helperTextId" class="form-text mt-1">{{ helperText }}</div>
 </div>

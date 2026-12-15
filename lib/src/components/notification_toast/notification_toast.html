@@ -1,19 +1,22 @@
 <div [attr.data-label]="'li_ntf'" class="position-fixed top-0 end-0 p-3 mb-5" style="z-index: 3100;">
 
     <div *ngFor="let toast of service?.toasts; let toastIndex=index" class="toast {{toast.bgColor}}  border-0 fade show"
-        role="alert" aria-live="assertive" aria-atomic="true" style="margin: auto;"
+        [attr.role]="toast.ariaRole" [attr.aria-atomic]="'true'" style="margin: auto;"
+        (mouseenter)="pauseToast(toast)" (mouseleave)="resumeToast(toast)"
+        (focusin)="pauseToast(toast)" (focusout)="resumeToast(toast)"
         [style.animation]="toast.cssAnimation" [style.top]='styleTop(toastIndex)'
         [class.text-white]="toast.type != LiNotificationToastColor.none" [attr.data-label]="'li_ntf_item'"
         (click)="onToastClick(toast)" [style.cursor]="toast.link != null ? 'pointer' : 'default'">
 
-        <div class="timer">
-            <div class="elapsed" [style.animation]='"timer " + toast.cssDuration + " linear 0.3s"'>
+        <div class="timer" [attr.aria-hidden]="'true'">
+            <div class="elapsed" [style.animation]='"timer " + toast.cssDuration + " linear 0.3s"'
+                [style.animation-play-state]="toast.paused ? 'paused' : 'running'">
             </div>
         </div>
         <div class="toast-header bg-black bg-opacity-10 "
             [class.text-white]="toast.type != LiNotificationToastColor.none">
             <div class="fw-semibold me-auto">{{toast.title}}</div>
-            <button (click)="closeToast(toast, $event)" type="button" class="btn-close " [attr.aria-label]="closeButtonAriaLabel"
+            <button (click)="closeToast(toast, $event)" type="button" class="btn-close " [attr.aria-label]="resolvedCloseButtonAriaLabel"
                 [class.btn-close-white]="toast.type != LiNotificationToastColor.none"></button>
         </div>
         <div class="toast-body" [class.text-white]="toast.type != LiNotificationToastColor.none"

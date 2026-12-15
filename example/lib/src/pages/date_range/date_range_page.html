@@ -134,6 +134,22 @@
             <li-highlight [code]="automationHooksSnippet" language="dart"></li-highlight>
           </div>
         </li-tabx>
+        <li-tabx [header]="a11yIsPt ? 'Acessibilidade' : 'Accessibility'">
+          <div class="pt-3">
+      <demo-a11y-card patternPt="Diálogo de seleção de data (dois calendários)" patternEn="Date Picker Dialog (two calendars)"
+          apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/"
+          [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOptions"
+          [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+        <label class="form-label" [attr.for]="'a11y-date-range'">{{ a11yIsPt ? 'Período de férias' : 'Vacation period' }}</label>
+        <li-date-range-picker #a11yPicker inputId="a11y-date-range" [locale]="a11yLocale"
+            [inicio]="a11yStart" [fim]="a11yEnd"
+            (inicioChange)="a11yStart = $event" (fimChange)="a11yEnd = $event"
+            [helperText]="a11yIsPt ? 'Escolha início e fim e confirme em Aplicar.' : 'Pick start and end and confirm with Apply.'">
+        </li-date-range-picker>
+        <p a11y-state>aria-expanded: <code>{{ a11yExpanded }}</code></p>
+      </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

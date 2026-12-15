@@ -81,7 +81,8 @@ class LiSweetAlertDirective implements OnDestroy {
   bool showCloseButton = false;
 
   /// Accessible name of the close button; blank uses
-  /// `SweetAlert.defaultCloseButtonAriaLabel` (`Fechar`).
+  /// `SweetAlert.defaultCloseButtonAriaLabel`, then `LiLocale.defaultLocale`
+  /// (`Fechar`, or `Close` in English).
   @Input('liSweetAlertCloseButtonAriaLabel')
   String closeButtonAriaLabel = '';
 

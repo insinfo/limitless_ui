@@ -1,5 +1,6 @@
 import 'package:ngdart/angular.dart';
 
+import '../../core/aria.dart';
 import '../../directives/li_form_directive.dart';
 import '../../validation/li_validated_field.dart';
 import 'checkbox_component.dart';
@@ -32,8 +33,11 @@ class LiCheckboxGroupComponent
   LiCheckboxGroupComponent(
     this._changeDetectorRef, [
     @Optional() this._formDirective,
-  ]);
+  ]) : _generatedId = 'li-checkbox-group-${_nextId++}';
 
+  static int _nextId = 0;
+
+  final String _generatedId;
   final ChangeDetectorRef _changeDetectorRef;
   final LiFormDirective? _formDirective;
   final List<LiCheckboxComponent> _checkboxes = <LiCheckboxComponent>[];
@@ -109,8 +113,28 @@ class LiCheckboxGroupComponent
 
   bool get hasHelperText => helperText.trim().isNotEmpty;
 
-  String? get resolvedDescribedBy =>
-      describedBy.trim().isEmpty ? null : describedBy.trim();
+  /// Id of the error message of the group, unique per instance.
+  String get errorTextId => '$_generatedId-invalid-feedback';
+
+  /// Id of the [helperText] of the group, unique per instance.
+  String get helperTextId => '$_generatedId-helper';
+
+  /// Accessible name of the group when there is no [legend] on screen.
+  @Input()
+  String ariaLabel = '';
+
+  /// [ariaLabel], or `null` when it is blank (the [legend] names the group).
+  String? get resolvedAriaLabel =>
+      ariaLabel.trim().isEmpty ? null : ariaLabel.trim();
+
+  /// The `aria-describedby` of the group: the error message and the
+  /// [helperText] while they are on screen, then [describedBy]. `null` when
+  /// there is none, so the attribute is left out.
+  String? get resolvedDescribedBy => liJoinDescribedBy(<String?>[
+        if (showErrorFeedback) errorTextId,
+        if (hasHelperText) helperTextId,
+        describedBy,
+      ]);
 
   String get resolvedContainerClass => _joinClasses(<String>[
         'li-selection-group',

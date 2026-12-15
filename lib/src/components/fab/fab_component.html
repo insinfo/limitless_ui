@@ -1,10 +1,11 @@
 <div [class]="resolvedWrapperClass" [attr.data-fab-toggle]="resolvedToggleMode" [attr.data-fab-state]="resolvedFabState"
-  (mouseenter)="handleMouseEnter()" (mouseleave)="handleMouseLeave()">
+  (mouseenter)="handleMouseEnter()" (mouseleave)="handleMouseLeave()" (keydown)="onMenuKeydown($event)">
   <div *ngIf="backdrop && isExpanded" class="li-fab__backdrop" (click)="close()"></div>
 
-  <button type="button" [class]="resolvedTriggerClass" [disabled]="disabled"
-    [attr.aria-expanded]="hasActions ? isExpanded.toString() : null" [attr.aria-label]="resolvedTriggerLabel"
-    [attr.title]="resolvedTriggerLabel" (click)="handleTriggerClick()">
+  <button #trigger type="button" [class]="resolvedTriggerClass" [disabled]="disabled"
+    [attr.aria-expanded]="hasActions ? isExpanded.toString() : null" [attr.aria-label]="resolvedTriggerAriaLabel"
+    [attr.aria-controls]="hasActions ? actionsId : null"
+    [attr.title]="resolvedTriggerLabel" (click)="handleTriggerClick($event)">
     <template [ngIf]="usesCustomTriggerTemplate">
       <span class="li-fab__trigger-template">
         <template [ngTemplateOutlet]="resolvedTriggerTemplate" [ngTemplateOutletValue]="triggerTemplateContext"></template>
@@ -13,14 +14,14 @@
 
     <template [ngIf]="!usesCustomTriggerTemplate">
       <div class="m-1">
-        <i class="fab-icon-open" [class]="iconClass"></i>
-        <i class="fab-icon-close" [class]="openIconClass"></i>
+        <i class="fab-icon-open" [class]="iconClass" [attr.aria-hidden]="'true'"></i>
+        <i class="fab-icon-close" [class]="openIconClass" [attr.aria-hidden]="'true'"></i>
       </div>
       <span *ngIf="showTextLabel" class="li-fab__trigger-label">{{ label }}</span>
     </template>
   </button>
 
-  <ul class="fab-menu-inner">
+  <ul class="fab-menu-inner" [attr.id]="actionsId">
     <li *ngFor="let action of actions; trackBy: trackByAction">
       <div [class]="resolvedActionContainerClass(action)" [attr.data-fab-label]="resolvedActionTooltip(action)">
         <a *ngIf="isLinkAction(action)" [class]="resolvedActionClass(action)" [attr.href]="resolvedActionHref(action)"

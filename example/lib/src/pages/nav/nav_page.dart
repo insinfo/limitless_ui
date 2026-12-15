@@ -14,6 +14,7 @@ import 'package:limitless_ui_example/limitless_ui_example.dart';
     LiNavLinkDirective,
     LiNavContentDirective,
     LiNavOutletDirective,
+    DemoA11yCardComponent,
   ],
 )
 class NavPageComponent {
@@ -52,6 +53,38 @@ class NavPageComponent {
   bool get _isPt => i18n.isPortuguese;
 
   Object activeId = 1;
+
+  /// Aba ativa do exemplo de acessibilidade (links `<a>`, ativação manual).
+  Object? a11yActiveId = 'a';
+
+  static const List<DemoA11yItem> a11yAria = <DemoA11yItem>[
+    DemoA11yItem('role="tablist"', 'no container liNav, com aria-orientation="vertical" quando vertical.',
+        'on the liNav container, with aria-orientation="vertical" when vertical.'),
+    DemoA11yItem('role="tab"', 'em cada liNavLink, com aria-selected, aria-controls e aria-disabled.',
+        'on each liNavLink, with aria-selected, aria-controls and aria-disabled.'),
+    DemoA11yItem('tabindex', 'roving: só a aba ativa (ou a focada, durante a navegação por setas) fica na sequência do Tab.',
+        'roving: only the active tab (or the focused one, while moving with the arrows) is in the Tab sequence.'),
+    DemoA11yItem('role="tabpanel"', 'no painel do outlet, com aria-labelledby apontando para a aba e tabindex="0".',
+        'on the outlet pane, with aria-labelledby pointing to the tab and tabindex="0".'),
+  ];
+
+  static const List<DemoA11yKey> a11yKeyboard = <DemoA11yKey>[
+    DemoA11yKey('← / → / ↑ / ↓', 'Move o foco entre as abas habilitadas (e ativa, com keyboard="changeWithArrows").',
+        'Moves the focus between the enabled tabs (and activates, with keyboard="changeWithArrows").'),
+    DemoA11yKey('Home / End', 'Primeira / última aba habilitada.', 'First / last enabled tab.'),
+    DemoA11yKey('Enter / Espaço', 'Ativa a aba focada (também em links <a>).',
+        'Activates the focused tab (also on <a> links).'),
+    DemoA11yKey('Tab', 'Sai da lista de abas e entra no painel.', 'Leaves the tab list and enters the panel.'),
+  ];
+
+  static const List<DemoA11yItem> a11yOptions = <DemoA11yItem>[
+    DemoA11yItem('keyboard', 'true (padrão: setas só movem o foco), changeWithArrows ou false.',
+        'true (default: arrows only move the focus), changeWithArrows or false.'),
+    DemoA11yItem('roles', 'false remove os papéis ARIA quando o nav não é uma lista de abas.',
+        'false removes the ARIA roles when the nav is not a tab list.'),
+  ];
+
+  String get a11yTabHeader => _isPt ? 'Acessibilidade' : 'Accessibility';
   Object verticalActiveId = 'overview';
   String eventLog;
 

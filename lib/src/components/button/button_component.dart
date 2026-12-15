@@ -1,5 +1,7 @@
 import 'package:ngdart/angular.dart';
 
+import '../../core/li_locale.dart';
+
 /// Public directives used by the button component.
 const liButtonDirectives = <Object>[
   LiButtonComponent,
@@ -104,6 +106,26 @@ class LiButtonComponent {
   /// Adds the dropdown caret styling used by Limitless dropdown buttons.
   @Input()
   bool dropdownToggle = false;
+
+  /// Accessible name of the button, for a button without text (an
+  /// [iconOnly] button with nothing projected). Prefer projected text: with
+  /// [iconOnly] it stays in the button as `visually-hidden` and names it.
+  @Input()
+  String ariaLabel = '';
+
+  /// Language of the text read while [loading] (`Carregando` / `Loading`):
+  /// English when it starts with `en`, Brazilian Portuguese otherwise.
+  @Input()
+  String locale = 'pt_BR';
+
+  /// [ariaLabel] when set, otherwise `null` (the content names the button).
+  String? get resolvedAriaLabel {
+    final own = ariaLabel.trim();
+    return own.isEmpty ? null : own;
+  }
+
+  /// Text read by screen readers while [loading].
+  String get loadingText => LiA11yTexts.of(locale).loading;
 
   String get normalizedVariant {
     final v = variant.trim().toLowerCase();

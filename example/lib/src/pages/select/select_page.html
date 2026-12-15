@@ -276,6 +276,27 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Combobox só de seleção" patternEn="Select-only combobox"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/"
+                [aria]="a11yAria" [keyboard]="a11yKeys" [options]="a11yOpts"
+                [locale]="a11yLocale" (localeChange)="a11yLocale = $event">
+              <li-select #a11ySelect [dataSource]="a11yCities" labelKey="label" valueKey="id"
+                  [locale]="a11yLocale" [showClearButton]="true"
+                  [helperText]="i18n.isPortuguese ? 'Cidade da sede' : 'Head office city'"
+                  [errorText]="i18n.isPortuguese ? 'Escolha uma cidade' : 'Choose a city'"
+                  [invalid]="a11yInvalid" [(ngModel)]="a11yCity">
+              </li-select>
+              <button type="button" class="btn btn-light btn-sm mt-2" (click)="a11yInvalid = !a11yInvalid">
+                {{ i18n.isPortuguese ? 'Alternar erro' : 'Toggle error' }}
+              </button>
+              <p a11y-state class="mb-0">aria-describedby: <code>{{ a11yDescribedBy }}</code> ·
+                aria-activedescendant: <code>{{ a11yActiveDescendant }}</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>

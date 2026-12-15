@@ -188,6 +188,8 @@ class LiNotificationToastService {
   }
 
   void remove(LiNotificationToast toast) {
+    toast._timer?.cancel();
+    toast._timer = null;
     final nextToasts = List<LiNotificationToast>.from(toasts)..remove(toast);
     if (nextToasts.length != toasts.length) {
       toasts = nextToasts;
@@ -203,15 +205,58 @@ class LiNotificationToastService {
     _emitChanges();
 
     final milliseconds = ((1000 * toast.durationSeconds) + 300).round();
-    Timer(Duration(milliseconds: milliseconds), () {
-      toast.toBeDeleted = true;
-      toasts = List<LiNotificationToast>.from(toasts);
-      _emitChanges();
+    _startTimer(toast, Duration(milliseconds: milliseconds));
+  }
 
-      Timer(const Duration(milliseconds: 300), () {
-        remove(toast);
-      });
+  void _startTimer(LiNotificationToast toast, Duration duration) {
+    toast._timer?.cancel();
+    toast._deadline = DateTime.now().add(duration);
+    toast._timer = Timer(duration, () => _expire(toast));
+  }
+
+  void _expire(LiNotificationToast toast) {
+    toast._timer = null;
+    toast.toBeDeleted = true;
+    toasts = List<LiNotificationToast>.from(toasts);
+    _emitChanges();
+
+    Timer(const Duration(milliseconds: 300), () {
+      remove(toast);
     });
+  }
+
+  /// Stops the countdown of [toast] while the pointer or the focus is on it,
+  /// so it does not disappear while being read (WCAG 2.2.1).
+  void pause(LiNotificationToast toast) {
+    if (toast.paused || toast.toBeDeleted || !toasts.contains(toast)) {
+      return;
+    }
+    final deadline = toast._deadline;
+    final remaining =
+        deadline == null ? Duration.zero : deadline.difference(DateTime.now());
+    toast._remaining = remaining.isNegative ? Duration.zero : remaining;
+    toast._timer?.cancel();
+    toast._timer = null;
+    toast.paused = true;
+    _emitChanges();
+  }
+
+  /// Restarts the countdown of [toast] where [pause] left it, never with
+  /// less than one second.
+  void resume(LiNotificationToast toast) {
+    if (!toast.paused) {
+      return;
+    }
+    toast.paused = false;
+    if (toast.toBeDeleted || !toasts.contains(toast)) {
+      return;
+    }
+    var remaining = toast._remaining ?? Duration.zero;
+    if (remaining < const Duration(seconds: 1)) {
+      remaining = const Duration(seconds: 1);
+    }
+    _startTimer(toast, remaining);
+    _emitChanges();
   }
 
   void _emitChanges() {
@@ -253,6 +298,21 @@ class LiNotificationToast {
   /// Set to true before the item is deleted. This allows time to fade the
   /// item out.
   bool toBeDeleted = false;
+
+  /// Whether the countdown is stopped because the pointer or the focus is
+  /// on the toast. The progress bar stops with it.
+  bool paused = false;
+
+  Timer? _timer;
+  DateTime? _deadline;
+  Duration? _remaining;
+
+  /// `alert` (assertive) for `danger` and `warning`, `status` (polite) for
+  /// the other types.
+  String get ariaRole => type == LiNotificationToastColor.danger ||
+          type == LiNotificationToastColor.warning
+      ? 'alert'
+      : 'status';
 
   /// data de criação
   late DateTime created;

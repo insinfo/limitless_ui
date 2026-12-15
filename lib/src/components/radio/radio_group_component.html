@@ -1,11 +1,13 @@
 <fieldset
     [class]="resolvedContainerClass"
     [attr.data-label]="'li_radio_group'"
+    [attr.role]="'radiogroup'"
+    [attr.aria-label]="resolvedAriaLabel"
     [attr.aria-describedby]="resolvedDescribedBy"
     [attr.aria-invalid]="resolvedAriaInvalid"
     [attr.data-invalid]="resolvedDataInvalidAttr">
   <legend *ngIf="hasLegend" [class]="resolvedLegendClass">{{ legend }}</legend>
   <ng-content></ng-content>
-  <div *ngIf="showErrorFeedback" [class]="resolvedFeedbackClass">{{ effectiveErrorText }}</div>
-  <div *ngIf="hasHelperText" class="form-text mt-1">{{ helperText }}</div>
+  <div *ngIf="showErrorFeedback" [attr.id]="errorTextId" [class]="resolvedFeedbackClass">{{ effectiveErrorText }}</div>
+  <div *ngIf="hasHelperText" [attr.id]="helperTextId" class="form-text mt-1">{{ helperText }}</div>
 </fieldset>

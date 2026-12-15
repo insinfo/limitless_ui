@@ -374,6 +374,24 @@
             </div>
           </div>
         </li-tabx>
+        <li-tabx [header]="i18n.isPortuguese ? 'Acessibilidade' : 'Accessibility'">
+          <div class="card-body">
+            <demo-a11y-card
+                patternPt="Botão de menu (Disclosure)"
+                patternEn="Menu button (Disclosure)"
+                apgUrl="https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/"
+                [aria]="a11yAria"
+                [keyboard]="a11yKeyboard"
+                [options]="a11yOptions"
+                [locale]="a11yLocale"
+                (localeChange)="a11yLocale = $event">
+
+              <li-fab #a11yFab [fixed]="false" toggleMode="hover" direction="end" [locale]="a11yLocale"
+                  [actions]="a11yFabActions" (expandedChange)="a11yFabExpanded = $event"></li-fab>
+              <p a11y-state>aria-expanded: <code>{{ a11yFabExpanded }}</code></p>
+            </demo-a11y-card>
+          </div>
+        </li-tabx>
       </li-tabsx>
     </div>
   </div>
