@@ -1,3 +1,10 @@
+## 1.0.0-dev.53
+
+- `li-select` and `li-multi-select` can be named: new `ariaLabel` (`aria-label`) and `ariaLabelledBy` (`aria-labelledby`, wins over `ariaLabel`), applied to the `role="combobox"` element of every trigger variant (button, addon, custom `liSelectTrigger`/`liMultiSelectTrigger`) and to the listbox of the panel. Without them axe-core reported `aria-input-field-name`.
+- New `inputId`: the id of the combobox element (generated when empty), so a `<label for>` of the page names it. The component also finds that label and points the combobox and the listbox at it through `aria-labelledby` (a label without id gets `<inputId>-label`), which names the custom `div` trigger too. The host `id` is not reused, to avoid duplicate ids.
+- New `autocomplete`: renders a visually hidden native `<select>` with that token and the same options (out of the tab order, `aria-hidden`); when the browser autofills it, `li-select` selects the matching option and `li-multi-select` adds it to the selection, as user selections. Chromium browsers fill hidden native selects; others leave it alone. `off` or empty renders nothing.
+- Covered by `test/select/li_select_accessible_name_test.dart` and `test/multi_select/li_multi_select_accessible_name_test.dart`; the select and multi-select pages of the example have an "Accessible name and autofill" card in the Accessibility tab. See "Accessible name and autofill of `li-select` and `li-multi-select` in `1.0.0-dev.53`" in `doc.md`/`doc-pt_BR.md`.
+
 ## 1.0.0-dev.52
 
 Accessibility audit of every component and directive (WCAG 2.2 AA, e-MAG 3.1, WAI-ARIA APG patterns). See "Accessibility fixes in `1.0.0-dev.52`" in `doc.md`/`doc-pt_BR.md`; the example app has an "Accessibility" overview page and an accessibility tab or card on each component page, with live ARIA state and a pt/en switch. Each component is covered by `test/<component>/li_<component>_accessibility_test.dart` (or the file named below).

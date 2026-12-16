@@ -156,6 +156,71 @@ Esse fluxo é o ponto de equilíbrio recomendado no projeto:
 - regras contextuais continuam na página ou no serviço;
 - erros de backend ainda podem sobrescrever a mensagem final do campo.
 
+## Nome acessível e preenchimento automático de `li-select` e `li-multi-select` na `1.0.0-dev.53`
+
+Os dois componentes desenham um elemento `role="combobox"` (um `<button>`, ou uma `div` quando a página projeta o
+próprio gatilho) que controla uma `role="listbox"` num painel portado para o `body`. Até a dev.52 nenhum deles tinha
+como receber nome: o `id` do host ficava no host, que não é um elemento rotulável, então `<label for>` não nomeava
+nada, e não havia entrada de `aria-label`/`aria-labelledby`. O leitor de tela anunciava só o valor ("Rio de Janeiro,
+caixa de combinação"), e o axe-core acusava `aria-input-field-name` (grave) — o papel `combobox` não tira o nome do
+conteúdo, então o valor visível não é nome.
+
+### Entradas
+
+| entrada | vai para | observações |
+|---|---|---|
+| `inputId` | `id` do elemento combobox | gerado (`li-select-<n>-combobox`) quando vazio |
+| `ariaLabelledBy` | `aria-labelledby` do combobox e da listbox | vence `ariaLabel` e o `<label for>` |
+| `ariaLabel` | `aria-label` do combobox e da listbox | só enquanto `ariaLabelledBy` está vazio |
+| `autocomplete` | `autocomplete` de um `<select>` nativo oculto | veja abaixo; vazio ou `off` não desenha nada |
+
+Os nomes seguem a biblioteca: `ariaLabelledBy` como em `li-modal`, `li-offcanvas`, `li-progress-bar` e
+`li-quill-text-editor`; `inputId` como em `li-date-picker` e `li-time-picker`; `ariaLabel` como em todo lugar.
+
+### Por que `inputId` e não o `id` do host
+
+O Angular desenha um `id="x"` estático no elemento host e também o passa para a entrada; copiá-lo para o combobox
+deixaria dois elementos com o mesmo id. `inputId` põe o id só no elemento focável.
+
+### `<label for>`: associação nativa mais `aria-labelledby`
+
+O `<button>` do gatilho é um elemento rotulável, então `<label for="<inputId>">` já o nomeia no navegador (e um clique
+no rótulo o ativa, abrindo o painel, como um clique no campo). Isso sozinho não basta: o gatilho próprio é uma `div`,
+que um rótulo não nomeia, e a listbox do painel — que o combobox só de seleção da APG rotula com o mesmo rótulo —
+ficaria sem nome. Por isso o componente procura `label[for="<inputId>"]` na mesma árvore (depois da primeira
+renderização, quando `inputId` muda e quando o campo recebe o foco, o que cobre um rótulo desenhado depois por um
+`*ngIf`) e aponta o combobox e a listbox para ele por `aria-labelledby`. Rótulo sem id ganha `<inputId>-label`. Um
+`ariaLabel` explícito continua vencendo, como `aria-label` vence o rótulo nativo no cálculo do nome acessível.
+
+Ordem de preferência numa página: `<label for>` visível + `inputId`; `ariaLabelledBy` quando o texto visível não é um
+`<label>` (um título, um cabeçalho de tabela); `ariaLabel` só quando não há texto visível.
+
+### O que `autocomplete` consegue num combobox customizado
+
+O navegador só preenche controles de formulário. Um `<button role="combobox">` não tem atributo `autocomplete`, e o
+campo de busca do painel não serve: fica oculto com o painel fechado (navegadores não preenchem campo de texto
+oculto), filtra em vez de escolher, e preenchê-lo deixaria o valor sem seleção.
+
+Então `autocomplete` desenha, ao lado do gatilho, um `<select>` nativo com o token, uma primeira opção vazia e uma
+opção por item (valor = o valor do item quando é texto, número ou bool, senão o rótulo; texto = o rótulo). Ele fica
+recortado em 1px (não `display: none`, para continuar sendo campo de formulário), com `tabindex="-1"` e
+`aria-hidden="true"`, desabilitado enquanto o componente está desabilitado ou somente leitura, e não é enviado (sem
+`name`). Quando o navegador o preenche, o componente lê a posição da opção escolhida e:
+
+- o `li-select` escolhe essa opção por `select()`, então `ngModel`, `currentValueChange`, `modelChange` e
+  `userValueChange` disparam como num clique; opção desabilitada é recusada e o campo oculto volta ao valor atual;
+- o `li-multi-select` acrescenta a opção à seleção (a seleção atual é mantida) e esvazia o campo oculto para o próximo
+  preenchimento.
+
+Navegadores Chromium (Chrome, Edge) preenchem selects nativos ocultos — o mesmo mecanismo em que selects customizados
+como o Select2 se apoiam —, comparando o valor salvo com o valor ou o texto da opção; uma lista de UFs com `RJ` no
+valor e `Rio de Janeiro` no rótulo casa com qualquer das duas formas. Navegadores que só preenchem campos visíveis
+ignoram o select oculto, e o campo segue sendo escolhido à mão. O select oculto acompanha a seleção do `li-select`.
+
+O app de exemplo mostra um pequeno formulário de endereço (logradouro, CEP, UF com `address-level1`, município com
+`address-level2`, país com `country`) na aba Acessibilidade da página de select, e as três formas de nome mais
+`address-level2` na página de multi-select, cada uma com o `id`, o `aria-labelledby` e o `aria-label` ao vivo.
+
 ## Correções de acessibilidade na `1.0.0-dev.52`
 
 Auditoria de todos os componentes e diretivas para quem usa leitor de tela e teclado, mirando a WCAG 2.2 AA, o

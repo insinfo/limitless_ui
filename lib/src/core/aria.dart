@@ -151,3 +151,41 @@ Element? liTabbableAfter(Element reference,
   }
   return null;
 }
+
+/// The id of the `<label for="[controlId]">` that sits in the same tree as
+/// [host] (the document, or the detached fragment a view is being built in),
+/// or `null` when there is none.
+///
+/// A label without an id gets `<controlId>-label`, so the control and its
+/// popup can point at it through `aria-labelledby`. Used by comboboxes whose
+/// focusable element is not a labelable HTML element (a `div` trigger) or
+/// whose popup (the listbox) also needs the name of the field.
+String? liLabelIdFor(Element host, String controlId) {
+  final id = controlId.trim();
+  if (id.isEmpty) return null;
+
+  Node root = host;
+  while (root.parentNode != null) {
+    root = root.parentNode!;
+  }
+
+  final Iterable<Element> labels;
+  if (root is Document) {
+    labels = root.querySelectorAll('label[for]');
+  } else if (root is DocumentFragment) {
+    labels = root.querySelectorAll('label[for]');
+  } else if (root is Element) {
+    labels = root.querySelectorAll('label[for]');
+  } else {
+    return null;
+  }
+
+  for (final label in labels) {
+    if (label.getAttribute('for') != id) continue;
+    if (label.id.trim().isEmpty) {
+      label.id = '$id-label';
+    }
+    return label.id;
+  }
+  return null;
+}

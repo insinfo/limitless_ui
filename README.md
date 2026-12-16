@@ -2699,6 +2699,24 @@ When `valueKey` is defined, `[(ngModel)]` continues to store only that reduced v
 </li-multi-select>
 ```
 
+Both components are comboboxes, not form controls, so they need an explicit accessible name. Since `1.0.0-dev.53` they take `inputId` (id of the focusable combobox, so a `<label for>` of the page names it), `ariaLabelledBy` and `ariaLabel`, plus `autocomplete`, which renders a hidden native `<select>` the browser can autofill (Chromium fills hidden selects) and picks the matching option:
+
+```html
+<label class="form-label" for="uf">UF</label>
+<li-select inputId="uf" autocomplete="address-level1"
+  [dataSource]="ufs" labelKey="label" valueKey="id" [(ngModel)]="address.uf">
+</li-select>
+
+<span id="city-label">City</span>
+<li-select ariaLabelledBy="city-label" autocomplete="address-level2"
+  [dataSource]="cities" labelKey="label" valueKey="id" [(ngModel)]="address.city">
+</li-select>
+
+<li-multi-select ariaLabel="Filter by channel"
+  [dataSource]="channelOptions" labelKey="label" valueKey="id" [(ngModel)]="filter">
+</li-multi-select>
+```
+
 For the multi-select, `(modelChange)` emits the list of selected instances while `[(ngModel)]` may continue to hold only the reduced values:
 
 ```html

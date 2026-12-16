@@ -213,3 +213,20 @@ $background-color: white;
         display: block;
     }
 }
+
+// Hidden native <select> that receives the browser autofill (see the
+// autocomplete input). Kept rendered — clipped to 1px, not display:none — so
+// the browser still treats it as a form field.
+.li-select-autofill {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    opacity: 0;
+    pointer-events: none;
+}

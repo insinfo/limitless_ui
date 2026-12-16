@@ -13,6 +13,9 @@
         [attr.aria-expanded]="dropdownOpen.toString()"
         [attr.aria-controls]="listboxId"
         [attr.aria-activedescendant]="activeDescendantId"
+        [attr.id]="resolvedInputId"
+        [attr.aria-label]="resolvedAriaLabel"
+        [attr.aria-labelledby]="resolvedAriaLabelledBy"
         [attr.aria-describedby]="resolvedDescribedBy"
         [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
         [attr.data-invalid]="effectiveInvalid ? 'true' : null"
@@ -34,7 +37,10 @@
             [attr.aria-expanded]="dropdownOpen.toString()"
             [attr.aria-controls]="listboxId"
             [attr.aria-activedescendant]="activeDescendantId"
-            [attr.aria-describedby]="resolvedDescribedBy"
+            [attr.id]="resolvedInputId"
+        [attr.aria-label]="resolvedAriaLabel"
+        [attr.aria-labelledby]="resolvedAriaLabelledBy"
+        [attr.aria-describedby]="resolvedDescribedBy"
             [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
             [attr.aria-readonly]="readonly ? 'true' : null"
             aria-haspopup="listbox"
@@ -63,6 +69,9 @@
         [attr.aria-expanded]="dropdownOpen.toString()"
         [attr.aria-controls]="listboxId"
         [attr.aria-activedescendant]="activeDescendantId"
+        [attr.id]="resolvedInputId"
+        [attr.aria-label]="resolvedAriaLabel"
+        [attr.aria-labelledby]="resolvedAriaLabelledBy"
         [attr.aria-describedby]="resolvedDescribedBy"
         [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
         [attr.aria-readonly]="readonly ? 'true' : null"
@@ -96,7 +105,8 @@
                 </div>
             </div>
         </div>
-        <ul [attr.id]="listboxId" role="listbox" [attr.data-label]="'li_select_opts'">
+        <ul [attr.id]="listboxId" role="listbox" [attr.data-label]="'li_select_opts'"
+            [attr.aria-label]="resolvedAriaLabel" [attr.aria-labelledby]="resolvedAriaLabelledBy">
             <li class="dropdown-item" *ngFor="let o of options; let idx = index" [class.active]="currentValue == o"
                 [class.dropdown-item-disabled]="o.disabled"
                 [attr.id]="optionId(idx)"
@@ -107,6 +117,16 @@
                 [attr.data-label]="'li_select_item_'+ idx.toString()">{{o.text}}</li>
         </ul>
     </div>
+    <select *ngIf="hasAutofillField" class="li-select-autofill"
+        [attr.autocomplete]="resolvedAutocomplete"
+        [attr.data-label]="'li_select_autofill'"
+        [attr.aria-hidden]="'true'" tabindex="-1"
+        [disabled]="!isInteractive"
+        (change)="handleAutofillChange($event)">
+        <option [attr.value]="''" [selected]="currentValue == null"></option>
+        <option *ngFor="let o of options" [attr.value]="autofillOptionValue(o)"
+            [selected]="currentValue == o" [disabled]="o.disabled">{{o.text}}</option>
+    </select>
     <div *ngIf="showErrorFeedback" [attr.id]="errorTextId" [class]="resolvedFeedbackClass">{{ effectiveErrorText }}</div>
     <div *ngIf="hasHelperText" [attr.id]="helperTextId" class="form-text mt-1">{{ helperText }}</div>
 </div>

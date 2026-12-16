@@ -11,6 +11,9 @@
         [attr.aria-expanded]="dropdownOpen.toString()"
         [attr.aria-controls]="listboxId"
         [attr.aria-activedescendant]="activeDescendantId"
+        [attr.id]="resolvedInputId"
+        [attr.aria-label]="resolvedAriaLabel"
+        [attr.aria-labelledby]="resolvedAriaLabelledBy"
         [attr.aria-describedby]="resolvedDescribedBy"
         [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
         [attr.data-invalid]="effectiveInvalid ? 'true' : null"
@@ -31,7 +34,10 @@
             [attr.aria-expanded]="dropdownOpen.toString()"
             [attr.aria-controls]="listboxId"
             [attr.aria-activedescendant]="activeDescendantId"
-            [attr.aria-describedby]="resolvedDescribedBy"
+            [attr.id]="resolvedInputId"
+        [attr.aria-label]="resolvedAriaLabel"
+        [attr.aria-labelledby]="resolvedAriaLabelledBy"
+        [attr.aria-describedby]="resolvedDescribedBy"
             [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
             aria-haspopup="listbox"
             (keydown)="handleTriggerKeydown($event)"
@@ -67,6 +73,9 @@
         [attr.aria-expanded]="dropdownOpen.toString()"
         [attr.aria-controls]="listboxId"
         [attr.aria-activedescendant]="activeDescendantId"
+        [attr.id]="resolvedInputId"
+        [attr.aria-label]="resolvedAriaLabel"
+        [attr.aria-labelledby]="resolvedAriaLabelledBy"
         [attr.aria-describedby]="resolvedDescribedBy"
         [attr.aria-invalid]="effectiveInvalid ? 'true' : null"
         aria-haspopup="listbox"
@@ -112,7 +121,8 @@
                 </div>
             </div>
         </div>
-        <ul [attr.id]="listboxId" role="listbox" aria-multiselectable="true" [attr.data-label]="'li_ms_opts'">
+        <ul [attr.id]="listboxId" role="listbox" aria-multiselectable="true" [attr.data-label]="'li_ms_opts'"
+            [attr.aria-label]="resolvedAriaLabel" [attr.aria-labelledby]="resolvedAriaLabelledBy">
             <!-- multiple -->
             <li class="dropdown-item" *ngFor="let o of options; let idx = index"
                 [class.active]="o.selected"
@@ -130,6 +140,15 @@
             </li>
         </ul>
     </div>
+    <select *ngIf="hasAutofillField" class="li-multi-select-autofill"
+        [attr.autocomplete]="resolvedAutocomplete"
+        [attr.data-label]="'li_ms_autofill'"
+        [attr.aria-hidden]="'true'" tabindex="-1"
+        [disabled]="isDisabled"
+        (change)="handleAutofillChange($event)">
+        <option [attr.value]="''" [selected]="true"></option>
+        <option *ngFor="let o of options" [attr.value]="autofillOptionValue(o)">{{o.text}}</option>
+    </select>
     <div *ngIf="showErrorFeedback" [attr.id]="errorTextId" [class]="resolvedFeedbackClass">{{ effectiveErrorText }}</div>
     <div *ngIf="hasHelperText" [attr.id]="helperTextId" class="form-text mt-1">{{ helperText }}</div>
 </div>

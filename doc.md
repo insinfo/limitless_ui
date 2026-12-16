@@ -20,6 +20,73 @@ This is not a toy setup. The goal is a structure that can support real CRUD modu
 
 Important terminology note: in Dart servers, "multithreaded" usually means **multi-isolate**. Dart isolates do not share memory the way native OS threads do. That is the correct mental model for scalable Dart backend processes.
 
+## Accessible name and autofill of `li-select` and `li-multi-select` in `1.0.0-dev.53`
+
+Both components render a `role="combobox"` element (a `<button>`, or a `div` when the page projects its own trigger)
+that controls a `role="listbox"` in a panel portaled to the body. Up to dev.52 neither had a way to receive a name:
+the host `id` stayed on the host, which is not a labelable element, so `<label for>` named nothing, and there was no
+`aria-label`/`aria-labelledby` input. A screen reader announced only the value ("Rio de Janeiro, combobox"), and
+axe-core reported `aria-input-field-name` (serious) — role `combobox` does not take its name from its content, so the
+visible value is not a name.
+
+### Inputs
+
+| input | goes to | notes |
+|---|---|---|
+| `inputId` | `id` of the combobox element | generated (`li-select-<n>-combobox`) when empty |
+| `ariaLabelledBy` | `aria-labelledby` of the combobox and of the listbox | wins over `ariaLabel` and over the `<label for>` |
+| `ariaLabel` | `aria-label` of the combobox and of the listbox | only while `ariaLabelledBy` is empty |
+| `autocomplete` | `autocomplete` of a hidden native `<select>` | see below; empty or `off` renders nothing |
+
+The names follow the library: `ariaLabelledBy` as in `li-modal`, `li-offcanvas`, `li-progress-bar` and
+`li-quill-text-editor`; `inputId` as in `li-date-picker` and `li-time-picker`; `ariaLabel` as everywhere.
+
+### Why `inputId` and not the host `id`
+
+Angular renders a static `id="x"` on the host element and also passes it to the input, so copying it to the
+combobox would leave two elements with the same id. `inputId` puts the id only on the focusable element.
+
+### `<label for>`: native association plus `aria-labelledby`
+
+The trigger `<button>` is a labelable element, so `<label for="<inputId>">` already names it in the browser (and a
+click on the label activates it, opening the panel, as a click on the field does). That is not enough on its own:
+the custom trigger is a `div`, which a label cannot name, and the listbox in the panel — the APG select-only combobox
+labels it with the same label — would stay unnamed. So the component looks for `label[for="<inputId>"]` in the same
+tree (after the first render, when `inputId` changes, and when the field gets the focus, which covers a label rendered
+later by an `*ngIf`) and points both the combobox and the listbox at it through `aria-labelledby`. A label without an
+id gets `<inputId>-label`. An explicit `ariaLabel` still wins, as `aria-label` wins over a native label in the
+accessible name computation.
+
+Order of preference for a page: a visible `<label for>` + `inputId`; `ariaLabelledBy` when the visible text is not a
+`<label>` (a heading, a table header); `ariaLabel` only when there is no visible text.
+
+### What `autocomplete` can do in a custom combobox
+
+The browser autofills form controls only. A `<button role="combobox">` has no `autocomplete` attribute, and the search
+field of the panel is not an option: it is hidden while the panel is closed (browsers do not fill hidden text fields),
+it filters instead of choosing, and filling it would leave the value unselected.
+
+So `autocomplete` renders a native `<select>` next to the trigger with the token, an empty first option and one option
+per item (value = the item value when it is a string, number or bool, otherwise its label; text = the label). It is
+clipped to 1px (not `display: none`, so it stays a form field), `tabindex="-1"` and `aria-hidden="true"`, disabled
+while the component is disabled or read-only, and it is not submitted (no `name`). When the browser fills it, the
+component reads the position of the chosen option and:
+
+- `li-select` selects that option through `select()`, so `ngModel`, `currentValueChange`, `modelChange` and
+  `userValueChange` fire as for a click; a disabled option is refused and the hidden field goes back to the current
+  value;
+- `li-multi-select` adds the option to the selection (the current selection is kept) and empties the hidden field for
+  the next fill.
+
+Chromium browsers (Chrome, Edge) fill hidden native selects, the same mechanism custom selects such as Select2 rely
+on, matching the saved value against the option value or text — so a state list with `RJ` as value and
+`Rio de Janeiro` as label matches either form. Browsers that only fill visible fields leave the hidden select alone,
+and the field is chosen by hand as before. The hidden select is kept in sync with the selection of `li-select`.
+
+The example app shows a small address form (street, postal code, state with `address-level1`, city with
+`address-level2`, country with `country`) in the Accessibility tab of the select page, and the three naming forms plus
+`address-level2` in the multi-select page, each with the live `id`, `aria-labelledby` and `aria-label`.
+
 ## Accessibility fixes in `1.0.0-dev.52`
 
 An audit of every component and directive for screen reader and keyboard users, aimed at WCAG 2.2 AA, e-MAG 3.1

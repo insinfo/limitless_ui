@@ -151,6 +151,52 @@
               <p a11y-state class="mb-0">aria-activedescendant: <code>{{ a11yActiveDescendant }}</code> ·
                 aria-describedby: <code>{{ a11yDescribedBy }}</code></p>
             </demo-a11y-card>
+
+            <div class="card mt-4 mb-0" [attr.data-label]="'multi_select_name_autofill_demo'">
+              <div class="card-header">
+                <h6 class="mb-0">{{ i18n.isPortuguese ? 'Nome acessível e preenchimento automático' : 'Accessible name and autofill' }}
+                  <span class="badge bg-primary bg-opacity-10 text-primary ms-1">1.0.0-dev.53</span></h6>
+              </div>
+              <div class="card-body">
+                <p class="text-muted">{{ i18n.isPortuguese
+                  ? 'Sem nome explícito o leitor de tela anuncia só os valores marcados, e o axe-core acusa aria-input-field-name. Dê nome por um label for apontando para inputId, por ariaLabelledBy com o id de um texto visível, ou por ariaLabel quando não há texto visível. Com autocomplete, o valor que o navegador preenche num select nativo oculto é acrescentado à seleção (Chrome e Edge preenchem selects ocultos).'
+                  : 'Without an explicit name a screen reader announces only the checked values, and axe-core reports aria-input-field-name. Name it with a label for pointing at inputId, with ariaLabelledBy holding the id of a visible text, or with ariaLabel when there is no visible text. With autocomplete, the value the browser fills into a hidden native select is added to the selection (Chrome and Edge fill hidden selects).' }}</p>
+
+                <form autocomplete="on" class="row g-3" (submit)="$event.preventDefault()">
+                  <div class="col-md-4">
+                    <label class="form-label" for="demo-ms-channels">{{ i18n.isPortuguese ? 'Canais (label for + inputId)' : 'Channels (label for + inputId)' }}</label>
+                    <li-multi-select #nameChannelsSelect inputId="demo-ms-channels"
+                      [dataSource]="a11yChannelOptions" labelKey="label" valueKey="id" [locale]="a11yLocale"
+                      [(ngModel)]="nameChannels"></li-multi-select>
+                  </div>
+                  <div class="col-md-4">
+                    <span class="form-label d-block" id="demo-ms-cities-label">{{ i18n.isPortuguese ? 'Municípios atendidos (ariaLabelledBy + autocomplete)' : 'Cities served (ariaLabelledBy + autocomplete)' }}</span>
+                    <li-multi-select #nameCitiesSelect ariaLabelledBy="demo-ms-cities-label" autocomplete="address-level2"
+                      [dataSource]="cityOptions" labelKey="label" valueKey="id" [locale]="a11yLocale"
+                      [(ngModel)]="nameCities"></li-multi-select>
+                  </div>
+                  <div class="col-md-4">
+                    <span class="form-label d-block text-muted">{{ i18n.isPortuguese ? '(sem rótulo visível: ariaLabel)' : '(no visible label: ariaLabel)' }}</span>
+                    <li-multi-select #nameFilterSelect [ariaLabel]="i18n.isPortuguese ? 'Filtrar por canal' : 'Filter by channel'"
+                      [dataSource]="a11yChannelOptions" labelKey="label" valueKey="id" [locale]="a11yLocale"
+                      [(ngModel)]="nameFilter"></li-multi-select>
+                  </div>
+                </form>
+
+                <div class="demo-summary-box mt-3" [attr.data-label]="'demo_ms_name_autofill_state'">
+                  <div><strong>{{ i18n.isPortuguese ? 'Canais' : 'Channels' }}:</strong>
+                    id <code>{{ nameChannelsSelect.resolvedInputId }}</code> ·
+                    aria-labelledby <code>{{ nameChannelsSelect.resolvedAriaLabelledBy ?? '-' }}</code></div>
+                  <div><strong>{{ i18n.isPortuguese ? 'Municípios' : 'Cities' }}:</strong>
+                    aria-labelledby <code>{{ nameCitiesSelect.resolvedAriaLabelledBy ?? '-' }}</code> ·
+                    ngModel <code>{{ nameCities.join(', ') }}</code></div>
+                  <div><strong>{{ i18n.isPortuguese ? 'Filtro' : 'Filter' }}:</strong>
+                    aria-label <code>{{ nameFilterSelect.resolvedAriaLabel ?? '-' }}</code></div>
+                </div>
+
+                <li-highlight class="mt-3" [code]="nameAutofillSnippet" language="html"></li-highlight>
+              </div>
+            </div>
           </div>
         </li-tabx>
       </li-tabsx>

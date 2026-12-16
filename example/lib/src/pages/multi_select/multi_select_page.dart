@@ -89,7 +89,44 @@ await waitForAttributeMatching(
   [(ngModel)]="selectedChannels">
 </li-multi-select>''';
 
+  static const String nameAutofillSnippet = '''
+<!-- label for + inputId -->
+<label class="form-label" for="canais">Canais</label>
+<li-multi-select inputId="canais"
+  [dataSource]="canais" labelKey="label" valueKey="id"
+  [(ngModel)]="canaisEscolhidos">
+</li-multi-select>
+
+<!-- ariaLabelledBy + autocomplete: o município preenchido
+     pelo navegador é acrescentado à seleção -->
+<span id="municipios-rotulo">Municípios atendidos</span>
+<li-multi-select ariaLabelledBy="municipios-rotulo"
+  autocomplete="address-level2"
+  [dataSource]="municipios" labelKey="label" valueKey="id"
+  [(ngModel)]="municipiosAtendidos">
+</li-multi-select>
+
+<!-- ariaLabel: só quando não há texto visível -->
+<li-multi-select ariaLabel="Filtrar por canal"
+  [dataSource]="canais" labelKey="label" valueKey="id"
+  [(ngModel)]="filtroCanais">
+</li-multi-select>''';
+
   final DemoI18nService i18n;
+
+  List<dynamic> nameChannels = <dynamic>['email'];
+  List<dynamic> nameCities = <dynamic>[];
+  List<dynamic> nameFilter = <dynamic>[];
+
+  /// Municípios do exemplo de `autocomplete="address-level2"`.
+  static const List<Map<String, dynamic>> cityOptions = <Map<String, dynamic>>[
+    <String, dynamic>{'id': 'Belo Horizonte', 'label': 'Belo Horizonte'},
+    <String, dynamic>{'id': 'Niterói', 'label': 'Niterói'},
+    <String, dynamic>{'id': 'Rio das Ostras', 'label': 'Rio das Ostras'},
+    <String, dynamic>{'id': 'Rio de Janeiro', 'label': 'Rio de Janeiro'},
+    <String, dynamic>{'id': 'São Paulo', 'label': 'São Paulo'},
+    <String, dynamic>{'id': 'Vitória', 'label': 'Vitória'},
+  ];
 
   String a11yLocale = 'pt_BR';
   List<dynamic> a11yChannels = <dynamic>['email'];
@@ -166,6 +203,22 @@ await waitForAttributeMatching(
         'describedBy',
         'Ids de outros elementos que descrevem o campo, somados depois da mensagem de erro e do helperText.',
         'Ids of other elements that describe the field, appended after the error message and the helperText.'),
+    DemoA11yItem(
+        'inputId (dev.53)',
+        'Id do elemento combobox, para um <label for> da página nomeá-lo; o componente também aponta o combobox e a listbox para esse label por aria-labelledby.',
+        'Id of the combobox element, so a <label for> of the page names it; the component also points the combobox and the listbox at that label through aria-labelledby.'),
+    DemoA11yItem(
+        'ariaLabelledBy (dev.53)',
+        'Ids dos elementos que nomeiam o campo (aria-labelledby do combobox e da listbox). Vence ariaLabel e o label for.',
+        'Ids of the elements that name the field (aria-labelledby of the combobox and the listbox). Wins over ariaLabel and the label for.'),
+    DemoA11yItem(
+        'ariaLabel (dev.53)',
+        'Nome do campo quando não há texto visível (aria-label do combobox e da listbox).',
+        'Name of the field when there is no visible text (aria-label of the combobox and the listbox).'),
+    DemoA11yItem(
+        'autocomplete (dev.53)',
+        'Token de preenchimento automático aplicado a um select nativo oculto; o valor que o navegador preenche é acrescentado à seleção.',
+        'Autofill token applied to a hidden native select; the value the browser fills is added to the selection.'),
   ];
   Messages get t => i18n.t;
 

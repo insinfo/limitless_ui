@@ -155,7 +155,8 @@ class LiMultiSelectComponent
         AfterChanges,
         OnInit,
         OnDestroy,
-        AfterContentInit {
+        AfterContentInit,
+        AfterViewInit {
   final html.Element nativeElement;
   final ChangeDetectorRef _changeDetectorRef;
   final LiFormDirective? _formDirective;
@@ -182,6 +183,54 @@ class LiMultiSelectComponent
 
   @Input()
   String describedBy = '';
+
+  /// Accessible name of the combobox (`aria-label`) when no visible label
+  /// names it. Also names the listbox of the panel.
+  ///
+  /// Ignored when [ariaLabelledBy] is set. When both this and a
+  /// `<label for>` matching [inputId] exist, this one wins, as `aria-label`
+  /// wins over a native label.
+  @Input()
+  String ariaLabel = '';
+
+  /// Ids of the elements that name the combobox (`aria-labelledby`),
+  /// separated by spaces — usually the id of a visible label. Also names the
+  /// listbox of the panel. Takes precedence over [ariaLabel] and over a
+  /// `<label for>` of [inputId].
+  @Input()
+  String? ariaLabelledBy;
+
+  /// Id of the focusable combobox element (the trigger button, or the custom
+  /// trigger), so a `<label for="...">` of the page can name it. Empty uses
+  /// a generated id.
+  ///
+  /// The trigger button is a labelable element, so the browser already names
+  /// it from the label; the component also finds that label and points the
+  /// combobox and its listbox at it through `aria-labelledby` (giving the
+  /// label the id `<inputId>-label` when it has none), which covers the
+  /// custom trigger — a `div`, not labelable — and the listbox in the panel.
+  @Input()
+  set inputId(String value) {
+    if (value == _inputId) return;
+    _inputId = value;
+    _scheduleNativeLabelLookup();
+  }
+
+  String get inputId => _inputId;
+  String _inputId = '';
+
+  /// Autofill token of the field (`address-level2`, `country`...), as in the
+  /// `autocomplete` attribute of a native control.
+  ///
+  /// The combobox is not a form control, so the browser cannot fill it. When
+  /// this is set (and is not `off`), the component renders a visually hidden
+  /// native `<select>` with the same options and this token — out of the tab
+  /// order and hidden from assistive technologies — and, when the browser
+  /// autofills it, adds the matching option to the selection (the current
+  /// selection is kept), as a user selection. Chromium browsers fill hidden
+  /// native selects; browsers that only fill visible fields leave it alone.
+  @Input()
+  String autocomplete = '';
 
   @override
   @Input()
@@ -218,6 +267,7 @@ class LiMultiSelectComponent
     _idPrefix = 'li-multi-select-opt-$seq';
     errorTextId = 'li-multi-select-$seq-invalid-feedback';
     helperTextId = 'li-multi-select-$seq-helper';
+    _generatedInputId = 'li-multi-select-$seq-combobox';
   }
 
   /// Id of the error message under the field, unique per instance.
@@ -283,6 +333,97 @@ class LiMultiSelectComponent
       ]);
 
   String? get resolvedName => name;
+
+  /// Id of the focusable combobox element: [inputId], or a generated one.
+  String get resolvedInputId =>
+      inputId.trim().isEmpty ? _generatedInputId : inputId.trim();
+  late final String _generatedInputId;
+
+  /// Id of the `<label for>` of [inputId] found in the page, if any.
+  String? _nativeLabelId;
+  bool _viewInitialized = false;
+
+  /// The `aria-labelledby` of the combobox and of the listbox:
+  /// [ariaLabelledBy], else the `<label for>` of [inputId] unless
+  /// [ariaLabel] is set. `null` leaves the attribute out.
+  String? get resolvedAriaLabelledBy {
+    final own = ariaLabelledBy?.trim() ?? '';
+    if (own.isNotEmpty) return own;
+    if (ariaLabel.trim().isNotEmpty) return null;
+    return _nativeLabelId;
+  }
+
+  /// The `aria-label` of the combobox and of the listbox: [ariaLabel] while
+  /// [ariaLabelledBy] is not set. `null` leaves the attribute out.
+  String? get resolvedAriaLabel {
+    if ((ariaLabelledBy?.trim() ?? '').isNotEmpty) return null;
+    final own = ariaLabel.trim();
+    return own.isEmpty ? null : own;
+  }
+
+  /// The [autocomplete] token, or `null` when blank or `off`.
+  String? get resolvedAutocomplete {
+    final token = autocomplete.trim();
+    if (token.isEmpty || token.toLowerCase() == 'off') return null;
+    return token;
+  }
+
+  /// Whether the hidden native `<select>` used for autofill is rendered.
+  bool get hasAutofillField => resolvedAutocomplete != null;
+
+  /// Value of an option in the hidden autofill `<select>`: the option value
+  /// when it is a plain value, otherwise its label.
+  String autofillOptionValue(CustomMultiSelectItem option) {
+    final value = option.value;
+    if (value is String || value is num || value is bool) {
+      return value.toString();
+    }
+    return option.text;
+  }
+
+  /// Handles the browser filling the hidden autofill `<select>`: adds the
+  /// option at the same position to the selection, like a user selection,
+  /// and empties the hidden field again.
+  void handleAutofillChange(html.Event event) {
+    final target = event.target;
+    if (target is! html.SelectElement) return;
+    final index = (target.selectedIndex ?? 0) - 1;
+    target.selectedIndex = 0;
+    if (isDisabled || index < 0 || index >= options.length) return;
+    final option = options[index];
+    if (!option.selected) {
+      _toggleOptionSelection(option);
+    }
+  }
+
+  void _scheduleNativeLabelLookup() {
+    if (!_viewInitialized) return;
+    Future<void>.microtask(_refreshNativeLabel);
+  }
+
+  /// Looks for the `<label for>` of [inputId]; runs after the first render,
+  /// when [inputId] changes and when the field gets the focus (a label
+  /// rendered later by an `*ngIf`).
+  void _refreshNativeLabel() {
+    if (_destroyed) return;
+    final found = liLabelIdFor(nativeElement, inputId);
+    if (found == _nativeLabelId) return;
+    _nativeLabelId = found;
+    _markForCheck();
+  }
+
+  @override
+  void ngAfterViewInit() {
+    _viewInitialized = true;
+    _scheduleNativeLabelLookup();
+  }
+
+  @HostListener('focusin')
+  void onHostFocusIn() {
+    if (inputId.trim().isNotEmpty) {
+      _refreshNativeLabel();
+    }
+  }
 
   String get searchPlaceholder => _isEnglishLocale ? 'Search' : 'Buscar';
 

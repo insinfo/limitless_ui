@@ -295,6 +295,67 @@
               <p a11y-state class="mb-0">aria-describedby: <code>{{ a11yDescribedBy }}</code> ·
                 aria-activedescendant: <code>{{ a11yActiveDescendant }}</code></p>
             </demo-a11y-card>
+
+            <div class="card mt-4 mb-0" [attr.data-label]="'select_name_autofill_demo'">
+              <div class="card-header">
+                <h6 class="mb-0">{{ i18n.isPortuguese ? 'Nome acessível e preenchimento automático' : 'Accessible name and autofill' }}
+                  <span class="badge bg-primary bg-opacity-10 text-primary ms-1">1.0.0-dev.53</span></h6>
+              </div>
+              <div class="card-body">
+                <p class="text-muted">{{ i18n.isPortuguese
+                  ? 'O combobox não é um controle de formulário: sem nome explícito o leitor de tela anuncia só o valor, e o axe-core acusa aria-input-field-name. Três formas de dar nome, da preferida para a menos usada: um label for apontando para inputId, ariaLabelledBy com o id de um texto visível, ou ariaLabel quando não há texto visível.'
+                  : 'The combobox is not a form control: without an explicit name a screen reader announces only the value, and axe-core reports aria-input-field-name. Three ways to name it, from preferred to least used: a label for pointing at inputId, ariaLabelledBy with the id of a visible text, or ariaLabel when there is no visible text.' }}</p>
+                <p class="text-muted">{{ i18n.isPortuguese
+                  ? 'autocomplete renderiza um select nativo oculto (fora do tab e escondido de tecnologias assistivas) com o mesmo token e as mesmas opções. Quando o navegador o preenche com um endereço salvo, o li-select escolhe a opção correspondente como uma escolha do usuário. Navegadores Chromium (Chrome, Edge) preenchem selects nativos ocultos; os que só preenchem campos visíveis o ignoram, e o campo segue sendo escolhido à mão.'
+                  : 'autocomplete renders a hidden native select (out of the tab order and hidden from assistive technologies) with the same token and options. When the browser fills it with a saved address, li-select picks the matching option as a user selection. Chromium browsers (Chrome, Edge) fill hidden native selects; browsers that only fill visible fields ignore it, and the field is still chosen by hand.' }}</p>
+
+                <form autocomplete="on" class="row g-3" (submit)="$event.preventDefault()">
+                  <div class="col-md-6">
+                    <li-input [label]="i18n.isPortuguese ? 'Logradouro' : 'Street address'" autocomplete="address-line1"
+                      name="demo-address-line1" [(ngModel)]="addressLine1"></li-input>
+                  </div>
+                  <div class="col-md-6">
+                    <li-input [label]="i18n.isPortuguese ? 'CEP' : 'Postal code'" autocomplete="postal-code"
+                      name="demo-postal-code" [(ngModel)]="postalCode"></li-input>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label" for="demo-uf">{{ i18n.isPortuguese ? 'UF (label for + inputId)' : 'State (label for + inputId)' }}</label>
+                    <li-select #ufSelect inputId="demo-uf" autocomplete="address-level1"
+                      [attr.data-label]="'demo_uf_select'"
+                      [dataSource]="ufOptions" labelKey="label" valueKey="id" [locale]="a11yLocale"
+                      [(ngModel)]="uf"></li-select>
+                  </div>
+                  <div class="col-md-4">
+                    <span class="form-label d-block" id="demo-city-label">{{ i18n.isPortuguese ? 'Município (ariaLabelledBy)' : 'City (ariaLabelledBy)' }}</span>
+                    <li-select #citySelect ariaLabelledBy="demo-city-label" autocomplete="address-level2"
+                      [attr.data-label]="'demo_city_select'"
+                      [dataSource]="cityOptions" labelKey="label" valueKey="id" [locale]="a11yLocale"
+                      [(ngModel)]="city"></li-select>
+                  </div>
+                  <div class="col-md-4">
+                    <span class="form-label d-block text-muted">{{ i18n.isPortuguese ? '(sem rótulo visível: ariaLabel)' : '(no visible label: ariaLabel)' }}</span>
+                    <li-select #countrySelect [ariaLabel]="i18n.isPortuguese ? 'País' : 'Country'" autocomplete="country"
+                      [attr.data-label]="'demo_country_select'"
+                      [dataSource]="countryOptions" labelKey="label" valueKey="id" [locale]="a11yLocale"
+                      [(ngModel)]="country"></li-select>
+                  </div>
+                </form>
+
+                <div class="demo-summary-box mt-3" [attr.data-label]="'demo_name_autofill_state'">
+                  <div><strong>UF:</strong> id <code>{{ ufSelect.resolvedInputId }}</code> ·
+                    aria-labelledby <code>{{ ufSelect.resolvedAriaLabelledBy ?? '-' }}</code> ·
+                    ngModel <code>{{ uf ?? '-' }}</code></div>
+                  <div><strong>{{ i18n.isPortuguese ? 'Município' : 'City' }}:</strong>
+                    aria-labelledby <code>{{ citySelect.resolvedAriaLabelledBy ?? '-' }}</code> ·
+                    ngModel <code>{{ city ?? '-' }}</code></div>
+                  <div><strong>{{ i18n.isPortuguese ? 'País' : 'Country' }}:</strong>
+                    aria-label <code>{{ countrySelect.resolvedAriaLabel ?? '-' }}</code> ·
+                    ngModel <code>{{ country ?? '-' }}</code></div>
+                </div>
+
+                <li-highlight class="mt-3" [code]="nameAutofillSnippet" language="html"></li-highlight>
+              </div>
+            </div>
           </div>
         </li-tabx>
       </li-tabsx>
