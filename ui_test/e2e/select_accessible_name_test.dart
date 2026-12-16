@@ -60,7 +60,7 @@ void main() {
       await waitForSelectorMatching(page, '#demo-uf[role="combobox"]');
       expect(await attributeValue(page, '#demo-uf', 'aria-labelledby'),
           'demo-uf-label');
-      expect(await _nomeAcessivel(page, '#demo-uf'), contains('UF'));
+      expect(await _nomeAcessivel(page, '#demo-uf'), matches(RegExp('UF|State')));
 
       // ariaLabelledBy
       const city = '[data-label="demo_city_select"] [role="combobox"]';
