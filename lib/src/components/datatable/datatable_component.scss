@@ -77,6 +77,34 @@
     white-space: nowrap;
 }
 
+// Background of the sticky cells (fixed columns and the virtual-scroll
+// header), in CSS alone. A sticky cell has to be opaque to hide what scrolls
+// under it, and it has to match the surface the table sits on. Every surface
+// of the theme publishes its own colour as a variable on its own element —
+// `.card` has `--card-bg`, `.modal` has `--modal-bg`, `.offcanvas` has
+// `--offcanvas-bg`, and the page has `--body-bg` — and each theme redefines
+// them (`[data-color-theme=dark] .card { --card-bg: ... }`). So the table only
+// has to say which surface it is on; the value stays a reference, and the
+// browser recomputes it the moment `data-color-theme` changes, with no script.
+// `.card` comes last: in a card inside a modal, the card is what is behind
+// the table. Modals and offcanvases are appended to the body, so the reverse
+// nesting does not happen.
+:host {
+    --li-datatable-surface-bg: var(--body-bg, #fff);
+}
+
+:host-context(.offcanvas) {
+    --li-datatable-surface-bg: var(--offcanvas-bg, var(--body-bg, #fff));
+}
+
+:host-context(.modal) {
+    --li-datatable-surface-bg: var(--modal-bg, var(--body-bg, #fff));
+}
+
+:host-context(.card) {
+    --li-datatable-surface-bg: var(--card-bg, var(--body-bg, #fff));
+}
+
 .datatable-scroll--virtual {
     overflow-y: auto;
     contain: layout paint;
@@ -86,7 +114,7 @@
     position: sticky;
     top: 0;
     z-index: 3;
-    background: var(--li-datatable-sticky-bg, var(--card-bg, var(--body-bg, #fff)));
+    background-color: var(--li-datatable-sticky-bg, var(--li-datatable-surface-bg));
     background-clip: padding-box;
     border-bottom: 1px solid var(--border-color-translucent, rgba(0, 0, 0, .12));
     box-shadow: inset 0 -1px 0 var(--border-color-translucent, rgba(0, 0, 0, .12));
@@ -106,7 +134,13 @@
 .datatable-scroll .dataTable th.datatable-fixed-col,
 .datatable-scroll .dataTable td.datatable-fixed-col {
     position: sticky;
-    background-color: var(--li-datatable-sticky-bg, var(--card-bg, var(--body-bg, #fff)));
+    // The surface, then the table's own `--table-bg` (`.table-light`,
+    // `.table-dark`...) layered over it, as on the cells that scroll; striped,
+    // hover and active rows still paint on top through the theme's inset
+    // `box-shadow`. `--li-datatable-sticky-bg`, set on any ancestor, forces a
+    // colour, for a table on a surface the theme does not name (`.bg-light`).
+    background-color: var(--li-datatable-sticky-bg, var(--li-datatable-surface-bg));
+    background-image: linear-gradient(var(--table-bg, transparent), var(--table-bg, transparent));
     background-clip: padding-box;
 }
 

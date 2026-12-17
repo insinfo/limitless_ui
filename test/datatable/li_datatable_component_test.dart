@@ -1967,7 +1967,8 @@ void main() {
 
     // The control owns its own cell, so no data cell doubles as the toggle.
     expect(
-      fixture.rootElement.querySelector('tbody tr td[data-value="nome"]')!
+      fixture.rootElement
+          .querySelector('tbody tr td[data-value="nome"]')!
           .classes
           .contains('dtr-control'),
       isFalse,
@@ -2974,7 +2975,8 @@ void main() {
         items: <Map<String, dynamic>>[
           <String, dynamic>{
             'processo': '61109/2016',
-            'gigante': 'PalavraQueNaoQuebraDeJeitoNenhumEOcupaMuitoEspacoNaTela',
+            'gigante':
+                'PalavraQueNaoQuebraDeJeitoNenhumEOcupaMuitoEspacoNaTela',
             'situacao': 'Em andamento',
           },
         ],
@@ -3368,53 +3370,135 @@ void main() {
     expect(assuntoHeader!.classes.contains('hide'), isFalse);
   });
 
-  test('coluna fixada herda o fundo realmente pintado atras da tabela',
-      () async {
-    final fixture = await testBed.create(beforeChangeDetection: (component) {
-      component.tableContainerStyle =
-          'width: 480px; background-color: rgb(12, 34, 56);';
-      component.settings = DatatableSettings(
-        colsDefinitions: <DatatableCol>[
-          DatatableCol(
-            key: 'processo',
-            title: 'Processo',
-            width: '320px',
-            minWidth: '320px',
-          ),
-          DatatableCol(
-            key: 'acoes',
-            title: 'Ações',
-            width: '320px',
-            minWidth: '320px',
-            fixedPosition: DatatableFixedColumnPosition.right,
-            customRenderString: (itemMap, itemInstance) => 'Abrir',
-          ),
-        ],
-      );
-      component.searchInFields = <DatatableSearchField>[];
+  group('fundo das colunas fixadas, só por CSS', () {
+    /// Tabela com uma coluna fixada à direita, mais larga que o container.
+    Future<NgTestFixture<TestHostComponent>> criarTabela() async {
+      final fixture = await testBed.create(beforeChangeDetection: (component) {
+        component.tableContainerStyle = 'width: 480px;';
+        component.settings = DatatableSettings(
+          colsDefinitions: <DatatableCol>[
+            DatatableCol(
+              key: 'processo',
+              title: 'Processo',
+              width: '320px',
+              minWidth: '320px',
+            ),
+            DatatableCol(
+              key: 'acoes',
+              title: 'Ações',
+              width: '320px',
+              minWidth: '320px',
+              fixedPosition: DatatableFixedColumnPosition.right,
+              customRenderString: (itemMap, itemInstance) => 'Abrir',
+            ),
+          ],
+        );
+        component.searchInFields = <DatatableSearchField>[];
+      });
+      await _settleTable(fixture);
+      await _settleTable(fixture);
+      return fixture;
+    }
+
+    HtmlElement container(NgTestFixture<TestHostComponent> fixture) =>
+        fixture.rootElement.querySelector('div') as HtmlElement;
+
+    String fundoDaCelula(NgTestFixture<TestHostComponent> fixture) {
+      final celula = fixture.rootElement
+          .querySelector('tbody td[data-value="acoes"]') as HtmlElement;
+      expect(celula.classes.contains('datatable-fixed-col'), isTrue);
+      return celula.getComputedStyle().backgroundColor;
+    }
+
+    String fundoDoCabecalho(NgTestFixture<TestHostComponent> fixture) {
+      final th = fixture.rootElement
+          .querySelector('thead th.datatable-fixed-col') as HtmlElement;
+      return th.getComputedStyle().backgroundColor;
+    }
+
+    tearDown(() {
+      document.documentElement!.style
+        ..removeProperty('--body-bg')
+        ..removeProperty('--card-bg');
     });
 
-    await _settleTable(fixture);
-    await _settleTable(fixture);
-    await _settleTable(fixture);
+    test('fora de card e de modal usa o fundo da página', () async {
+      document.documentElement!.style.setProperty('--body-bg', 'rgb(1, 2, 3)');
+      final fixture = await criarTabela();
+      expect(fundoDaCelula(fixture), 'rgb(1, 2, 3)');
+    });
 
-    final wrapper = fixture.rootElement.querySelector('li-datatable')
-        as HtmlElement?;
-    final fixedCell = fixture.rootElement.querySelector(
-      'tbody td[data-value="acoes"]',
-    ) as TableCellElement?;
+    test('no card usa --card-bg e acompanha a troca de tema sem redesenhar',
+        () async {
+      final fixture = await criarTabela();
+      container(fixture)
+        ..classes.add('card')
+        ..style.setProperty('--card-bg', 'rgb(10, 20, 30)');
+      expect(fundoDaCelula(fixture), 'rgb(10, 20, 30)');
+      expect(fundoDoCabecalho(fixture), 'rgb(10, 20, 30)');
 
-    expect(fixedCell, isNotNull);
-    expect(fixedCell!.classes.contains('datatable-fixed-col'), isTrue);
-    expect(wrapper, isNotNull);
-    expect(
-      wrapper!.style.getPropertyValue('--li-datatable-sticky-bg'),
-      'rgb(12, 34, 56)',
-    );
-    expect(
-      fixedCell.getComputedStyle().backgroundColor,
-      'rgb(12, 34, 56)',
-    );
+      // A troca de tema só redefine a variável; nada no datatable roda.
+      container(fixture).style.setProperty('--card-bg', 'rgb(40, 50, 60)');
+      expect(fundoDaCelula(fixture), 'rgb(40, 50, 60)');
+      expect(
+        fixture.rootElement
+            .querySelector('li-datatable')!
+            .style
+            .getPropertyValue('--li-datatable-sticky-bg'),
+        isEmpty,
+        reason: 'Nenhuma cor calculada é gravada no elemento.',
+      );
+    });
+
+    test('no modal usa --modal-bg, mesmo com --card-bg definido pelo tema',
+        () async {
+      // Os temas azul, rosa, laranja... definem --card-bg na raiz.
+      document.documentElement!.style.setProperty('--card-bg', 'rgb(9, 9, 9)');
+      final fixture = await criarTabela();
+      fixture.rootElement
+        ..classes.add('modal')
+        ..style.setProperty('--modal-bg', 'rgb(70, 80, 90)');
+      expect(fundoDaCelula(fixture), 'rgb(70, 80, 90)');
+      expect(fundoDoCabecalho(fixture), 'rgb(70, 80, 90)');
+    });
+
+    test('num card dentro de modal usa o card', () async {
+      final fixture = await criarTabela();
+      fixture.rootElement
+        ..classes.add('modal')
+        ..style.setProperty('--modal-bg', 'rgb(70, 80, 90)');
+      container(fixture)
+        ..classes.add('card')
+        ..style.setProperty('--card-bg', 'rgb(10, 20, 30)');
+      expect(fundoDaCelula(fixture), 'rgb(10, 20, 30)');
+    });
+
+    test('no offcanvas usa --offcanvas-bg', () async {
+      final fixture = await criarTabela();
+      fixture.rootElement
+        ..classes.add('offcanvas')
+        ..style.setProperty('--offcanvas-bg', 'rgb(5, 15, 25)');
+      expect(fundoDaCelula(fixture), 'rgb(5, 15, 25)');
+    });
+
+    test('--li-datatable-sticky-bg num ancestral força a cor', () async {
+      final fixture = await criarTabela();
+      container(fixture)
+        ..classes.add('card')
+        ..style.setProperty('--card-bg', 'rgb(10, 20, 30)')
+        ..style.setProperty('--li-datatable-sticky-bg', 'rgb(12, 34, 56)');
+      expect(fundoDaCelula(fixture), 'rgb(12, 34, 56)');
+    });
+
+    test('o --table-bg da tabela é pintado por cima da superfície', () async {
+      final fixture = await criarTabela();
+      final tabela = fixture.rootElement.querySelector('table') as HtmlElement;
+      tabela.style.setProperty('--table-bg', 'rgba(0, 0, 255, 0.5)');
+      final celula = fixture.rootElement
+          .querySelector('tbody td[data-value="acoes"]') as HtmlElement;
+      expect(celula.getComputedStyle().backgroundImage,
+          contains('rgba(0, 0, 255, 0.5)'));
+    });
   });
 
   test('mantem a coluna de acoes fixada a direita durante scroll horizontal',

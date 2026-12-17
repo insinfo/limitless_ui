@@ -204,7 +204,6 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
   bool _responsiveCollapseViewportActiveCache = false;
   bool _responsiveCollapseContainerActiveCache = false;
   bool _responsiveCollapseActiveCache = false;
-  String? _stickySurfaceBackground;
   final DatatableSelectionController _selectionController =
       DatatableSelectionController();
   final DatatableResponsiveController _responsiveController =
@@ -3534,7 +3533,6 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
       responsiveEnabled: _areResponsiveFeaturesActive,
       collapseActive: _isResponsiveCollapseActive,
     );
-    _syncStickySurfaceBackground();
 
     if (gridMode || settings.colsDefinitions.isEmpty) {
       stopwatch?.stop();
@@ -3567,88 +3565,6 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
       responsiveEnabled: _areResponsiveFeaturesActive,
       collapseActive: _isResponsiveCollapseActive,
     );
-  }
-
-  /// Publishes the real background painted behind the table as
-  /// `--li-datatable-sticky-bg`.
-  ///
-  /// Sticky cells have to be opaque to occlude what scrolls under them, and a
-  /// guess like `--card-bg` shows up as a grey patch whenever the table sits
-  /// on a different surface — inside a modal, most visibly. Reading the
-  /// nearest painted ancestor keeps the sticky cells the same colour as the
-  /// surface they float over.
-  void _syncStickySurfaceBackground() {
-    final needsOpaqueCells = _responsiveController.leftFixedCount > 0 ||
-        _responsiveController.rightFixedCount > 0 ||
-        isStickyTableHeaderOnVirtualScrollActive;
-    if (!needsOpaqueCells) {
-      return;
-    }
-
-    final resolved = _resolveSurfaceBackgroundColor(scrollContainer);
-    if (resolved == _stickySurfaceBackground) {
-      return;
-    }
-
-    _stickySurfaceBackground = resolved;
-    if (resolved == null) {
-      rootElement.style.removeProperty('--li-datatable-sticky-bg');
-      return;
-    }
-
-    rootElement.style.setProperty('--li-datatable-sticky-bg', resolved);
-  }
-
-  /// Walks up from [start] looking for the first ancestor that actually paints
-  /// a background, so transparent wrappers are seen through.
-  static String? _resolveSurfaceBackgroundColor(Element? start) {
-    var current = start;
-    var depth = 0;
-    while (current != null && depth < 32) {
-      final backgroundColor = current.getComputedStyle().backgroundColor.trim();
-      if (_isOpaqueColor(backgroundColor)) {
-        return backgroundColor;
-      }
-
-      current = current.parent;
-      depth++;
-    }
-
-    return null;
-  }
-
-  static bool _isOpaqueColor(String color) {
-    final normalized = color.trim().toLowerCase();
-    if (normalized.isEmpty || normalized == 'transparent') {
-      return false;
-    }
-
-    final alpha = _resolveColorAlpha(normalized);
-    return alpha == null || alpha >= 1;
-  }
-
-  /// Reads the alpha out of the notations `getComputedStyle` hands back —
-  /// `rgba(r, g, b, a)` and the space separated `rgb(r g b / a)`. Returns null
-  /// when the notation carries no alpha channel, which means fully opaque.
-  static double? _resolveColorAlpha(String color) {
-    final legacyAlpha = RegExp(
-      r'^(?:rgba|hsla)\([^,]+,[^,]+,[^,]+,\s*([0-9.]+)\s*\)$',
-    ).firstMatch(color);
-    if (legacyAlpha != null) {
-      return double.tryParse(legacyAlpha.group(1)!);
-    }
-
-    final modernAlpha = RegExp(r'/\s*([0-9.]+)(%?)\s*\)$').firstMatch(color);
-    if (modernAlpha == null) {
-      return null;
-    }
-
-    final value = double.tryParse(modernAlpha.group(1)!);
-    if (value == null) {
-      return null;
-    }
-
-    return modernAlpha.group(2) == '%' ? value / 100 : value;
   }
 }
 

@@ -1,3 +1,8 @@
+## 1.0.0-dev.54
+
+- Fixed the fixed (sticky) datatable columns keeping the colour of the previous theme after the theme changed (a light pink column in the dark theme, for example) until the table was redrawn. The datatable read the painted background with `getComputedStyle` and wrote it on the element as a literal value, which nothing refreshed on a theme switch. That script is gone: the fixed columns and the virtual-scroll sticky header now take the colour from CSS alone, as a reference to the variable of the surface the table sits on (`--card-bg` in a `.card`, `--modal-bg` in a `.modal`, `--offcanvas-bg` in a `.offcanvas`, `--body-bg` elsewhere), so the browser repaints them with the theme. The table's own `--table-bg` (`.table-light`, `.table-dark`) is layered over the surface, as on the cells that scroll. `--li-datatable-sticky-bg`, set on any ancestor, still forces a colour, for a surface the theme does not name (`.bg-light`).
+- Covered by `test/datatable/li_datatable_component_test.dart` and, in the browser, by `ui_test/e2e/datatable_sticky_background_test.dart`, which switches through every theme of the example (light, dark, blue, pink, orange, retro, old) without redrawing and checks the fixed column against the card and the `li-modal`. See "Background of the fixed datatable columns in `1.0.0-dev.54`" in `doc.md`/`doc-pt_BR.md`.
+
 ## 1.0.0-dev.53
 
 - `li-select` and `li-multi-select` can be named: new `ariaLabel` (`aria-label`) and `ariaLabelledBy` (`aria-labelledby`, wins over `ariaLabel`), applied to the `role="combobox"` element of every trigger variant (button, addon, custom `liSelectTrigger`/`liMultiSelectTrigger`) and to the listbox of the panel. Without them axe-core reported `aria-input-field-name`.

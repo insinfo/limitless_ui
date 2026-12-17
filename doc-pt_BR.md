@@ -156,6 +156,61 @@ Esse fluxo é o ponto de equilíbrio recomendado no projeto:
 - regras contextuais continuam na página ou no serviço;
 - erros de backend ainda podem sobrescrever a mensagem final do campo.
 
+## Fundo das colunas fixadas do datatable na `1.0.0-dev.54`
+
+### O defeito
+
+Depois de trocar o tema, as colunas fixadas do `li-datatable` (e o header sticky da rolagem virtual) ficavam com a cor do tema anterior — uma coluna rosa clara no tema escuro, por exemplo — até algo redesenhar a tabela: um filtro, uma troca de página, um redimensionamento.
+
+### A causa
+
+Uma célula sticky precisa ser opaca, senão as células que rolam por baixo aparecem através dela, e precisa ter a cor da superfície onde a tabela está. Desde a `1.0.0-dev.40` o datatable obtinha essa cor por script: a cada layout das colunas fixadas, subia do container de rolagem até o primeiro ancestral que pintava um fundo, lia a cor com `getComputedStyle` e a gravava no próprio elemento como `--li-datatable-sticky-bg`. O `getComputedStyle` devolve uma cor literal (`rgb(253, 242, 246)`), não uma referência ao tema. A troca de tema só muda o atributo `data-color-theme` do `<html>`; ela não refaz o layout das colunas fixadas, e o literal do tema antigo ficava. Observar o atributo remendaria o sintoma mantendo um script que lê estilos a cada layout.
+
+### A correção: a superfície é declarada, a cor continua referência
+
+O tema do Limitless já modela as superfícies com variáveis. Cada uma declara a própria cor no próprio elemento, e cada tema a redefine ali:
+
+```css
+.card { --card-bg: var(--white); }
+.modal { --modal-bg: var(--white); }
+.offcanvas { --offcanvas-bg: var(--white); }
+[data-color-theme=dark] .card:not([data-color-theme]) { --card-bg: #2c2d33; }
+```
+
+e as colunas fixadas do próprio DataTables do tema (`.dtfc-fixed-left`/`.dtfc-fixed-right`) são pintadas por uma variável do componente, `--dtfc-bg`, redefinida por tema do mesmo jeito. Então o datatable só precisa dizer em que superfície está, no próprio CSS:
+
+```scss
+:host { --li-datatable-surface-bg: var(--body-bg, #fff); }
+:host-context(.offcanvas) { --li-datatable-surface-bg: var(--offcanvas-bg, var(--body-bg, #fff)); }
+:host-context(.modal) { --li-datatable-surface-bg: var(--modal-bg, var(--body-bg, #fff)); }
+:host-context(.card) { --li-datatable-surface-bg: var(--card-bg, var(--body-bg, #fff)); }
+
+td.datatable-fixed-col {
+    background-color: var(--li-datatable-sticky-bg, var(--li-datatable-surface-bg));
+    background-image: linear-gradient(var(--table-bg, transparent), var(--table-bg, transparent));
+}
+```
+
+O valor é uma cadeia de referências resolvida pelo navegador, então acompanha o tema no instante em que o atributo muda, sem script e sem nada para manter em sincronia. Vale também para um card com `data-color-theme` próprio, porque o tema redefine `--card-bg` nesse card.
+
+Por que nomear cada superfície em vez de uma cadeia de fallbacks como `var(--card-bg, var(--modal-bg, ...))`: os temas próprios (azul, rosa, laranja...) declaram `--card-bg` também na raiz, e dentro de um modal a cadeia acharia o `--card-bg` da raiz e pintaria a cor do card sobre a do modal. Com `:host-context`, decide a superfície em que a tabela está. O `.card` vem por último, então num card dentro de modal vale o card, que é o que está atrás da tabela ali; `li-modal` e `li-offcanvas` são anexados ao `body`, então o aninhamento inverso não acontece.
+
+O `--table-bg` da célula é pintado sobre a superfície como uma camada de gradiente, então `.table-light`/`.table-dark` mantêm a cor nas colunas fixadas, e as linhas zebradas, com hover ou ativas continuam pintando por cima pelo `box-shadow` inset do tema.
+
+### Forçar uma cor
+
+O `--li-datatable-sticky-bg` continua valendo e, como propriedade customizada, é herdado, então pode ser definido em qualquer ancestral — para uma tabela numa superfície que o tema não modela com variável, como um bloco `.bg-light`:
+
+```css
+.meu-painel.bg-light {
+    --li-datatable-sticky-bg: var(--light);
+}
+```
+
+### Testes
+
+`test/datatable/li_datatable_component_test.dart` confere a página, o card, o modal (com um `--card-bg` na raiz, como nos temas próprios), o card dentro de modal, o offcanvas, a cor forçada e a camada do `--table-bg`, e que mudar o `--card-bg` repinta a coluna sem detecção de mudanças. `ui_test/e2e/datatable_sticky_background_test.dart` abre a demo de colunas fixadas do exemplo, rola a tabela e passa por todos os temas do exemplo mudando só o `data-color-theme`, conferindo a coluna fixada contra o card e depois contra o `li-modal`; grava uma captura por tema e superfície.
+
 ## Nome acessível e preenchimento automático de `li-select` e `li-multi-select` na `1.0.0-dev.53`
 
 Os dois componentes desenham um elemento `role="combobox"` (um `<button>`, ou uma `div` quando a página projeta o
@@ -2074,6 +2129,8 @@ O chute funciona dentro de um card e falha em todo o resto. O tema Limitless dec
 Ou seja: a variável só existe no escopo de um `.card`. Uma tabela dentro de um `li-modal` não tem `.card` como ancestral, a cadeia cai no `--body-bg` — que é `#f1f4f9` no tema claro — e a coluna fixada pinta o cinza da página por cima do branco do modal. O mesmo vale para o `--modal-bg`, que é escopado em `.modal`, e para qualquer outra superfície que o tema resolva por variável escopada.
 
 Por isso a correção não troca uma variável por outra: o datatable sobe do container de rolagem até o primeiro ancestral que **realmente pinta** um fundo e publica a cor em `--li-datatable-sticky-bg`, usada pelas colunas fixadas e pelo header sticky. Ler a cor pintada é o que faz isso seguir o tema em vez de adivinhar: dá `--card-bg` dentro de um card, `--modal-bg` dentro de um modal, a cor de um `.bg-light` onde ele for usado, e os valores de modo escuro de todos eles — sem o datatable precisar saber em que superfície foi solto.
+
+> Substituído na `1.0.0-dev.54`: a cor literal que esse script gravava não acompanhava a troca de tema. A superfície agora é declarada no CSS e a cor continua uma referência ao tema; veja "Fundo das colunas fixadas do datatable na `1.0.0-dev.54`".
 
 Para forçar uma cor específica, basta definir a variável:
 

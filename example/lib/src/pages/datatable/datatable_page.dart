@@ -1408,12 +1408,14 @@ Future<void> onTableRequest(Filters nextFilters) async {
   (onRowClick)="abrirRegistro(\$event)">
 </li-datatable>''';
   final String stickyBackgroundCssSnippet =
-      '''/* O fundo das colunas fixadas e do header sticky é resolvido em runtime:
-   o datatable lê o fundo realmente pintado pelo ancestral mais próximo e o
-   publica em --li-datatable-sticky-bg. Isso acerta card, modal, .bg-light e
-   modo escuro sem configuração. Defina a variável só para forçar outra cor. */
-.minha-tela li-datatable {
-    --li-datatable-sticky-bg: var(--card-bg);
+      '''/* O fundo das colunas fixadas e do header sticky vem só do CSS: a
+   variável da superfície onde a tabela está (--card-bg num card, --modal-bg
+   num modal, --offcanvas-bg num offcanvas, --body-bg fora deles), por
+   referência, então acompanha a troca de tema sem script. Defina
+   --li-datatable-sticky-bg num ancestral só para uma superfície que o tema
+   não modela com variável, como um bloco .bg-light. */
+.meu-painel.bg-light {
+    --li-datatable-sticky-bg: var(--light);
 }''';
   final String cellTemplateDartSnippet = '''final settings = DatatableSettings(
   colsDefinitions: <DatatableCol>[
@@ -1940,16 +1942,17 @@ class ProductController {
 
   String get stickyColumnsModalDemoIntro => i18n.isPortuguese
       ? 'A coluna fixada precisa de fundo opaco para tapar o que passa por '
-          'baixo dela. Fora de um card o tema não expõe --card-bg, então o '
-          'datatable resolve o fundo realmente pintado atrás dele e o publica '
-          'em --li-datatable-sticky-bg: role a tabela na horizontal e a coluna '
-          'Ações acompanha o branco do modal, sem o retângulo cinza da página.'
+          'baixo dela, na cor da superfície onde a tabela está. O datatable '
+          'declara essa superfície só no CSS: --card-bg num card, --modal-bg '
+          'num modal, --offcanvas-bg num offcanvas. Role a tabela na horizontal '
+          'e troque o tema com a tabela aberta: a coluna Ações acompanha o '
+          'fundo do modal na hora, sem script.'
       : 'A fixed column needs an opaque background to occlude what scrolls '
-          'under it. Outside a card the theme does not expose --card-bg, so the '
-          'datatable resolves the background actually painted behind it and '
-          'publishes it as --li-datatable-sticky-bg: scroll the table '
-          'horizontally and the Actions column follows the modal background '
-          'instead of showing the page grey block.';
+          'under it, in the colour of the surface the table sits on. The '
+          'datatable declares that surface in CSS alone: --card-bg in a card, '
+          '--modal-bg in a modal, --offcanvas-bg in an offcanvas. Scroll the '
+          'table horizontally and switch the theme with the table open: the '
+          'Actions column follows the modal background at once, with no script.';
 
   String get openStickyColumnsModalLabel =>
       i18n.isPortuguese ? 'Abrir no modal' : 'Open in a modal';

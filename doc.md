@@ -20,6 +20,61 @@ This is not a toy setup. The goal is a structure that can support real CRUD modu
 
 Important terminology note: in Dart servers, "multithreaded" usually means **multi-isolate**. Dart isolates do not share memory the way native OS threads do. That is the correct mental model for scalable Dart backend processes.
 
+## Background of the fixed datatable columns in `1.0.0-dev.54`
+
+### The defect
+
+After a theme switch, the fixed columns of `li-datatable` (and the sticky header of the virtual scroll) kept the colour of the previous theme — a light pink column in the dark theme, for example — until something redrew the table: a filter, a page change, a resize.
+
+### The cause
+
+A sticky cell has to be opaque, or the cells that scroll under it show through, and it has to have the colour of the surface the table sits on. Since `1.0.0-dev.40` the datatable got that colour by script: on every layout of the fixed columns it walked up from the scroll container to the first ancestor that painted a background, read it with `getComputedStyle` and wrote it on its element as `--li-datatable-sticky-bg`. `getComputedStyle` returns a literal colour (`rgb(253, 242, 246)`), not a reference to the theme. A theme switch only changes the `data-color-theme` attribute of `<html>`; it does not lay out the fixed columns again, so the literal from the old theme stayed. Watching the attribute would have patched the symptom while keeping a script that reads styles on every layout.
+
+### The fix: the surface is declared, the colour stays a reference
+
+The Limitless theme already models surfaces with variables. Each one declares its colour on its own element and each theme redefines it there:
+
+```css
+.card { --card-bg: var(--white); }
+.modal { --modal-bg: var(--white); }
+.offcanvas { --offcanvas-bg: var(--white); }
+[data-color-theme=dark] .card:not([data-color-theme]) { --card-bg: #2c2d33; }
+```
+
+and the theme's own fixed columns of DataTables (`.dtfc-fixed-left`/`.dtfc-fixed-right`) are painted by a component variable, `--dtfc-bg`, redefined per theme the same way. So the datatable only has to say which surface it is on, in its stylesheet:
+
+```scss
+:host { --li-datatable-surface-bg: var(--body-bg, #fff); }
+:host-context(.offcanvas) { --li-datatable-surface-bg: var(--offcanvas-bg, var(--body-bg, #fff)); }
+:host-context(.modal) { --li-datatable-surface-bg: var(--modal-bg, var(--body-bg, #fff)); }
+:host-context(.card) { --li-datatable-surface-bg: var(--card-bg, var(--body-bg, #fff)); }
+
+td.datatable-fixed-col {
+    background-color: var(--li-datatable-sticky-bg, var(--li-datatable-surface-bg));
+    background-image: linear-gradient(var(--table-bg, transparent), var(--table-bg, transparent));
+}
+```
+
+The value is a chain of references resolved by the browser, so it follows the theme the moment the attribute changes, with no script and nothing to keep in sync. It also works for a card with its own `data-color-theme`, since the theme redefines `--card-bg` on that card.
+
+Why each surface is named, rather than a fallback chain such as `var(--card-bg, var(--modal-bg, ...))`: custom themes (blue, pink, orange...) declare `--card-bg` on the root as well, so inside a modal the chain would find the root `--card-bg` and paint the card's colour over the modal's. With `:host-context`, the surface the table is in decides. `.card` comes last, so in a card inside a modal the card wins, and it is the card that is behind the table there; `li-modal` and `li-offcanvas` are appended to the `body`, so the reverse nesting does not happen.
+
+The cell's `--table-bg` is painted over the surface as a gradient layer, so `.table-light`/`.table-dark` keep their colour in the fixed columns, and striped, hover and active rows still paint on top through the theme's inset `box-shadow`.
+
+### Forcing a colour
+
+`--li-datatable-sticky-bg` is still honoured, and as a custom property it is inherited, so it can be set on any ancestor — for a table on a surface the theme does not model with a variable, such as a `.bg-light` block:
+
+```css
+.my-panel.bg-light {
+    --li-datatable-sticky-bg: var(--light);
+}
+```
+
+### Tests
+
+`test/datatable/li_datatable_component_test.dart` checks the page, card, modal (with a root `--card-bg`, as in the custom themes), card inside a modal, offcanvas, the override and the `--table-bg` layer, and that changing `--card-bg` repaints the column with no change detection. `ui_test/e2e/datatable_sticky_background_test.dart` opens the frozen columns demo in the example, scrolls it, and switches through every theme of the example by setting only `data-color-theme`, checking the fixed column against the card and then against the `li-modal`; it saves a screenshot per theme and surface.
+
 ## Accessible name and autofill of `li-select` and `li-multi-select` in `1.0.0-dev.53`
 
 Both components render a `role="combobox"` element (a `<button>`, or a `div` when the page projects its own trigger)
@@ -1621,6 +1676,8 @@ The guess works inside a card and fails everywhere else. The Limitless theme dec
 So the variable only exists in the scope of a `.card`. A table inside a `li-modal` has no `.card` ancestor, the chain falls through to `--body-bg` — `#f1f4f9` in the light theme — and the fixed column paints the page's grey over the modal's white. The same holds for `--modal-bg`, scoped to `.modal`, and for any other surface the theme resolves through a scoped variable.
 
 That is why the fix does not swap one variable for another: the datatable walks up from its scroll container to the first ancestor that **actually paints** a background and publishes that colour as `--li-datatable-sticky-bg`, used by the fixed columns and the sticky header. Reading the painted colour is what makes this follow the theme instead of guessing at it: it lands on `--card-bg` in a card, `--modal-bg` in a modal, a `.bg-light` utility's colour where one is used, and the dark-mode values of all of them — without the datatable having to know which surface it was dropped into.
+
+> Replaced in `1.0.0-dev.54`: the literal colour this script wrote did not follow a theme switch. The surface is now declared in CSS and the colour stays a reference to the theme; see "Background of the fixed datatable columns in `1.0.0-dev.54`".
 
 To force a specific colour, set the variable:
 
