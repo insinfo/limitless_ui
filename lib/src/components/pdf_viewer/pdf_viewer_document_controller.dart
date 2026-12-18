@@ -134,7 +134,16 @@ class PdfViewerDocumentController {
 
     final firstPageView = pageViews.first;
     firstPageView.setPdfPage(firstPdfPage);
-    firstPageView.updateViewport(_scaleProvider(), _rotationProvider());
+    // Every page starts with the size of the first one, as in PDF.js, and is
+    // corrected when its own `PDFPageProxy` loads. Without this the pages not
+    // rendered yet kept the 816x1056 px of the stylesheet at any zoom: the
+    // scroll height and the target of "go to page" were wrong, and on a
+    // narrow screen they forced a horizontal scroll.
+    for (final pageView in pageViews) {
+      pageView
+        ..usePlaceholderSizeOf(firstPageView)
+        ..updateViewport(_scaleProvider(), _rotationProvider());
+    }
     _changeDetectorRef.markForCheck();
   }
 

@@ -2339,6 +2339,8 @@ Most relevant inputs and features:
 - `showTitle` (default `true`) renders the document title at the left of the toolbar; turn it off inside a modal whose header already shows the name, and the controls take the space;
 - `actionError` reports a failed print or download; the document stays on screen and a notice shows over it for a few seconds (`labels.printFailed`, `labels.downloadFailed`), unlike `loadError`, which replaces the document.
 
+The document area (`#viewerContainer`) is what scrolls, and it takes its height from the viewer, which fills its parent: give the parent a height, on phones too (below 768 px only the toolbar changes). Its scrollbar belongs to the component, light over the dark area whatever the page stylesheet says; restyle it with `--pdf-scrollbar-width`, `--pdf-scrollbar-size`, `--pdf-scrollbar-thumb`, `--pdf-scrollbar-thumb-hover` and `--pdf-scrollbar-track`. Pages show in the orientation the PDF stores (`/Rotate`), and Rotate adds to it.
+
 Full screen uses the Fullscreen API when `document.fullscreenEnabled` is `true`. When it is not (an iframe without `allow="fullscreen"`) or the browser refuses the request, the viewer falls back to a CSS full screen: the host moves to `<body>` (a `transform` on `.modal-dialog` would trap `position: fixed` inside a modal), sits at `LiOverlayLayers.fullscreenFallback` (1900, above every stacked `li-modal`, below dialogs), and goes back to its place on the button or on Escape, which does not reach the modal around it.
 
 ```html

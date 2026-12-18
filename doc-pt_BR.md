@@ -156,6 +156,46 @@ Esse fluxo é o ponto de equilíbrio recomendado no projeto:
 - regras contextuais continuam na página ou no serviço;
 - erros de backend ainda podem sobrescrever a mensagem final do campo.
 
+## Rolagem do `li-pdf-viewer` no celular na `1.0.0-dev.55`
+
+Encontrado numa aplicação que abre PDFs num `li-modal` em tela cheia no celular, e reproduzido no Chrome headless com o CSS real do tema.
+
+### Celular: a área do documento ficava sem altura
+
+O viewer é uma coluna flex: a toolbar e, abaixo, o `.li-pdf-viewer__content-shell` (uma linha flex com a pilha do documento e o painel lateral opcional). O `#viewerContainer`, elemento que rola, tem `height: 100%` da pilha, e a pilha ganha altura por ser esticada como item flex do shell.
+
+Abaixo de 768 px o CSS trocava o shell para `display: block` (o painel lateral já fica escondido nessa largura). A pilha deixava de ser item flex, a altura dela virava `auto`, os `100%` do `#viewerContainer` passavam a valer a altura do conteúdo — o PDF inteiro — e o `overflow: hidden` do host cortava tudo abaixo da dobra. Nada rolava. Agora o shell continua linha flex em qualquer largura; no celular só o painel lateral se esconde.
+
+### A barra de rolagem sumia sobre a área escura
+
+A área do documento é escura em todos os temas (`--pdf-viewer-bg`), mas não definia a própria barra, e quem decidia era o CSS da página. Uma folha de estilo da aplicação com `::-webkit-scrollbar { width: 6px }` e polegar preto a 15%, ou `* { scrollbar-width: thin; scrollbar-color: <escuro> transparent }`, deixava a área sem barra visível nenhuma.
+
+O `#viewerContainer` agora define `scrollbar-width` e `scrollbar-color` (Firefox, e Chrome 121+, onde um valor diferente de `auto` também desliga as regras `::-webkit-scrollbar` da página para aquele elemento) e os pseudo-elementos `::-webkit-scrollbar` para Safari e Chromium antigo. O seletor de id com o atributo de encapsulamento vence as regras globais. Os valores saem de variáveis CSS declaradas no host, e a aplicação muda a barra sem `::ng-deep`:
+
+```css
+li-pdf-viewer {
+  --pdf-scrollbar-width: auto;
+  --pdf-scrollbar-size: 12px;
+  --pdf-scrollbar-thumb: rgba(255, 255, 255, 0.55);
+  --pdf-scrollbar-thumb-hover: rgba(255, 255, 255, 0.75);
+  --pdf-scrollbar-track: var(--pdf-viewer-bg);
+}
+```
+
+O `--pdf-viewer-bg` ganhou fallback para `--body-bg` e `--dark`: sem ele, numa página sem as variáveis do Limitless, a calha resolvia para um valor inválido e a declaração `scrollbar-color` inteira caía na herdada.
+
+### Rotação gravada no PDF
+
+O `getViewport({rotation})` do PDF.js **substitui** o `/Rotate` da página, não soma. O viewer passava só a própria rotação (0 por padrão), e uma página gravada deitada — comum em anexo escaneado — aparecia deitada. A página agora lê `PDFPageProxy.rotate` e entrega `(rotação do viewer + rotação da página) % 360` ao PDF.js, como o viewer do PDF.js faz; `getPageInfo` informa a rotação da página e a largura e altura correspondentes. Enquanto uma rotação é redesenhada, a imagem da orientação antiga fica escondida: escalada para a caixa nova, ela vazava sobre as páginas vizinhas.
+
+### Páginas ainda não carregadas
+
+Só a primeira página ganhava tamanho quando o documento carregava; as outras ficavam com os 816x1056 px do CSS até o próprio `PDFPageProxy` carregar, em qualquer zoom. A altura de rolagem ficava errada, "Ir para a página" caía em posições erradas e, no celular em "Largura da página", os 816 px das páginas provisórias forçavam rolagem horizontal. Agora toda página começa com o tamanho da primeira no zoom atual, corrigido quando ela carrega (o PDF.js faz igual). No celular o respiro lateral vem do padding do `.pdfViewer`, não de margens fixas da página, e uma página com zoom reduzido continua centralizada.
+
+### Testes
+
+`test/pdf_viewer/li_pdf_viewer_layout_test.dart` confere a altura e a rolagem da área do documento e, na largura de celular, copia o viewer renderizado, com todas as folhas de estilo da página, para um iframe de 390 px (as media queries seguem a largura da janela) e confere o mesmo lá; também cobre a barra sob uma folha de estilo hostil, o `/Rotate`, o tamanho das páginas provisórias e o "page-width". `ui_test/e2e/pdf_viewer_mobile_scroll_test.dart` abre o exemplo em 390x844 com o PDF.js e a folha hostil ligada, e rola até a última página.
+
 ## Fundo das colunas fixadas do datatable na `1.0.0-dev.54`
 
 ### O defeito

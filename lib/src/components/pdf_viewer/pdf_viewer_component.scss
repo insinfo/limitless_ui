@@ -17,7 +17,9 @@
   --pdf-surface-bg: var(--card-bg, var(--modal-bg, var(--white)));
   --pdf-toolbar-bg: color-mix(in srgb, var(--pdf-surface-bg) 88%, var(--body-bg) 12%);
   --pdf-toolbar-border: var(--border-color);
-  --pdf-viewer-bg: color-mix(in srgb, var(--body-bg) 16%, var(--dark) 84%);
+  // Fallbacks keep the area dark (and the scrollbar valid) on a page without
+  // the Limitless variables.
+  --pdf-viewer-bg: color-mix(in srgb, var(--body-bg, #f1f4f9) 16%, var(--dark, #252b36) 84%);
   --pdf-input-bg: var(--pdf-surface-bg);
   --pdf-input-color: var(--body-color);
   --pdf-input-border: var(--border-color-translucent);
@@ -26,6 +28,15 @@
   --pdf-page-shadow: 0 18px 40px rgba(var(--body-color-rgb), 0.18);
   --pdf-page-bg: var(--white);
   --pdf-page-margin: 1rem auto;
+  // Scrollbar of the document area. The area is dark in every theme, so the
+  // thumb is light. The page stylesheet does not decide it: a global
+  // `::-webkit-scrollbar` (6 px, dark thumb) or `* { scrollbar-color }` made
+  // the bar invisible over the viewer. Override these to restyle it.
+  --pdf-scrollbar-width: auto;
+  --pdf-scrollbar-size: 12px;
+  --pdf-scrollbar-thumb: rgba(255, 255, 255, 0.55);
+  --pdf-scrollbar-thumb-hover: rgba(255, 255, 255, 0.75);
+  --pdf-scrollbar-track: var(--pdf-viewer-bg);
 }
 
 // Dark theme: `--white` stays white there, so the last fallback is the dark
@@ -303,6 +314,38 @@
   cursor: auto;
 }
 
+// Standard properties (Firefox, and Chrome 121+, where they also switch off
+// any `::-webkit-scrollbar` rule of the page for this element) plus the
+// WebKit pseudo-elements for Safari and older Chromium. The id selector with
+// the encapsulation attribute outweighs the page global rules.
+#viewerContainer {
+  scrollbar-width: var(--pdf-scrollbar-width, auto);
+  scrollbar-color: var(--pdf-scrollbar-thumb, rgba(255, 255, 255, 0.55))
+    var(--pdf-scrollbar-track, #3b404a);
+}
+
+#viewerContainer::-webkit-scrollbar {
+  width: var(--pdf-scrollbar-size, 12px);
+  height: var(--pdf-scrollbar-size, 12px);
+  background-color: var(--pdf-scrollbar-track, #3b404a);
+}
+
+#viewerContainer::-webkit-scrollbar-track,
+#viewerContainer::-webkit-scrollbar-corner {
+  background-color: var(--pdf-scrollbar-track, #3b404a);
+}
+
+#viewerContainer::-webkit-scrollbar-thumb {
+  background-color: var(--pdf-scrollbar-thumb, rgba(255, 255, 255, 0.55));
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+#viewerContainer::-webkit-scrollbar-thumb:hover {
+  background-color: var(--pdf-scrollbar-thumb-hover);
+}
+
 // The document area takes the focus (`tabindex="0"`) so the keyboard can
 // scroll it; `outline: none` above hid where the focus was. The ring is drawn
 // inside the area because the stack clips anything outside it.
@@ -531,10 +574,12 @@
     gap: 2px;
   }
 
-  .li-pdf-viewer__content-shell {
-    display: block;
-  }
-
+  // The content shell stays a flex row here too: the stack gets its height
+  // from it, and `#viewerContainer` (height: 100% of the stack) is what
+  // scrolls. Up to 1.0.0-dev.54 it became `display: block`, the stack lost
+  // its height, the document area grew to the size of the whole PDF and the
+  // host `overflow: hidden` cut the rest, with nothing to scroll. The inline
+  // side panel is hidden; on a narrow screen it opens in a modal.
   .li-pdf-viewer__side-panel {
     display: none;
   }
@@ -555,8 +600,11 @@
     flex: 0 0 2.25rem;
   }
 
-  :host ::ng-deep .pdfViewer .page {
-    margin-left: 0.5rem;
-    margin-right: 0.5rem;
+  // Side gap from the container padding, not from the page margins: fixed
+  // side margins replaced the `auto` ones and a page narrower than the screen
+  // (zoomed out) stuck to the left instead of staying centred.
+  .pdfViewer {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
   }
 }

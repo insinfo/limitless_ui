@@ -49,8 +49,14 @@ class PdfPageView {
   html.DivElement? canvasWrapper;
 
   double _renderedScale = 1.0;
+  int _renderedRotation = 0;
   double? _baseWidth;
   double? _baseHeight;
+  int _pageRotation = 0;
+
+  /// Rotation the PDF itself asks for (the page `/Rotate` entry), normalized
+  /// to 0, 90, 180 or 270. The viewer rotation is added on top of it.
+  int get pageRotation => _pageRotation;
 
   bool get isRendering => renderingState == RenderingState.rendering;
 
@@ -67,6 +73,7 @@ class PdfPageView {
 
   void setPdfPage(PDFPageProxy page) {
     pdfPage = page;
+    _pageRotation = readPdfPageRotation(page);
     final baseViewport = page.getViewport(
       ViewportParams(scale: 1.0, rotation: 0),
     );
@@ -74,14 +81,44 @@ class PdfPageView {
     _baseHeight = baseViewport.height.toDouble();
   }
 
+  /// Sizes a page whose `PDFPageProxy` was not loaded yet from the page
+  /// [model] (the first page, as PDF.js does), so the placeholder follows the
+  /// zoom instead of keeping the 816x1056 px of the stylesheet. A page that is
+  /// already loaded keeps its own size.
+  void usePlaceholderSizeOf(PdfPageView model) {
+    if (pdfPage != null || model._baseWidth == null) {
+      return;
+    }
+    _baseWidth = model._baseWidth;
+    _baseHeight = model._baseHeight;
+    _pageRotation = model._pageRotation;
+  }
+
+  /// Rotation to hand to `getViewport`: the viewer [rotation] plus the page
+  /// own rotation. Passing the viewer rotation alone overrides `/Rotate`, and
+  /// a page the PDF stores sideways (common in scans) was shown sideways.
+  int totalRotation(int rotation) => (rotation + _pageRotation) % 360;
+
+  /// Viewport at [scale] for the viewer [rotation], page rotation included.
+  PageViewport? viewportFor(double scale, int rotation) {
+    final activePage = pdfPage;
+    if (activePage == null) {
+      return null;
+    }
+    return activePage.getViewport(
+      ViewportParams(
+        scale: scale,
+        rotation: totalRotation(rotation).toDouble(),
+      ),
+    );
+  }
+
   void updateViewport(double scale, int rotation) {
     final activePage = pdfPage;
     if (activePage != null) {
-      viewport = activePage.getViewport(
-        ViewportParams(scale: scale, rotation: rotation.toDouble()),
-      );
+      viewport = viewportFor(scale, rotation);
     } else if (_baseWidth != null && _baseHeight != null) {
-      final normalizedRotation = rotation % 180;
+      final normalizedRotation = totalRotation(rotation) % 180;
       final width = normalizedRotation == 0 ? _baseWidth! : _baseHeight!;
       final height = normalizedRotation == 0 ? _baseHeight! : _baseWidth!;
       div.style
@@ -114,6 +151,13 @@ class PdfPageView {
     textLayerDiv?.style.visibility = 'hidden';
     annotationLayerDiv?.style.visibility = 'hidden';
     div.style.overflow = cssScale > 1 ? 'hidden' : 'visible';
+
+    // After a rotation the old bitmap has the old orientation: scaled, it
+    // spilled over the neighbour pages until the redraw. Hide it instead.
+    final currentRotation = viewport?.rotation.toInt();
+    if (currentRotation != null && currentRotation != _renderedRotation) {
+      outputCanvas.style.visibility = 'hidden';
+    }
   }
 
   Future<void> draw() async {
@@ -165,6 +209,7 @@ class PdfPageView {
 
       _outputCanvas = newCanvas;
       _renderedScale = viewport!.scale.toDouble();
+      _renderedRotation = viewport!.rotation.toInt();
       _outputCanvas!.style
         ..visibility = 'visible'
         ..transform = ''
@@ -324,6 +369,7 @@ class PdfPageView {
     _outputCanvas = null;
     renderingState = RenderingState.initial;
     _renderedScale = 1.0;
+    _renderedRotation = 0;
   }
 
   void destroy() {
@@ -334,4 +380,15 @@ class PdfPageView {
     pdfPage = null;
     viewport = null;
   }
+}
+
+/// The page `/Rotate` entry (`PDFPageProxy.rotate`), normalized to 0, 90, 180
+/// or 270. A page object without it (a test double) counts as 0.
+int readPdfPageRotation(PDFPageProxy page) {
+  final raw = js_util.getProperty<Object?>(page, 'rotate');
+  if (raw is! num) {
+    return 0;
+  }
+  final quarterTurns = (raw / 90).round() % 4;
+  return quarterTurns * 90;
 }

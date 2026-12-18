@@ -20,6 +20,46 @@ This is not a toy setup. The goal is a structure that can support real CRUD modu
 
 Important terminology note: in Dart servers, "multithreaded" usually means **multi-isolate**. Dart isolates do not share memory the way native OS threads do. That is the correct mental model for scalable Dart backend processes.
 
+## Scrolling of `li-pdf-viewer` on phones in `1.0.0-dev.55`
+
+Found in an application that opens PDFs in a `li-modal` full screen on phones, and reproduced in headless Chrome with the real theme stylesheet.
+
+### Phones: the document area had no height
+
+The viewer is a flex column: toolbar, then `.li-pdf-viewer__content-shell` (a flex row with the document stack and the optional side panel). `#viewerContainer`, the element that scrolls, has `height: 100%` of the stack, and the stack gets its height by being stretched as a flex item of the shell.
+
+Below 768 px the stylesheet switched the shell to `display: block` (the side panel is hidden there anyway). The stack stopped being a flex item, its height became `auto`, the `100%` of `#viewerContainer` resolved to the height of its content, the whole PDF, and the host `overflow: hidden` cut everything below the fold. Nothing scrolled. The shell now stays a flex row at every width; only the side panel is hidden on phones.
+
+### The scrollbar vanished over the dark area
+
+The document area is dark in every theme (`--pdf-viewer-bg`), but it did not define its scrollbar, so the page stylesheet did. An application stylesheet with `::-webkit-scrollbar { width: 6px }` and a 15% black thumb, or `* { scrollbar-width: thin; scrollbar-color: <dark> transparent }`, left no visible bar at all.
+
+`#viewerContainer` now sets `scrollbar-width` and `scrollbar-color` (Firefox, and Chrome 121+, where a non-`auto` value also switches the page `::-webkit-scrollbar` rules off for that element) plus `::-webkit-scrollbar` pseudo-elements for Safari and older Chromium. The id selector with the encapsulation attribute outweighs global rules. The values come from CSS variables declared on the host, so an application restyles the bar without `::ng-deep`:
+
+```css
+li-pdf-viewer {
+  --pdf-scrollbar-width: auto;
+  --pdf-scrollbar-size: 12px;
+  --pdf-scrollbar-thumb: rgba(255, 255, 255, 0.55);
+  --pdf-scrollbar-thumb-hover: rgba(255, 255, 255, 0.75);
+  --pdf-scrollbar-track: var(--pdf-viewer-bg);
+}
+```
+
+`--pdf-viewer-bg` now has fallbacks for `--body-bg` and `--dark`: without them, on a page without the Limitless variables, the track resolved to an invalid value and the whole `scrollbar-color` declaration fell back to the inherited one.
+
+### Rotation stored in the PDF
+
+PDF.js `getViewport({rotation})` replaces the page `/Rotate` instead of adding to it. The viewer passed its own rotation (0 by default), so a page stored sideways, common in scanned attachments, showed sideways. The page view now reads `PDFPageProxy.rotate` and hands `(viewer rotation + page rotation) % 360` to PDF.js, as the PDF.js viewer does; `getPageInfo` reports the page rotation and the width and height that go with it. While a rotation is being redrawn, the bitmap of the old orientation is hidden: scaled to the new box it spilled over the neighbour pages.
+
+### Pages not loaded yet
+
+Only the first page got a size when the document loaded; the others kept the 816x1056 px of the stylesheet until their own `PDFPageProxy` loaded, at any zoom. The scroll height was wrong, "Go to page" landed on wrong offsets, and on a phone at "Fit width" the 816 px placeholders forced a horizontal scroll. Every page now starts with the size of the first one at the current zoom, corrected when it loads (PDF.js does the same). On phones the side gap comes from the padding of `.pdfViewer` instead of fixed page margins, so a zoomed-out page stays centred.
+
+### Tests
+
+`test/pdf_viewer/li_pdf_viewer_layout_test.dart` checks the height and scroll of the document area, and at phone width copies the rendered viewer, with every stylesheet of the page, into a 390 px iframe (media queries follow the window width) and checks the same there; it also checks the scrollbar under a hostile page stylesheet, `/Rotate`, the placeholder size and "page-width". `ui_test/e2e/pdf_viewer_mobile_scroll_test.dart` opens the example at 390x844 with PDF.js and the hostile stylesheet on, and scrolls to the last page.
+
 ## Background of the fixed datatable columns in `1.0.0-dev.54`
 
 ### The defect

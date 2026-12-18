@@ -10,6 +10,15 @@
       color-mix(in srgb, var(--card-bg) 82%, var(--body-bg) 18%);
   }
 
+  // Altura explícita: é dela que a área do documento tira a própria altura,
+  // inclusive no celular.
+  .demo-pdf-viewer-scroll-shell {
+    height: 28rem;
+    border: 1px solid var(--border-color-translucent);
+    border-radius: var(--border-radius);
+    overflow: hidden;
+  }
+
   .pdf-viewer-demo-controls {
     row-gap: 0.75rem;
   }

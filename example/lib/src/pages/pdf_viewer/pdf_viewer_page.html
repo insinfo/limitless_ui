@@ -191,6 +191,39 @@
                 </template>
               </li-pdf-viewer>
             </div>
+
+            <!-- Rolagem no celular, barra própria do componente e rotação
+                 (/Rotate do PDF + Girar). -->
+            <div class="card card-body mt-3 mb-0" id="pdf-viewer-scroll-demo">
+              <h6 class="mb-2">{{ scrollCardTitle }}</h6>
+              <p class="text-muted mb-2">{{ scrollCardIntro }}</p>
+              <ul class="text-muted ps-3 mb-3">
+                <li *ngFor="let item of scrollCardItems">{{ item }}</li>
+              </ul>
+
+              <label class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="pdf-viewer-hostile-scrollbars"
+                  [(ngModel)]="hostileScrollbars">
+                <span class="form-check-label">{{ hostileScrollbarsLabel }}</span>
+              </label>
+
+              <div class="demo-pdf-viewer-scroll-shell mb-3">
+                <li-pdf-viewer
+                  [bytes]="scrollDemoPdfBytes"
+                  [title]="scrollDemoTitle"
+                  [showTitle]="false"
+                  [labels]="viewerLabels"
+                  [zoomOptions]="viewerZoomOptions"
+                  [locale]="isPt ? 'pt_BR' : 'en'"
+                  initialScale="page-width"
+                  [enableDownloadAction]="false"
+                  [enablePrintAction]="false"
+                  pdfJsBasePath="assets/js/pdf.js/5.4.149">
+                </li-pdf-viewer>
+              </div>
+
+              <li-highlight [code]="scrollbarSnippet" language="css"></li-highlight>
+            </div>
           </div>
         </li-tabx>
 

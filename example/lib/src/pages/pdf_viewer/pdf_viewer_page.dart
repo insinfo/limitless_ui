@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:html' as html;
 import 'dart:typed_data';
 
 import 'package:limitless_ui/pdf_viewer.dart';
@@ -22,10 +23,16 @@ import 'pdf_viewer_signature_demo_panel_component.dart';
     LiModalComponent,
   ],
 )
-class PdfViewerPageComponent {
+class PdfViewerPageComponent implements OnDestroy {
   PdfViewerPageComponent(this.i18n) {
     _buildViewerToolbarActions();
     loadReleasePreview();
+  }
+
+  @override
+  void ngOnDestroy() {
+    _hostileScrollbarStyle?.remove();
+    _hostileScrollbarStyle = null;
   }
 
   final DemoI18nService i18n;
@@ -243,6 +250,78 @@ final toolbarActions = <LiPdfViewerToolbarAction>[
       String get inspectorToggleLabel => isPt
         ? (sidePanelOpen ? 'Ocultar painel' : 'Mostrar painel')
         : (sidePanelOpen ? 'Hide panel' : 'Show panel');
+  // --- Rolagem, celular e rotação ---------------------------------------------
+
+  /// Documento de 12 páginas da demo de rolagem; as páginas 3 e 4 vêm do PDF
+  /// com `/Rotate 90` (como um anexo escaneado deitado).
+  final Uint8List scrollDemoPdfBytes = _buildMultiPageDemoPdf(
+    pageCount: 12,
+    rotatedPages: const <int>{3, 4},
+  );
+
+  html.StyleElement? _hostileScrollbarStyle;
+
+  /// Liga uma folha de estilo global igual à do portal do SALI: toda barra de
+  /// rolagem com 6 px e polegar preto a 15%. Com ela ligada, a barra do viewer
+  /// continua clara e larga, porque o componente define a própria.
+  bool get hostileScrollbars => _hostileScrollbarStyle != null;
+  set hostileScrollbars(bool value) {
+    if (value == hostileScrollbars) {
+      return;
+    }
+    if (value) {
+      _hostileScrollbarStyle = html.StyleElement()
+        ..id = 'pdf-viewer-demo-hostile-scrollbars'
+        ..text = hostileScrollbarCss;
+      html.document.head!.append(_hostileScrollbarStyle!);
+    } else {
+      _hostileScrollbarStyle!.remove();
+      _hostileScrollbarStyle = null;
+    }
+  }
+
+  static const String hostileScrollbarCss = '''* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background-color: rgba(0, 0, 0, 0.15); }''';
+
+  static const String scrollbarSnippet = '''/* Barra do li-pdf-viewer (valores padrão). Defina no host ou num ancestral. */
+li-pdf-viewer {
+  --pdf-scrollbar-width: auto;          /* scrollbar-width */
+  --pdf-scrollbar-size: 12px;           /* ::-webkit-scrollbar (Safari) */
+  --pdf-scrollbar-thumb: rgba(255, 255, 255, 0.55);
+  --pdf-scrollbar-thumb-hover: rgba(255, 255, 255, 0.75);
+  --pdf-scrollbar-track: var(--pdf-viewer-bg);
+}''';
+
+  String get scrollCardTitle => isPt
+      ? 'Rolagem, celular e rotação'
+      : 'Scrolling, phones and rotation';
+  String get scrollCardIntro => isPt
+      ? 'Quem rola é a área do documento, e a altura dela vem do contêiner do viewer: dê altura ao pai (aqui, 28rem). O documento tem 12 páginas; as páginas 3 e 4 estão gravadas deitadas no PDF (/Rotate 90).'
+      : 'The document area is what scrolls, and its height comes from the viewer container: give the parent a height (28rem here). The document has 12 pages; pages 3 and 4 are stored sideways in the PDF (/Rotate 90).';
+  List<String> get scrollCardItems => isPt
+      ? const <String>[
+          'Celular: abaixo de 768 px a toolbar troca para o layout compacto, mas a área do documento continua com a altura do viewer e rola até a última página. Até a dev.54 ela perdia a altura nessa largura e o resto do PDF ficava cortado. Para ver, estreite a janela ou use o modo dispositivo do DevTools.',
+          'Barra de rolagem: é do próprio componente, clara e com largura normal sobre o fundo escuro, na vertical e na horizontal. CSS global da página (::-webkit-scrollbar, * { scrollbar-color }) não a esconde mais. Ligue a opção abaixo para simular a folha de estilo do portal do SALI.',
+          'Rotação: páginas com /Rotate aparecem na orientação gravada no PDF, e o botão Girar soma a rotação do viewer. Ao girar, a imagem antiga some até a página ser redesenhada, em vez de vazar sobre as vizinhas.',
+          'Páginas ainda não desenhadas já têm o tamanho da primeira página no zoom atual (antes ficavam com 816x1056 px), então a barra, "Ir para a página" e "Largura da página" acertam desde o início. No celular a página fica centralizada também com zoom reduzido.',
+        ]
+      : const <String>[
+          'Phones: below 768 px the toolbar switches to the compact layout, but the document area keeps the height of the viewer and scrolls to the last page. Up to dev.54 it lost its height at that width and the rest of the PDF was cut off. To see it, narrow the window or use the DevTools device mode.',
+          'Scrollbar: it belongs to the component, light and full width over the dark background, vertical and horizontal. Global page CSS (::-webkit-scrollbar, * { scrollbar-color }) no longer hides it. Turn on the option below to simulate the SALI portal stylesheet.',
+          'Rotation: pages with /Rotate show in the orientation stored in the PDF, and the Rotate button adds the viewer rotation. While rotating, the old bitmap is hidden until the page is redrawn, instead of spilling over its neighbours.',
+          'Pages not drawn yet already have the size of the first page at the current zoom (they used to keep 816x1056 px), so the scrollbar, "Go to page" and "Fit width" are right from the start. On a phone the page also stays centred when zoomed out.',
+        ];
+  String get hostileScrollbarsLabel => isPt
+      ? 'Simular página com barra fina e escura (como o portal do SALI)'
+      : 'Simulate a page with thin dark scrollbars (like the SALI portal)';
+  String get scrollDemoTitle =>
+      isPt ? 'Rolagem e rotação' : 'Scrolling and rotation';
+
   // --- Viewer dentro de modal -------------------------------------------------
 
   /// Título do viewer do modal na toolbar; desligado por padrão, porque o
@@ -284,6 +363,7 @@ final toolbarActions = <LiPdfViewerToolbarAction>[
           'Os outputs `documentLoaded`, `pageChange`, `scaleChange` e `loadError` permitem reagir ao estado do viewer.',
           '`showTitle` tira o título da toolbar; dentro de modal o cabeçalho já mostra o nome.',
           'A tela cheia usa a Fullscreen API quando o documento permite e, senão, um modo CSS por cima de qualquer `li-modal`.',
+          'As variáveis `--pdf-scrollbar-*` personalizam a barra de rolagem da área do documento, que não depende do CSS da página.',
           'Falha de impressão ou de download sai em `actionError` e num aviso por cima do documento, que continua aberto.',
         ]
       : const <String>[
@@ -295,6 +375,7 @@ final toolbarActions = <LiPdfViewerToolbarAction>[
           'The `documentLoaded`, `pageChange`, `scaleChange`, and `loadError` outputs expose viewer state.',
           '`showTitle` drops the title from the toolbar; inside a modal the header already shows the name.',
           'Full screen uses the Fullscreen API when the document allows it and, otherwise, a CSS mode over any `li-modal`.',
+          'The `--pdf-scrollbar-*` variables restyle the scrollbar of the document area, which does not depend on the page CSS.',
           'A failed print or download goes to `actionError` and to a notice over the document, which stays open.',
         ];
     String get statusSummary => isPt
@@ -506,6 +587,74 @@ Uint8List _buildDemoPdf({
     'trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n$xrefOffset\n%%EOF\n',
   );
 
+  return Uint8List.fromList(ascii.encode(buffer.toString()));
+}
+
+/// PDF de [pageCount] páginas A4 com o número da página em destaque; as
+/// páginas de [rotatedPages] levam `/Rotate 90`, como um anexo escaneado
+/// gravado deitado.
+Uint8List _buildMultiPageDemoPdf({
+  required int pageCount,
+  Set<int> rotatedPages = const <int>{},
+}) {
+  final objects = <String>[
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+  ];
+  final kids = <String>[];
+  // Objetos 1 (catálogo), 2 (páginas), 3 (fonte); depois página e conteúdo
+  // aos pares.
+  for (var page = 1; page <= pageCount; page++) {
+    final pageObject = 2 + page * 2;
+    kids.add('$pageObject 0 R');
+  }
+  objects
+    ..add(
+        '2 0 obj\n<< /Type /Pages /Kids [${kids.join(' ')}] /Count $pageCount >>\nendobj\n')
+    ..add(
+        '3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n');
+
+  for (var page = 1; page <= pageCount; page++) {
+    final pageObject = 2 + page * 2;
+    final contentObject = pageObject + 1;
+    final rotated = rotatedPages.contains(page);
+    final content = StringBuffer()
+      ..writeln('BT')
+      ..writeln('/F1 96 Tf')
+      ..writeln('220 420 Td')
+      ..writeln('($page) Tj')
+      ..writeln('ET')
+      ..writeln('BT')
+      ..writeln('/F1 14 Tf')
+      ..writeln('40 790 Td')
+      ..writeln('(${rotated ? 'Page $page - /Rotate 90' : 'Page $page of $pageCount'}) Tj')
+      ..writeln('ET');
+    final text = content.toString();
+    final rotate = rotated ? ' /Rotate 90' : '';
+    objects
+      ..add(
+          '$pageObject 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]$rotate /Contents $contentObject 0 R /Resources << /Font << /F1 3 0 R >> >> >>\nendobj\n')
+      ..add(
+          '$contentObject 0 obj\n<< /Length ${ascii.encode(text).length} >>\nstream\n$text\nendstream\nendobj\n');
+  }
+
+  final buffer = StringBuffer()..write('%PDF-1.4\n');
+  final offsets = <int>[0];
+  var currentLength = ascii.encode(buffer.toString()).length;
+  for (final object in objects) {
+    offsets.add(currentLength);
+    buffer.write(object);
+    currentLength += ascii.encode(object).length;
+  }
+
+  final xrefOffset = currentLength;
+  buffer.write('xref\n0 ${objects.length + 1}\n');
+  buffer.write('0000000000 65535 f \n');
+  for (var index = 1; index < offsets.length; index++) {
+    buffer.write('${offsets[index].toString().padLeft(10, '0')} 00000 n \n');
+  }
+  buffer.write(
+    'trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n$xrefOffset\n%%EOF\n',
+  );
   return Uint8List.fromList(ascii.encode(buffer.toString()));
 }
 

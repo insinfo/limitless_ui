@@ -1441,8 +1441,13 @@ class LiPdfViewerComponent
     }
 
     final page = await document.getPageDart(pageNum);
+    // The page as the PDF defines it, `/Rotate` included (the viewer
+    // rotation is not part of it).
     final viewport = page.getViewport(
-      ViewportParams(scale: 1.0, rotation: 0),
+      ViewportParams(
+        scale: 1.0,
+        rotation: readPdfPageRotation(page).toDouble(),
+      ),
     );
     final pageView =
         pageNum <= _pageViews.length ? _pageViews[pageNum - 1] : null;
@@ -1702,9 +1707,7 @@ class LiPdfViewerComponent
 
         final containerWidth = container.clientWidth - 20;
         final containerHeight = container.clientHeight - 20;
-        final baseViewport = firstPage!.pdfPage!.getViewport(
-          ViewportParams(scale: 1.0, rotation: _rotation.toDouble()),
-        );
+        final baseViewport = firstPage!.viewportFor(1.0, _rotation)!;
 
         switch (trimmed) {
           case 'page-actual':

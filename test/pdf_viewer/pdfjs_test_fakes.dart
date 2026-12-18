@@ -78,6 +78,7 @@ PDFDocumentProxy createFakePdfDocument({
   Uint8List? data,
   List<dynamic> annotations = const <dynamic>[],
   List<dynamic> textItems = const <dynamic>[],
+  int pageRotate = 0,
 }) {
   final documentState = state ?? FakePdfDocumentState();
   final pages = <int, PDFPageProxy>{
@@ -88,6 +89,7 @@ PDFDocumentProxy createFakePdfDocument({
         height: pageHeight,
         annotations: annotations,
         textItems: textItems,
+        rotate: pageRotate,
       ),
   };
 
@@ -165,17 +167,25 @@ PDFPageProxy createFakePdfPage({
   required double height,
   List<dynamic> annotations = const <dynamic>[],
   List<dynamic> textItems = const <dynamic>[],
+  int rotate = 0,
 }) {
   final jsPage = js_util.newObject();
+  // As in PDF.js: `rotate` is the page `/Rotate`, the default of
+  // `getViewport`; a `rotation` passed to it replaces that default, and a
+  // quarter turn swaps width and height.
+  js_util.setProperty(jsPage, 'rotate', rotate);
   js_util.setProperty(
     jsPage,
     'getViewport',
     allowInterop((dynamic params) {
       final scale = js_util.getProperty<num>(params, 'scale').toDouble();
-      final rotation = js_util.getProperty<num>(params, 'rotation').toDouble();
+      final rawRotation = js_util.getProperty<Object?>(params, 'rotation');
+      final rotation =
+          rawRotation is num ? rawRotation.toDouble() : rotate.toDouble();
+      final quarterTurn = rotation.round() % 180 == 90;
       return _createViewport(
-        width: width * scale,
-        height: height * scale,
+        width: (quarterTurn ? height : width) * scale,
+        height: (quarterTurn ? width : height) * scale,
         rotation: rotation,
         scale: scale,
       );
