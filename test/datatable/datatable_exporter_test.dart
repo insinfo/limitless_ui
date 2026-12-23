@@ -53,6 +53,45 @@ void main() {
     });
   });
 
+  group('DatatableExporter export names', () {
+    test('falls back to the locale default when the name is empty', () {
+      expect(DatatableExporter.fileBaseName(''), 'Relatório');
+      expect(DatatableExporter.fileBaseName('   ', english: true), 'Report');
+      expect(DatatableExporter.sheetName(''), 'Relatório');
+      expect(DatatableExporter.sheetName('', english: true), 'Report');
+    });
+
+    test('removes characters that file systems reject', () {
+      expect(
+        DatatableExporter.fileBaseName(r'a\b/c:d*e?f"g<h>i|j'),
+        'a b c d e f g h i j',
+      );
+      expect(DatatableExporter.fileBaseName('Processos ativos'),
+          'Processos ativos');
+      expect(DatatableExporter.fileBaseName('/:*?'), 'Relatório');
+      expect(DatatableExporter.fileBaseName('<>|', english: true), 'Report');
+    });
+
+    test('keeps worksheet names inside the XLSX limits', () {
+      expect(
+          DatatableExporter.sheetName('Vendas [2026]: a/b'), 'Vendas 2026 a b');
+      final longName = 'Processos ' * 5;
+      final sheet = DatatableExporter.sheetName(longName);
+      expect(sheet.length, lessThanOrEqualTo(31));
+      expect(sheet, longName.substring(0, 31).trim());
+      expect(DatatableExporter.sheetName("'Planilha'"), 'Planilha');
+      expect(DatatableExporter.sheetName('*?', english: true), 'Report');
+    });
+
+    test('localizes the PDF issue line', () {
+      final when = DateTime(2026, 12, 23, 9, 5);
+      expect(DatatableExporter.pdfIssueLine(when, 2),
+          'Emitido em 23/12/2026 às 09:05 | Página 2');
+      expect(DatatableExporter.pdfIssueLine(when, 2, english: true),
+          'Issued on 12/23/2026 at 09:05 | Page 2');
+    });
+  });
+
   group('DatatableExporter.exportPdf', () {
     test('exports values outside Latin-1 without throwing', () async {
       final settings = DatatableSettings(colsDefinitions: [
@@ -78,6 +117,7 @@ void main() {
         DatatableExporter.exportPdf(
           settings: settings,
           rows: rows,
+          title: 'Relatório',
           isDownload: false,
         ),
         completes,

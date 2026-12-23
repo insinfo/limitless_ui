@@ -20,6 +20,36 @@ This is not a toy setup. The goal is a structure that can support real CRUD modu
 
 Important terminology note: in Dart servers, "multithreaded" usually means **multi-isolate**. Dart isolates do not share memory the way native OS threads do. That is the correct mental model for scalable Dart backend processes.
 
+## Naming datatable exports in `1.0.0-dev.56`
+
+### The defect
+
+The built-in XLSX and PDF exports of `li-datatable` looked for `.card-title, .datatable-title` inside the table's own `#card` element (the internal `dataTables_wrapper`), which never holds a title. Every export came out as `Relatório.xlsx`/`Relatório.pdf`, with "Relatório" in the PDF header and as the worksheet name, in English as well, and the page had no way to choose another name.
+
+### `exportFileName`
+
+The DOM lookup is gone. The name comes from a new input:
+
+```html
+<li-datatable
+  [settings]="settings"
+  [data]="data"
+  exportFileName="Active processes"
+  locale="en">
+</li-datatable>
+```
+
+- `exportFileName` (default `''`) names the `.xlsx`/`.pdf` file, the title in the PDF header and the worksheet.
+- `resolvedExportFileName` returns the trimmed value, or the `locale` default when it is empty: "Relatório" in Portuguese, "Report" in English.
+- The file name loses the characters that file systems reject (`\ / : * ? " < > |` and control characters), replaced by a space. The worksheet name follows the XLSX rules: no `[ ] : * ? / \`, no apostrophe at either end, at most 31 characters. The PDF header keeps the name as given. A name with nothing left after that falls back to the `locale` default.
+- The "Issued on ... | Page n" line of the PDF header follows `locale` too: `MM/dd/yyyy 'at' HH:mm` in English, `dd/MM/yyyy 'às' HH:mm` ("Emitido em ... | Página n") in Portuguese, which is unchanged.
+
+`onExportXlsx`/`onExportPdf` are not affected: a custom export still builds its own file.
+
+### Tests
+
+`test/datatable/li_datatable_component_test.dart` plants a `.card-title`/`.datatable-title` inside the table, exports through the component and checks the downloaded names: `Relatório` by default in `pt_BR`, `Report` in `en`, and a given `exportFileName` winning, with the forbidden characters removed. `test/datatable/datatable_exporter_test.dart` covers the file and worksheet name rules and the localized issue line. The overview tab of the datatable page of the example has an `exportFileName` field next to the XLSX and PDF buttons.
+
 ## Scrolling of `li-pdf-viewer` on phones in `1.0.0-dev.55`
 
 Found in an application that opens PDFs in a `li-modal` full screen on phones, and reproduced in headless Chrome with the real theme stylesheet.

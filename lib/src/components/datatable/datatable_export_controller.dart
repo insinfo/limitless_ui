@@ -1,5 +1,3 @@
-import 'dart:html';
-
 import 'datatable_exporter.dart';
 import 'datatable_models.dart';
 import 'datatable_row.dart';
@@ -11,8 +9,9 @@ class DatatableExportController {
   Future<void> exportXlsx({
     required DatatableSettings settings,
     required List<DatatableRow> rows,
-    required DivElement? card,
+    required String title,
     required DatatableExportXlsxCallback? onExportXlsx,
+    bool english = false,
   }) async {
     if (onExportXlsx != null) {
       await onExportXlsx(rows, settings.exportColumns);
@@ -22,7 +21,8 @@ class DatatableExportController {
     DatatableExporter.exportXlsx(
       settings: settings,
       rows: rows,
-      card: card,
+      title: title,
+      english: english,
     );
   }
 
@@ -30,8 +30,9 @@ class DatatableExportController {
   Future<void> exportPdf({
     required DatatableSettings settings,
     required List<DatatableRow> rows,
-    required DivElement? card,
+    required String title,
     required DatatableExportPdfCallback? onExportPdf,
+    bool english = false,
     bool isPrint = false,
     bool isDownload = true,
   }) async {
@@ -43,7 +44,8 @@ class DatatableExportController {
     await DatatableExporter.exportPdf(
       settings: settings,
       rows: rows,
-      card: card,
+      title: title,
+      english: english,
       isPrint: isPrint,
       isDownload: isDownload,
     );

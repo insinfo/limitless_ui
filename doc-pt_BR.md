@@ -156,6 +156,35 @@ Esse fluxo é o ponto de equilíbrio recomendado no projeto:
 - regras contextuais continuam na página ou no serviço;
 - erros de backend ainda podem sobrescrever a mensagem final do campo.
 
+## Nome das exportações do datatable na `1.0.0-dev.56`
+
+### O defeito
+
+As exportações XLSX e PDF próprias do `li-datatable` procuravam `.card-title, .datatable-title` dentro do elemento `#card` da própria tabela (o `dataTables_wrapper` interno), que nunca tem título. Toda exportação saía como `Relatório.xlsx`/`Relatório.pdf`, com "Relatório" no cabeçalho do PDF e no nome da planilha, inclusive em inglês, e a página não tinha como escolher outro nome.
+
+### `exportFileName`
+
+A busca no DOM saiu. O nome vem de uma entrada nova:
+
+```html
+<li-datatable
+  [settings]="settings"
+  [data]="data"
+  exportFileName="Processos ativos">
+</li-datatable>
+```
+
+- `exportFileName` (padrão `''`) dá nome ao arquivo `.xlsx`/`.pdf`, ao título no cabeçalho do PDF e à planilha.
+- `resolvedExportFileName` devolve o valor sem espaços nas pontas ou, vazio, o padrão do `locale`: "Relatório" em português e "Report" em inglês.
+- O nome do arquivo perde os caracteres que os sistemas de arquivos recusam (`\ / : * ? " < > |` e caracteres de controle), trocados por espaço. O nome da planilha segue as regras do XLSX: sem `[ ] : * ? / \`, sem apóstrofo nas pontas e com no máximo 31 caracteres. O cabeçalho do PDF mostra o nome como foi informado. Nome que fica vazio depois disso volta para o padrão do `locale`.
+- A linha "Emitido em ... | Página n" do cabeçalho do PDF também segue o `locale`: em inglês sai "Issued on MM/dd/yyyy at HH:mm | Page n"; em português continua igual (`dd/MM/yyyy 'às' HH:mm`).
+
+`onExportXlsx`/`onExportPdf` não mudam: a exportação customizada continua montando o próprio arquivo.
+
+### Testes
+
+`test/datatable/li_datatable_component_test.dart` planta um `.card-title`/`.datatable-title` dentro da tabela, exporta pelo componente e confere os nomes baixados: `Relatório` por padrão em `pt_BR`, `Report` em `en` e o `exportFileName` informado vencendo, sem os caracteres proibidos. `test/datatable/datatable_exporter_test.dart` cobre as regras de nome de arquivo e de planilha e a linha de emissão localizada. A aba de visão geral da página do datatable no exemplo tem um campo `exportFileName` ao lado dos botões XLSX e PDF.
+
 ## Rolagem do `li-pdf-viewer` no celular na `1.0.0-dev.55`
 
 Encontrado numa aplicação que abre PDFs num `li-modal` em tela cheia no celular, e reproduzido no Chrome headless com o CSS real do tema.

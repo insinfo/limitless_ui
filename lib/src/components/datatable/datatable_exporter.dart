@@ -47,10 +47,16 @@ class _PreparedPdfRow {
 }
 
 class DatatableExporter {
+  /// Exports every exportable column to an XLSX file.
+  ///
+  /// [title] names the downloaded file and the worksheet; it comes resolved
+  /// from `LiDatatableComponent.resolvedExportFileName`. [english] picks the
+  /// fallback name used when [title] has nothing left after sanitizing.
   static void exportXlsx({
     required DatatableSettings settings,
     required List<DatatableRow> rows,
-    DivElement? card,
+    required String title,
+    bool english = false,
   }) {
     // Always export all exportable columns regardless of visibility.
     final allColumns = settings.exportColumns;
@@ -61,7 +67,7 @@ class DatatableExporter {
     final workbook = <String, dynamic>{
       'sheets': <Map<String, dynamic>>[
         <String, dynamic>{
-          'name': _exportSheetName(card),
+          'name': sheetName(title, english: english),
           'data': <List<dynamic>>[
             allColumns.map((col) => col.title).toList(),
             ..._buildExportRows(rows, allColumns),
@@ -74,14 +80,19 @@ class DatatableExporter {
     _downloadBytes(
       bytes,
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      '${_exportFileBaseName(card)}.xlsx',
+      '${fileBaseName(title, english: english)}.xlsx',
     );
   }
 
+  /// Exports the visible exportable columns to a PDF document.
+  ///
+  /// [title] is printed in the page header and names the downloaded file.
+  /// [english] localizes the issue line and the fallback name.
   static Future<void> exportPdf({
     required DatatableSettings settings,
     required List<DatatableRow> rows,
-    DivElement? card,
+    required String title,
+    bool english = false,
     bool isPrint = false,
     bool isDownload = true,
   }) async {
@@ -114,8 +125,10 @@ class DatatableExporter {
       horizontalPadding: cellPaddingX * 2,
     );
 
-    final title = _exportFileBaseName(card);
-    final issuedAt = DateFormat("dd/MM/yyyy 'às' HH:mm").format(DateTime.now());
+    final headerTitle = title.trim().isNotEmpty
+        ? title.trim()
+        : fileBaseName(title, english: english);
+    final issuedAt = DateTime.now();
 
     final headerLines = <List<String>>[
       for (var i = 0; i < visibleColumns.length; i++)
@@ -226,7 +239,7 @@ class DatatableExporter {
           var cursorTop = pageHeight - margin;
 
           ctx.text(
-            title,
+            headerTitle,
             margin,
             cursorTop - titleSize,
             titleSize,
@@ -235,7 +248,7 @@ class DatatableExporter {
           cursorTop -= titleSize + 6;
 
           ctx.text(
-            'Emitido em $issuedAt | Página ${pageIndex + 1}',
+            pdfIssueLine(issuedAt, pageIndex + 1, english: english),
             margin,
             cursorTop - metaSize,
             metaSize,
@@ -337,7 +350,11 @@ class DatatableExporter {
 
     final bytes = doc.build();
     if (isDownload) {
-      _downloadBytes(bytes, 'application/pdf', '$title.pdf');
+      _downloadBytes(
+        bytes,
+        'application/pdf',
+        '${fileBaseName(title, english: english)}.pdf',
+      );
     }
     if (isPrint) {
       _openForPrint(bytes, 'application/pdf');
@@ -409,23 +426,44 @@ class DatatableExporter {
     return normalized.isNotEmpty ? normalized : raw;
   }
 
-  static String _exportSheetName(DivElement? card) {
-    final base = _exportFileBaseName(card)
-        .replaceAll(RegExp(r'[\[\]\*:/\\?]'), ' ')
+  /// Default export name when the table does not provide one.
+  static String defaultTitle({bool english = false}) =>
+      english ? 'Report' : 'Relatório';
+
+  /// Worksheet name for [title]: XLSX forbids `[]:*?/\`, an apostrophe at
+  /// either end and names longer than 31 characters.
+  static String sheetName(String title, {bool english = false}) {
+    var base = title
+        .replaceAll(RegExp(r'[\[\]\*:/\\?\x00-\x1F]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
-
-    if (base.isEmpty) {
-      return 'Relatório';
+    if (base.length > 31) {
+      base = base.substring(0, 31);
     }
-
-    return base.length > 31 ? base.substring(0, 31) : base;
+    base = base.replaceAll(RegExp(r"^[\s']+|[\s']+$"), '');
+    return base.isNotEmpty ? base : defaultTitle(english: english);
   }
 
-  static String _exportFileBaseName(DivElement? card) {
-    final title =
-        (card?.querySelector('.card-title, .datatable-title')?.text ?? '')
-            .trim();
-    return title.isNotEmpty ? title : 'Relatório';
+  /// File name (without extension) for [title], free of the characters
+  /// that file systems reject (`\/:*?"<>|` and control characters).
+  static String fileBaseName(String title, {bool english = false}) {
+    final base = title
+        .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    return base.isNotEmpty ? base : defaultTitle(english: english);
+  }
+
+  /// "Issued on ... | Page N" line of the PDF header, in the locale picked
+  /// by [english].
+  static String pdfIssueLine(DateTime issuedAt, int page,
+      {bool english = false}) {
+    if (english) {
+      final when = DateFormat("MM/dd/yyyy 'at' HH:mm").format(issuedAt);
+      return 'Issued on $when | Page $page';
+    }
+    final when = DateFormat("dd/MM/yyyy 'às' HH:mm").format(issuedAt);
+    return 'Emitido em $when | Página $page';
   }
 
   static List<double> _buildPdfColumnWidths({

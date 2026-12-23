@@ -99,6 +99,35 @@ class DatatablePageComponent implements OnInit {
   final DemoI18nService i18n;
 
   String a11yLocale = 'pt_BR';
+
+  /// Nome das exportações da tabela principal (`exportFileName`); vazio usa o
+  /// padrão do locale.
+  String exportFileName = '';
+
+  /// Locale da tabela principal, que acompanha o idioma do exemplo.
+  String get demoTableLocale => i18n.isPortuguese ? 'pt_BR' : 'en';
+
+  /// Nome padrão das exportações quando `exportFileName` fica vazio.
+  String get exportFileNameDefault =>
+      i18n.isPortuguese ? 'Relatório' : 'Report';
+
+  /// Nome que o arquivo exportado terá, antes da troca de caracteres proibidos.
+  String get exportFileNamePreview {
+    final own = exportFileName.trim();
+    return own.isNotEmpty ? own : exportFileNameDefault;
+  }
+
+  String get exportFileNameLabel => i18n.isPortuguese
+      ? 'Nome da exportação (exportFileName)'
+      : 'Export name (exportFileName)';
+
+  String get exportFileNameHint => i18n.isPortuguese
+      ? 'Vale para o arquivo, o título do PDF e o nome da planilha. Vazio usa o padrão do locale. Arquivos:'
+      : 'Used for the file, the PDF title and the worksheet name. Empty uses the locale default. Files:';
+
+  String get exportFileNameApiText => i18n.isPortuguese
+      ? 'dá nome ao arquivo .xlsx/.pdf, ao título do PDF e à planilha; vazio usa "Relatório" (pt) ou "Report" (en).'
+      : 'names the .xlsx/.pdf file, the PDF title and the worksheet; empty uses "Relatório" (pt) or "Report" (en).';
   final Filters a11yFilter = Filters(limit: 5, offset: 0);
   final List<Map<String, dynamic>> _a11yRows = <Map<String, dynamic>>[
     <String, dynamic>{'nome': 'Ana', 'cidade': 'Bauru'},
@@ -108,7 +137,8 @@ class DatatablePageComponent implements OnInit {
   late DataFrame<Map<String, dynamic>> a11yData = _a11yFrame();
   final DatatableSettings a11ySettings = DatatableSettings(
     colsDefinitions: <DatatableCol>[
-      DatatableCol(key: 'nome', title: 'Nome', sortingBy: 'nome', enableSorting: true),
+      DatatableCol(
+          key: 'nome', title: 'Nome', sortingBy: 'nome', enableSorting: true),
       DatatableCol(key: 'cidade', title: 'Cidade'),
     ],
   );
@@ -124,7 +154,8 @@ class DatatablePageComponent implements OnInit {
         rows.setAll(0, rows.reversed.toList());
       }
     }
-    return DataFrame<Map<String, dynamic>>(items: rows, totalRecords: rows.length);
+    return DataFrame<Map<String, dynamic>>(
+        items: rows, totalRecords: rows.length);
   }
 
   /// Responde ao pedido de dados do exemplo de acessibilidade, ordenando
@@ -172,13 +203,9 @@ class DatatablePageComponent implements OnInit {
         'Enter / Espaço',
         'No cabeçalho ordenável, ordena como o clique (alterna crescente/decrescente).',
         'On a sortable header, sorts like a click (toggles ascending/descending).'),
-    DemoA11yKey(
-        'Espaço',
-        'No checkbox, marca ou desmarca a linha (ou todas).',
+    DemoA11yKey('Espaço', 'No checkbox, marca ou desmarca a linha (ou todas).',
         'On a checkbox, selects or clears the row (or all rows).'),
-    DemoA11yKey(
-        'Enter',
-        'No campo de busca, pesquisa.',
+    DemoA11yKey('Enter', 'No campo de busca, pesquisa.',
         'In the search field, searches.'),
   ];
   static const List<DemoA11yItem> a11yOpts = <DemoA11yItem>[
@@ -649,7 +676,8 @@ class DatatablePageComponent implements OnInit {
                 ctx,
               ),
             ),
-            for (final label in _stickyColumnsModalOverflowActions(isPortuguese))
+            for (final label
+                in _stickyColumnsModalOverflowActions(isPortuguese))
               DatatableAction(
                 label: label.label,
                 iconClass: label.iconClass,

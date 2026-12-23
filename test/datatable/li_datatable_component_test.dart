@@ -49,6 +49,7 @@ import 'li_datatable_component_test.template.dart' as ng;
         [debugInstrumentationLabel]="debugInstrumentationLabel"
         [locale]="locale"
         [emptyStateLabel]="emptyStateLabel"
+        [exportFileName]="exportFileName"
         (dataRequest)="onDataRequest(\$event)"
         (limitChange)="onLimitChange(\$event)"
         (searchRequest)="onSearchRequest(\$event)"
@@ -126,6 +127,7 @@ class TestHostComponent {
   String debugInstrumentationLabel = 'datatable-test';
   String locale = 'pt_BR';
   String emptyStateLabel = '';
+  String exportFileName = '';
   String tableContainerStyle = '';
   Filters? lastDataRequest;
   Filters? lastLimitChange;
@@ -1166,6 +1168,87 @@ void main() {
 
     expect(info, isNotNull);
     expect(info!.text, contains('Showing 0 to 10 of 25 entries, 3 page(s)'));
+  });
+
+  group('exportFileName', () {
+    late List<String> downloads;
+    late EventListener interceptDownload;
+
+    setUp(() {
+      downloads = <String>[];
+      // Captura o <a download> do exportador e impede o download real.
+      interceptDownload = (Event event) {
+        final target = event.target;
+        if (target is AnchorElement && target.download != null) {
+          downloads.add(target.download!);
+          event.preventDefault();
+        }
+      };
+      document.addEventListener('click', interceptDownload, true);
+    });
+
+    tearDown(() {
+      document.removeEventListener('click', interceptDownload, true);
+    });
+
+    /// Põe um título falso dentro do wrapper da tabela: o nome da exportação
+    /// não pode mais vir de uma busca no DOM.
+    void plantDomTitle(NgTestFixture<TestHostComponent> fixture) {
+      final card = fixture.assertOnlyInstance.table!.card!;
+      card.append(DivElement()
+        ..className = 'card-title datatable-title'
+        ..text = 'Titulo do DOM');
+    }
+
+    test('usa Relatorio por padrao em portugues e ignora titulo no DOM',
+        () async {
+      final fixture = await testBed.create();
+      await _settleTable(fixture);
+      plantDomTitle(fixture);
+      final table = fixture.assertOnlyInstance.table!;
+
+      expect(table.resolvedExportFileName, 'Relatório');
+      await table.exportXlsx();
+      await table.exportPdf();
+
+      expect(downloads, <String>['Relatório.xlsx', 'Relatório.pdf'],
+          reason: 'o título plantado no DOM não pode ser lido');
+    });
+
+    test('usa Report por padrao em ingles', () async {
+      final fixture = await testBed.create(beforeChangeDetection: (component) {
+        component.locale = 'en';
+      });
+      await _settleTable(fixture);
+      plantDomTitle(fixture);
+      final table = fixture.assertOnlyInstance.table!;
+
+      expect(table.resolvedExportFileName, 'Report');
+      await table.exportXlsx();
+      await table.exportPdf();
+
+      expect(downloads, <String>['Report.xlsx', 'Report.pdf']);
+    });
+
+    test('valor informado vence o padrao e sai sem caractere proibido',
+        () async {
+      final fixture = await testBed.create(beforeChangeDetection: (component) {
+        component.locale = 'en';
+        component.exportFileName = '  Processos: 2026/12 <ativos>  ';
+      });
+      await _settleTable(fixture);
+      plantDomTitle(fixture);
+      final table = fixture.assertOnlyInstance.table!;
+
+      expect(table.resolvedExportFileName, 'Processos: 2026/12 <ativos>');
+      await table.exportXlsx();
+      await table.exportPdf();
+
+      expect(downloads, <String>[
+        'Processos 2026 12 ativos.xlsx',
+        'Processos 2026 12 ativos.pdf',
+      ]);
+    });
   });
 
   test('renderiza template de célula por chave da coluna e mantém clique',

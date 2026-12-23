@@ -1,3 +1,9 @@
+## 1.0.0-dev.56
+
+- `li-datatable`: new `exportFileName` input (and `resolvedExportFileName`) names the built-in XLSX/PDF exports: the file, the PDF header title and the worksheet. Empty uses the `locale` default, "Relatório" in Portuguese and "Report" in English. The exports used to look for `.card-title`/`.datatable-title` inside the table's own wrapper, which never has one, so every file was "Relatório"; that lookup is gone. Characters that file systems or worksheet names reject are replaced.
+- `li-datatable`: the "Issued on ... | Page n" line of the exported PDF follows `locale` (it was always Portuguese).
+- Covered by `test/datatable/li_datatable_component_test.dart` and `test/datatable/datatable_exporter_test.dart`; the datatable page of the example has an `exportFileName` field. See "Naming datatable exports in `1.0.0-dev.56`" in `doc.md`/`doc-pt_BR.md`.
+
 ## 1.0.0-dev.55
 
 - `li-pdf-viewer`: on a phone (below 768 px) the document area kept no height and the rest of the PDF was cut off, with nothing to scroll. The content shell turned into `display: block` at that width, so the document stack lost the height it got as a flex item; it stays a flex row now.

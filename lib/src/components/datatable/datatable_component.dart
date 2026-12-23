@@ -522,6 +522,13 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
   @Input()
   String exportMenuButtonTitle = '';
 
+  /// Name of the built-in exports: the `.xlsx`/`.pdf` file, the title in the
+  /// PDF header and the worksheet name. Empty uses the [locale] text
+  /// ("Relatório" / "Report"); see [resolvedExportFileName]. Characters that
+  /// file systems or worksheet names reject are replaced when exporting.
+  @Input()
+  String exportFileName = '';
+
   @Input()
   String exportPdfLabel = 'Exportar para PDF';
 
@@ -1788,6 +1795,10 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
   String get resolvedExportMenuButtonTitle => _localized(exportMenuButtonTitle,
       'Export to PDF or Excel', 'Exportar para PDF/Excel');
 
+  /// Name of the built-in exports: [exportFileName] or the [locale] text.
+  String get resolvedExportFileName =>
+      _localized(exportFileName, 'Report', 'Relatório');
+
   /// [toggleViewModeButtonTitle] or the [locale] text.
   String get resolvedToggleViewModeButtonTitle => _localized(
       toggleViewModeButtonTitle,
@@ -2837,8 +2848,7 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
   /// It only exists while there is something to collapse, so the table keeps
   /// its full width on desktop.
   bool get showResponsiveControlColumn =>
-      settings.responsiveControlMode ==
-          DatatableResponsiveControlMode.column &&
+      settings.responsiveControlMode == DatatableResponsiveControlMode.column &&
       !gridMode &&
       hasResponsiveCollapsedColumns;
 
@@ -3026,7 +3036,8 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
     await _exportController.exportXlsx(
       settings: settings,
       rows: rows,
-      card: card,
+      title: resolvedExportFileName,
+      english: isEnglishLocale,
       onExportXlsx: onExportXlsx,
     );
   }
@@ -3035,7 +3046,8 @@ class LiDataTableComponent implements AfterChanges, AfterViewInit, OnDestroy {
     await _exportController.exportPdf(
       settings: settings,
       rows: rows,
-      card: card,
+      title: resolvedExportFileName,
+      english: isEnglishLocale,
       onExportPdf: onExportPdf,
       isPrint: isPrint,
       isDownload: isDownload,

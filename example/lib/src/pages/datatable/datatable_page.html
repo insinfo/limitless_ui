@@ -143,6 +143,18 @@
                   <button class="btn btn-sm btn-outline-primary" type="button" (click)="exportPdf()">PDF</button>
                 </div>
               </div>
+              <div class="row g-2 align-items-end mb-3">
+                <div class="col-md-6 col-xl-4">
+                  <label class="form-label" for="datatable-export-file-name">{{ exportFileNameLabel }}</label>
+                  <input id="datatable-export-file-name" class="form-control form-control-sm" type="text"
+                    [placeholder]="exportFileNameDefault" [(ngModel)]="exportFileName">
+                </div>
+                <div class="col-md-6 col-xl-8">
+                  <p class="text-muted small mb-0">{{ exportFileNameHint }}
+                    <code>{{ exportFileNamePreview }}.xlsx</code> / <code>{{ exportFileNamePreview }}.pdf</code>
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -150,7 +162,8 @@
             <li-datatable #demoTable [dataTableFilter]="filters" [data]="tableData" [settings]="tableSettings"
               [responsiveCollapse]="true" [gridMode]="datatableGridMode" [allowSingleSelectionOnly]="singleSelectionOnly"
               [searchInFields]="searchFields" [searchLabel]="t.pages.datatable.searchLabel"
-              [searchPlaceholder]="t.pages.datatable.searchPlaceholder" (dataRequest)="onTableRequest($event)"
+              [searchPlaceholder]="t.pages.datatable.searchPlaceholder" [locale]="demoTableLocale"
+              [exportFileName]="exportFileName" (dataRequest)="onTableRequest($event)"
               (limitChange)="onTableRequest($event)" (searchRequest)="onTableRequest($event)"
               (onRowClick)="onRowClick($event)" (selectAll)="onSelectionChange($event)">
             </li-datatable>
@@ -806,6 +819,9 @@
                       <li>{{ t.pages.datatable.optionTwo }}</li>
                       <li>{{ t.pages.datatable.optionThree }}</li>
                       <li>{{ t.pages.datatable.optionFour }}</li>
+                      <li>
+                        <code>exportFileName</code> {{ exportFileNameApiText }}
+                      </li>
                       <li>
                         <code>responsiveControlMode</code> e
                         <code>responsiveDetailsTrigger</code> definem onde fica o
